@@ -1406,6 +1406,19 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 }}>Use Kannada Nursery Rhyme preset</button>
               <p className="mt-2 opacity-75">Colorful 2D cartoon · Kannada rhyme narration · 16:9</p>
             </div>
+            <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
+              <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                onClick={() => {
+                  setNewType('Short Cartoon Video');
+                  setNewStyle('3D Stylized Cartoon');
+                  setNewLanguage('Kannada');
+                  setNewAspect('9:16');
+                  setNewName(title => title.trim() ? title : 'ಚಿನ್ನದ ಬಾಗಿಲಿನ ಗುಟ್ಟು');
+                  setNewPremise(premise => premise.trim() ? premise :
+                    'ಹಿಮಚಿರತೆ ತಂದೆ ಅರುಣ ಮತ್ತು ಮರಿ ಮಿಂಚು ಬೆಟ್ಟದ ಅರಮನೆಯ ಚಿನ್ನದ ಬಾಗಿಲಿಗೆ ಬರುತ್ತಾರೆ. ಮೊದಲ ಶಾಟ್‌ನಲ್ಲಿ ಬಾಗಿಲಿನ ರತ್ನ ಬೆಳಗಿದಾಗ ಮಿಂಚು ಆಶ್ಚರ್ಯಪಡುತ್ತದೆ. ಮಧ್ಯದ ಶಾಟ್‌ನಲ್ಲಿ ಅರುಣ ಒಂದು ಸುಳಿವು ತೋರಿಸುತ್ತಾನೆ. ಕೊನೆಯಲ್ಲಿ ಮಿಂಚು ಸರಿಯಾದ ಗುರುತನ್ನು ಮುಟ್ಟಿದಾಗ ಬಾಗಿಲು ತೆರೆದು ನಕ್ಷತ್ರದ ಬೆಳಕು ಒಳಗೆ ಹರಡುತ್ತದೆ. 9:16 ಕನ್ನಡ 3D ಕಾರ್ಟೂನ್ ಶಾರ್ಟ್. ಮೂರು ಚಿಕ್ಕ ಶಾಟ್‌ಗಳು, ಸ್ಥಿರ ಪಾತ್ರ ವಿನ್ಯಾಸ, ವಿವರವಾದ ತುಪ್ಪಳ, ಚಿನ್ನದ ಬೆಳಕು, ಕ್ಯಾಮೆರಾ ಪುಶ್-ಇನ್, ಮುಖದ ಭಾವನೆಗಳ ಕ್ಲೋಸ್-ಅಪ್, ಮೃದುವಾದ ಘಂಟೆ ಮತ್ತು ಆಶ್ಚರ್ಯದ ಧ್ವನಿ ಪರಿಣಾಮ. ಮಾತು ಮತ್ತು ಉಪಶೀರ್ಷಿಕೆ ಸರಳ ಕನ್ನಡದಲ್ಲಿರಲಿ.');
+                }}>Use Kannada 3D Animal Shorts preset</button>
+              <p className="mt-2 opacity-75">Cinematic animal characters · Kannada voice · Vertical 9:16</p>
+            </div>
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
