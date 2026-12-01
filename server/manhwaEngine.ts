@@ -49,6 +49,7 @@ export interface ManhwaExportPanelInput {
   title: string;
   imageUrl: string;
   durationSec: number;
+  blur?: boolean;
   cameraMotion: ManhwaCameraMotion;
   transition: ManhwaTransition;
   sfxPreset: ManhwaSfxPreset;
@@ -745,6 +746,8 @@ export async function renderManhwaExport(params: {
   includeAudio: boolean;
   exportFormat: 'mp4' | 'mp3';
   panels: ManhwaExportPanelInput[];
+  targetDurationSec?: number;
+  blurChapter?: boolean;
 }) {
   const {
     title = 'Manhwa Chapter Video',
@@ -753,12 +756,27 @@ export async function renderManhwaExport(params: {
     musicMood = 'Epic Orchestral',
     includeAudio = true,
     exportFormat = 'mp4',
-    panels = [],
+    panels: sourcePanels = [], targetDurationSec, blurChapter = false,
   } = params;
 
-  if (!Array.isArray(panels) || panels.length === 0) {
+  if (!Array.isArray(sourcePanels) || sourcePanels.length === 0) {
     throw new Error('Add at least one Manhwa panel image before exporting.');
   }
+
+  if (sourcePanels.length > 12) throw new Error('Export up to 12 panels per video. Split longer chapters into parts.');
+  let panels = sourcePanels;
+  if (targetDurationSec !== undefined) {
+    const count = panels.length;
+    if (!Number.isInteger(targetDurationSec) || targetDurationSec < Math.max(3, count * 2) ||
+        targetDurationSec > Math.min(90, count * 12)) {
+      throw new Error('Choose a duration between ' + Math.max(3, count * 2) + ' and ' + Math.min(90, count * 12) + ' seconds for these panels.');
+    }
+    const secondsPerPanel = Math.floor(targetDurationSec / count);
+    const remainder = targetDurationSec % count;
+    panels = panels.map((panel, index) => ({ ...panel, durationSec: secondsPerPanel + Number(index < remainder) }));
+  }
+  const plannedSeconds = panels.reduce((sum, panel) => sum + Math.max(2, Math.min(12, Number(panel.durationSec) || 4)), 0);
+  if (plannedSeconds > 90) throw new Error('This export exceeds 90 seconds. Set a shorter duration or split it into parts.');
 
   const safeTitle =
     String(title)
@@ -806,7 +824,7 @@ export async function renderManhwaExport(params: {
         : { w: 1280, h: 720 };
 
     const segmentPaths: string[] = [];
-    const maxPanelsForRender = panels.slice(0, 12);
+    const maxPanelsForRender = panels;
 
     for (let i = 0; i < maxPanelsForRender.length; i++) {
       const panel = maxPanelsForRender[i];
@@ -851,7 +869,8 @@ export async function renderManhwaExport(params: {
               segDur - fadeFrames / targetFps
             ).toFixed(2)}:d=${(fadeFrames / targetFps).toFixed(2)}`;
 
-      const vf = `scale=${overscanW}:${overscanH}:force_original_aspect_ratio=increase,crop=${overscanW}:${overscanH},zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=${totalFrames}:s=${size.w}x${size.h}:fps=${targetFps}${fadeFilter},format=yuv420p`;
+      const contentFilter = blurChapter === true || panel.blur === true ? ',gblur=sigma=48:steps=2' : '';
+      const vf = `scale=${overscanW}:${overscanH}:force_original_aspect_ratio=increase,crop=${overscanW}:${overscanH},zoompan=z='${zExpr}':x='${xExpr}':y='${yExpr}':d=${totalFrames}:s=${size.w}x${size.h}:fps=${targetFps}${fadeFilter}${contentFilter},format=yuv420p`;
 
       await execFileAsync(
         'ffmpeg',

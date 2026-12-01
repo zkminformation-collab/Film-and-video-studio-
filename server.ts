@@ -1,3 +1,4 @@
+import { lookupManhwa } from './server/manhwaCatalog.ts';
 import { cartoonEffectRouter } from './server/cartoonEffectRouter.ts';
 import 'dotenv/config';
 import express from 'express';
@@ -2883,6 +2884,14 @@ app.post('/api/studio/clear-all-data', (_req, res) => {
 // ==========================================
 // MANHWA-TO-VIDEO & AUDIO GENERATOR API
 // ==========================================
+
+app.post('/api/manhwa/catalog', async (req, res) => {
+  try {
+    res.json({ matches: await lookupManhwa(req.body?.source) });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : 'The chapter catalog is unavailable.' });
+  }
+});
 
 app.post('/api/manhwa/import-url', async (req, res) => {
   const { chapterUrl } = req.body || {};

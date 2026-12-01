@@ -270,6 +270,49 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
   );
   const [chapterUrl, setChapterUrl] = useState<string>('');
   const [panels, setPanels] = useState<ManhwaPanelItem[]>(() => createSamplePanels());
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogBusy, setCatalogBusy] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogMatches, setCatalogMatches] = useState<{ id: number; title: string; chapterCount: number | null; adult: boolean; url: string }[]>([]);
+  const [catalogId, setCatalogId] = useState<number>();
+  const [targetSeconds, setTargetSeconds] = useState('');
+  const [blurChapter, setBlurChapter] = useState(false);
+  const [blurPanels, setBlurPanels] = useState<Record<string, boolean>>({});
+  const catalogTitle = catalogMatches.find(item => item.id === catalogId);
+  const maskChapter = blurChapter || Boolean(catalogTitle?.adult);
+  const plannedPlaybackSeconds = Number(targetSeconds) || panels.reduce((sum, panel) => sum + panel.durationSec, 0);
+  const estimatedRenderRange = [Math.max(5, Math.ceil(plannedPlaybackSeconds / 4)), 15 + plannedPlaybackSeconds];
+  function formatEstimate(seconds: number) {
+    if (seconds < 60) return seconds + 's';
+    const minutes = Math.ceil(seconds / 60);
+    return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'min';
+  }
+
+  async function checkChapterCatalog() {
+    setCatalogBusy(true);
+    setCatalogError('');
+    setCatalogMatches([]);
+    setCatalogId(undefined);
+    try {
+      const response = await fetch('/api/manhwa/catalog', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: catalogQuery.trim() || chapterUrl.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Catalog lookup failed.');
+      setCatalogMatches(data.matches);
+      if (data.matches.length === 1) {
+        setCatalogId(data.matches[0].id);
+        if (data.matches[0].adult) setBlurChapter(true);
+      }
+      if (!data.matches.length) setCatalogError('No catalog match. Try the original series title.');
+    } catch (error) {
+      setCatalogError(error instanceof Error ? error.message : 'Catalog lookup failed.');
+    } finally {
+      setCatalogBusy(false);
+    }
+  }
+
   const [selectedPanelId, setSelectedPanelId] = useState<string>('sample-panel-1');
 
   const [language, setLanguage] = useState<ManhwaLanguage>('Kannada');
@@ -789,6 +832,14 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
       return;
     }
 
+    if (catalogTitle && panels.every(panel => panel.sourceType === 'sample')) {
+      setStatusMessage({ type: 'warning', text: 'Import chapter panels or upload your own images before rendering this series.' });
+      return;
+    }
+    if (panels.length > 12) {
+      setStatusMessage({ type: 'warning', text: 'Export up to 12 panels per video. Split longer chapters into parts.' });
+      return;
+    }
     setIsExportingFormat(exportFormat);
     setStatusMessage(null);
     soundFx.playScannerBeep();
@@ -804,11 +855,14 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
           musicMood,
           includeAudio,
           exportFormat,
+          targetDurationSec: targetSeconds === '' ? undefined : Number(targetSeconds),
+          blurChapter: maskChapter,
           panels: panels.map((p) => ({
             id: p.id,
             title: p.title,
             imageUrl: p.imageUrl,
             durationSec: p.durationSec,
+            blur: Boolean(blurPanels[p.id]),
             cameraMotion: p.cameraMotion,
             transition: p.transition,
             sfxPreset: p.sfxPreset,
@@ -1100,6 +1154,55 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
               </button>
             </div>
 
+            <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs">
+              <h3 className="font-bold text-white">Chapter lookup &amp; video plan</h3>
+              <div className="flex flex-wrap gap-2">
+                <input aria-label="Series name or MyAnimeList link" value={catalogQuery}
+                  onChange={event => { setCatalogQuery(event.target.value); setCatalogMatches([]); setCatalogId(undefined); setCatalogError(''); }}
+                  placeholder="Series name or MyAnimeList link"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-white" />
+                <button type="button" disabled={catalogBusy || !Boolean(catalogQuery.trim() || chapterUrl.trim())}
+                  onClick={() => void checkChapterCatalog()} className="rounded-lg bg-purple-700 px-3 py-2 text-white disabled:opacity-50">
+                  {catalogBusy ? 'Checking…' : 'Check chapters'}
+                </button>
+              </div>
+              {catalogError && <p role="alert" className="text-amber-300">{catalogError}</p>}
+              {catalogMatches.length > 0 && <label className="block">Catalog match
+                <select value={catalogId ?? ''} onChange={event => {
+                  const match = catalogMatches.find(item => item.id === Number(event.target.value));
+                  setCatalogId(match?.id);
+                  if (match?.adult) setBlurChapter(true);
+                }} className="ml-2 rounded bg-slate-900 p-1 text-white">
+                  <option value="">Choose series</option>
+                  {catalogMatches.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                </select>
+              </label>}
+              {catalogTitle && <p>Catalog chapters: {catalogTitle.chapterCount ?? 'not listed'}
+                {catalogTitle.adult ? ' · 18+ catalog tag' : ''}
+                {' · '}<a href={catalogTitle.url} target="_blank" rel="noreferrer" className="text-cyan-300 underline">MyAnimeList via Jikan</a>
+              </p>}
+              <div className="flex flex-wrap items-center gap-3">
+                <label>Video length (seconds)
+                  <input type="number" min={Math.max(3, panels.length * 2)} max={Math.min(90, panels.length * 12)}
+                    value={targetSeconds} placeholder="Auto" onChange={event => setTargetSeconds(event.target.value)}
+                    className="ml-2 w-20 rounded bg-slate-900 p-1 text-white" />
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={maskChapter} disabled={Boolean(catalogTitle?.adult)} onChange={event => setBlurChapter(event.target.checked)} />
+                  Blur this chapter (18+)
+                </label>
+              </div>
+              <p className="text-slate-400">
+                {panels.length} panels · {plannedPlaybackSeconds}s planned playback.
+                {' '}Rough render estimate: {estimatedRenderRange.map(formatEstimate).join('–')} after panels are ready.
+                {' '}Up to 12 panels and 90 seconds per export.
+              </p>
+              {catalogTitle?.chapterCount != null && Number(targetSeconds) > 0 && (
+                <p>If every chapter has this length, series playback is about {formatEstimate(catalogTitle.chapterCount * plannedPlaybackSeconds)}.
+                  {' '}Rendering all parts would take roughly {estimatedRenderRange.map(seconds => formatEstimate(seconds * catalogTitle.chapterCount!)).join('–')} excluding media preparation.</p>
+              )}
+            </section>
+
             {/* JPG / PNG / WebP Dropzone & Upload Button */}
             <div
               onDragOver={(e) => {
@@ -1318,6 +1421,7 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
                       <img
                         src={panel.imageUrl}
                         alt={panel.title}
+                        style={{ filter: maskChapter || blurPanels[panel.id] ? 'blur(16px)' : undefined }}
                         className="w-12 h-16 object-cover rounded-lg border border-slate-800 shrink-0 bg-slate-900"
                       />
                       <div className="min-w-0 flex-1 space-y-1">
@@ -1415,6 +1519,7 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
                     alt={selectedPanel.title}
                     className="w-full h-full object-cover transition-transform duration-100 ease-linear"
                     style={{
+                      filter: maskChapter || blurPanels[selectedPanel.id] ? 'blur(32px)' : undefined,
                       transform: getMotionTransform(
                         selectedPanel.cameraMotion,
                         selectedPanel.animationStyle,
@@ -1422,6 +1527,12 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
                       ),
                     }}
                   />
+
+                  <label className="absolute left-2 top-2 z-10 flex items-center gap-2 rounded bg-black/80 px-2 py-1 text-xs text-white">
+                    <input type="checkbox" checked={maskChapter || Boolean(blurPanels[selectedPanel.id])}
+                      disabled={maskChapter} onChange={event => setBlurPanels(old => ({ ...old, [selectedPanel.id]: event.target.checked }))} />
+                    Blur this panel
+                  </label>
 
                   {/* White Flash Transition Overlay */}
                   {flashWhiteOpacity > 0 && (
