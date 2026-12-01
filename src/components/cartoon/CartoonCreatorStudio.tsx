@@ -745,6 +745,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     stepNumber: number,
     extra?: { sceneNumber?: number; restartFailedOnly?: boolean }
   ) => {
+    if (stepNumber === 7 && activeStepNumber !== 7) {
+      setActiveStepNumber(7);
+      return;
+    }
     setBusyAction(`step-${stepNumber}`);
     soundFx.playScannerBeep();
     try {
@@ -2187,6 +2191,40 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 {/* STEPS 5 - 7: Storyboard, Story Images & Cartoon Video Clips */}
                 {(displayedStep === 5 || displayedStep === 6 || displayedStep === 7) && (
                   <div className="space-y-4">
+                    {displayedStep === 7 && activeProject.scenes.length > 0 && (
+                      <section aria-labelledby="pre-production-board" className={`rounded-2xl border p-4 ${mutedSurface}`}>
+                        <h3 id="pre-production-board" className="font-bold">Scene locations &amp; shot plan</h3>
+                        <p className="mt-1 text-xs opacity-75">Review the setting, framing and audio for each shot before generating video clips.</p>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                          {activeProject.scenes.map(scene => (
+                            <article key={scene.id} className={`overflow-hidden rounded-xl border text-xs ${cardSurface}`}>
+                              {scene.storyImageUrl && scene.imageStatus === 'ready' && (
+                                <img src={scene.storyImageUrl} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                              )}
+                              <div className="space-y-2 p-3">
+                                <h4 className="text-sm font-semibold">{scene.sceneNumber}. {scene.title}</h4>
+                                <dl className="space-y-2">
+                                  <div><dt className="font-semibold">Location &amp; set layout</dt>
+                                    <dd className="whitespace-pre-wrap break-words">{scene.production?.location || scene.description || 'Add a scene description in Step 5.'}</dd></div>
+                                  <div><dt className="font-semibold">Camera &amp; action · {scene.durationSec}s</dt>
+                                    <dd className="whitespace-pre-wrap break-words">{scene.framing}{scene.production?.action ? ' · ' + scene.production.action : ''}</dd></div>
+                                  {scene.production && <>
+                                    <div><dt className="font-semibold">Motion &amp; VFX</dt><dd>{scene.production.effectsDirection}</dd></div>
+                                    <div><dt className="font-semibold">Audio direction</dt><dd>{scene.production.audioDirection}</dd></div>
+                                  </>}
+                                </dl>
+                                {scene.production?.imagePrompt && (
+                                  <details>
+                                    <summary className="cursor-pointer font-semibold">Lighting, palette &amp; opening frame</summary>
+                                    <p className="mt-1 break-words">{scene.production.imagePrompt}</p>
+                                  </details>
+                                )}
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      </section>
+                    )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs opacity-75">
                         Each scene card tracks image generation, character seed consistency, and cartoon video clip status.

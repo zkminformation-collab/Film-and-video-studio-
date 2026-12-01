@@ -51,7 +51,7 @@ function makeDraftUnits(request: StoryRequest, settings: StorySettings): Cartoon
   const beats = isKannada ? kannadaBeats : englishBeats;
   const premise = request.premise || request.title;
   const names = isKannada ? ['ಆರಂಭ', 'ಪ್ರಯತ್ನ', 'ಪರಿಣಾಮ'] : ['Opening', 'Attempt', 'Payoff'];
-  const locations = isKannada ? ['ಸ್ಥಳದ ಪರಿಚಯ', 'ಘರ್ಷಣೆ ನಡೆಯುವ ಸ್ಥಳ', 'ನಿರ್ಧಾರವಾಗುವ ಸ್ಥಳ'] : ['Established setting', 'Point of conflict', 'Decision point'];
+  const locations = isKannada ? ['ಕಥೆಯ ಮುಖ್ಯ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಪಾತ್ರದ ಪ್ರವೇಶ ದಾರಿ, ಮಧ್ಯದಲ್ಲಿ ಮೊದಲ ಗುರುತು, ಹಿನ್ನಲೆಯಲ್ಲಿ ಸ್ಥಳ ಗುರುತಿಸಲು ಮುಖ್ಯ ಲಕ್ಷಣ.', 'ಘರ್ಷಣೆಯ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಅಡ್ಡಿ, ಮಧ್ಯದಲ್ಲಿ ಪಾತ್ರ ಮತ್ತು ಸುಳಿವು, ಹಿನ್ನಲೆಯಲ್ಲಿ ಮುಂದುವರಿಯುವ ದಾರಿ.', 'ನಿರ್ಧಾರದ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಪರಿಹಾರಕ್ಕೆ ಬೇಕಾದ ವಸ್ತು, ಮಧ್ಯದಲ್ಲಿ ಪಾತ್ರದ ಪ್ರತಿಕ್ರಿಯೆ, ಹಿನ್ನಲೆಯಲ್ಲಿ ಮುಂದಿನ ದೃಶ್ಯದ ದಿಕ್ಕು.'] : ['Main setting: frame the entry path in the foreground, the first clue in the middle, and a recognizable landmark behind it.', 'Conflict setting: place the obstacle in front, the lead and clue in the middle, and the onward route behind them.', 'Decision setting: frame the object used to resolve the scene, the lead’s reaction, and the direction of the next shot.'];
   const sfx = isKannada
     ? ['ಸ್ಥಳದ ಸಹಜ ಶಬ್ದ, ನಂತರ ಮೃದುವಾದ ಹಿನ್ನೆಲೆ ಸಂಗೀತ', 'ಕ್ರಿಯೆಗೆ ತಕ್ಕ ಸದ್ದು, ಮಾತಿನ ಸಮಯದಲ್ಲಿ ಸಂಗೀತ ನಿಧಾನವಾಗಿರಲಿ', 'ಕ್ರಿಯೆಯ ಕೊನೆಯ ಸದ್ದು, ನಂತರ ಧ್ವನಿ ನಿಧಾನವಾಗಿ ಇಳಿಯಲಿ']
     : ['Establish ambient sound and introduce a quiet score.', 'Add an action cue and keep the music under the dialogue.', 'Resolve the sound cue and taper the music.'];
@@ -134,7 +134,8 @@ export async function createCartoonStoryPlan(
         'Return {"units":[{"title":"...","story":"...","scenes":[{"title":"...","location":"...","action":"...","framing":"...","imagePrompt":"...","dialogue":"...","subtitle":"...","audioDirection":"...","effectsDirection":"...","effect":"...","seconds":5}]}]}.',
         'Use exactly the requested count and 3 scenes per unit. Preserve any supplied unit titles. Give each unit a distinct plot and a bridge to the next one. Resolve the main conflict in the last unit.',
         'Plan each scene as a shot that can be generated and edited. In action, describe the opening frame, one visible change, and the frame to cut on. Use the previous ending to motivate the next opening.',
-        'In imagePrompt describe the opening frame only. Repeat the recurring characters’ distinctive appearance, clothing and props in every image prompt where they appear. Include framing, lighting and the requested aspect ratio.',
+        'In location name the story-specific setting and describe the set layout within 350 characters. Identify a foreground landmark, the background, where the subject starts, and the route or movement direction. Keep landmarks and screen direction consistent across cuts within the same setting.',
+        'In imagePrompt describe the opening frame only. Include foreground, midground, background, the light source and time of day, a short color palette, and the placement of key props. Repeat the recurring characters’ distinctive appearance, clothing and props in every image prompt where they appear. Include framing, lighting and the requested aspect ratio.',
         'In effectsDirection provide timestamped camera movement and visual effects within seconds. In audioDirection give ambience, the timing of key sound effects, and music level under dialogue.',
         'Write the story, dialogue and subtitles in the requested language. Use short dialogue that fits 3 to 20 seconds.',
         'Effect choices: ' + Object.keys(STORY_EFFECTS).join(', ') + '. Framing choices: ' + STORY_FRAMINGS.join(', ') + '.',

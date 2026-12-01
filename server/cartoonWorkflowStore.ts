@@ -1788,7 +1788,8 @@ export async function preparePlannedCartoonMedia(
           let provider = original === reference && reference ? 'Uploaded reference' : scene.imageProvider;
           if (!original || !findSceneImage(original)) {
             const [generated] = await generateStudioImages({
-              prompt: scene.production.imagePrompt, style: project.animationStyle, aspectRatio: project.aspectRatio,
+              prompt: `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+              style: project.animationStyle, aspectRatio: project.aspectRatio,
               resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
               ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
             });
