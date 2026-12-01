@@ -1,3 +1,4 @@
+import { ProductionAssetWorkspace, productionLibraryAssetCount } from './ProductionAssetWorkspace';
 import { ManhwaStudio } from '../manhwa/ManhwaStudio';
 import React, { useState, useRef, useEffect } from 'react';
 import { 
@@ -97,7 +98,7 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = (props) => {
 };
 
 const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSendToEditor, onNavigate }) => {
-  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa'>('free_library');
+  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa' | 'production'>('free_library');
   const { firebaseUser, studioMediaReady, cloudAssets, saveLibraryAsset, deleteLibraryAsset } = useAuth();
   const [catalog, setCatalog] = useState<UniversalAsset[]>(COMPLETE_MEDIA_CATALOG);
   const [collections, setCollections] = useState<AssetCollection[]>(INITIAL_COLLECTIONS);
@@ -733,6 +734,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
     { id: 'free_library', title: 'Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)' },
     { id: 'studio_vault', title: 'Studio Media Vault & Uploads' },
     { id: 'manhwa', title: 'Manhwa Chapters & Video' },
+    { id: 'production', title: 'Production Assets (' + productionLibraryAssetCount.toLocaleString('en-IN') + ')' },
   ] as const;
   const libraryTabsMarkup = libraryTabs.map(tab => (
     <button key={tab.id} type="button" onClick={() => setLibraryView(tab.id)} aria-pressed={libraryView === tab.id}
@@ -741,6 +743,17 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
       {tab.title}
     </button>
   ));
+
+  if (libraryView === 'production') {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#07090e]">
+        <div className="px-5 py-2 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center gap-2 shrink-0">
+          {libraryTabsMarkup}
+        </div>
+        <ProductionAssetWorkspace />
+      </div>
+    );
+  }
 
   if (libraryView === 'manhwa') {
     return (
