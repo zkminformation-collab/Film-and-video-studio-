@@ -56,8 +56,8 @@ function makeDraftUnits(request: StoryRequest, settings: StorySettings): Cartoon
     ? ['ಸ್ಥಳದ ಸಹಜ ಶಬ್ದ, ನಂತರ ಮೃದುವಾದ ಹಿನ್ನೆಲೆ ಸಂಗೀತ', 'ಕ್ರಿಯೆಗೆ ತಕ್ಕ ಸದ್ದು, ಮಾತಿನ ಸಮಯದಲ್ಲಿ ಸಂಗೀತ ನಿಧಾನವಾಗಿರಲಿ', 'ಕ್ರಿಯೆಯ ಕೊನೆಯ ಸದ್ದು, ನಂತರ ಧ್ವನಿ ನಿಧಾನವಾಗಿ ಇಳಿಯಲಿ']
     : ['Establish ambient sound and introduce a quiet score.', 'Add an action cue and keep the music under the dialogue.', 'Resolve the sound cue and taper the music.'];
   const vfx = isKannada
-    ? ['ದೃಶ್ಯ ನಿಧಾನವಾಗಿ ಕಾಣಿಸಲಿ', 'ಸುಳಿವಿನತ್ತ ನಿಧಾನವಾಗಿ ಕ್ಯಾಮೆರಾ ಜೂಮ್ ಆಗಲಿ', 'ಪರಿಹಾರದ ಕ್ಷಣದಲ್ಲಿ ಬೆಚ್ಚಗಿನ ಬಣ್ಣ ಬಳಸಿ']
-    : ['Fade in on the scene.', 'Slowly push toward the clue.', 'Use a warmer grade for the outcome.'];
+    ? ['0–1 ಸೆ.: ವಿಶಾಲ ದೃಶ್ಯ ನಿಧಾನವಾಗಿ ಕಾಣಿಸಲಿ. 1–5 ಸೆ.: ಮೊದಲ ಬದಲಾವಣೆಯ ಮೇಲೆ ದೃಶ್ಯ ಸ್ಥಿರವಾಗಿರಲಿ.', '0–2 ಸೆ.: ಆರಂಭದ ದೃಶ್ಯ ಸ್ಥಿರವಾಗಿರಲಿ. 2–6 ಸೆ.: ಸುಳಿವಿನತ್ತ ಕ್ಯಾಮೆರಾ ನಿಧಾನವಾಗಿ ಚಲಿಸಲಿ. 6–7 ಸೆ.: ಕಟ್‌ಗಾಗಿ ದೃಶ್ಯ ಸ್ಥಿರವಾಗಿರಲಿ.', '0–3 ಸೆ.: ಪಾತ್ರದ ಪ್ರತಿಕ್ರಿಯೆ ತೋರಿಸಿ. 3–5 ಸೆ.: ಬೆಚ್ಚಗಿನ ಬಣ್ಣ ಬಳಸಿ ಕೊನೆಯ ದೃಶ್ಯ ಸ್ಥಿರವಾಗಿರಲಿ.']
+    : ['0–1s: Fade in on the wide shot. 1–5s: Hold on the first visible change.', '0–2s: Hold the starting composition. 2–6s: Push toward the clue. 6–7s: Hold for the cut.', '0–3s: Let the reaction play. 3–5s: Warm the image and hold the closing frame.'];
   return Array.from({ length: request.count }, (_, index) => {
     const final = index === request.count - 1;
     const [beatTitle, beat] = beats[final ? beats.length - 1 : index % (beats.length - 1)];
@@ -133,7 +133,9 @@ export async function createCartoonStoryPlan(
         JSON.stringify({ ...request, ...settings }),
         'Return {"units":[{"title":"...","story":"...","scenes":[{"title":"...","location":"...","action":"...","framing":"...","imagePrompt":"...","dialogue":"...","subtitle":"...","audioDirection":"...","effectsDirection":"...","effect":"...","seconds":5}]}]}.',
         'Use exactly the requested count and 3 scenes per unit. Preserve any supplied unit titles. Give each unit a distinct plot and a bridge to the next one. Resolve the main conflict in the last unit.',
-        'Keep characters visually consistent. Describe framing, action, setting and character design in each image prompt. Supply speakable narration or dialogue, music and sound cues, and time-specific visual effects.',
+        'Plan each scene as a shot that can be generated and edited. In action, describe the opening frame, one visible change, and the frame to cut on. Use the previous ending to motivate the next opening.',
+        'In imagePrompt describe the opening frame only. Repeat the recurring characters’ distinctive appearance, clothing and props in every image prompt where they appear. Include framing, lighting and the requested aspect ratio.',
+        'In effectsDirection provide timestamped camera movement and visual effects within seconds. In audioDirection give ambience, the timing of key sound effects, and music level under dialogue.',
         'Write the story, dialogue and subtitles in the requested language. Use short dialogue that fits 3 to 20 seconds.',
         'Effect choices: ' + Object.keys(STORY_EFFECTS).join(', ') + '. Framing choices: ' + STORY_FRAMINGS.join(', ') + '.',
       ].join('\n');

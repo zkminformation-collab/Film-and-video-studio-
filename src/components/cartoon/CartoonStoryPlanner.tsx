@@ -33,7 +33,7 @@ export function CartoonStoryPlanner({ title, premise, plan, defaultCount, inputC
   const fieldClass = 'mt-1 w-full rounded-lg px-3 py-2 ' + inputClassName;
   return (
     <section aria-labelledby="cartoon-story-plan" className="space-y-4">
-      <h3 id="cartoon-story-plan" className="text-sm font-bold">Story &amp; Episode Planner</h3>
+      <h3 id="cartoon-story-plan" className="text-sm font-bold">Video Brain · Story &amp; Episode Planner</h3>
       <form onSubmit={submit} className="space-y-3 text-xs">
         <label className="block font-medium">Main story title
           <input required maxLength={120} value={storyTitle} onChange={event => setStoryTitle(event.target.value)} className={fieldClass} />
@@ -79,7 +79,7 @@ export function CartoonStoryPlanner({ title, premise, plan, defaultCount, inputC
                       <div><dt className="font-semibold">Screenplay</dt><dd>{scene.location} · {scene.framing} · {scene.action}</dd></div>
                       <div><dt className="font-semibold">Image prompt</dt><dd>{scene.imagePrompt}</dd></div>
                       <div><dt className="font-semibold">Dialogue and audio cues</dt><dd>{scene.dialogue} · {scene.audioDirection}</dd></div>
-                      <div><dt className="font-semibold">Visual effect</dt><dd>{STORY_EFFECTS[scene.effect]} · {scene.effectsDirection}</dd></div>
+                      <div><dt className="font-semibold">Camera &amp; visual effects</dt><dd>{STORY_EFFECTS[scene.effect]} · {scene.effectsDirection}</dd></div>
                       <div><dt className="font-semibold">Subtitle</dt><dd>{scene.subtitle}</dd></div>
                     </dl>
                   </details>
