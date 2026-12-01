@@ -2270,6 +2270,9 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                       </div>
                         {activeProject.storyProduction && activeStepNumber === 7 && (
                           <p className="text-xs opacity-75">
+                            {activeProject.projectType === 'Short Cartoon Video' && activeProject.aspectRatio === '9:16' &&
+                              activeProject.animationStyle === '3D Stylized Cartoon' &&
+                              'These shorts require moving video for each shot. Generate AI character motion or upload an existing moving clip. '}
                             Upload an MP4 (up to 10 MB per scene) from <a className="underline" href="https://github.com/FlashML-org/FreeVideo" target="_blank" rel="noreferrer">FreeVideo</a> or another editor. Add dialogue and sound in Steps 8–9.
                           </p>
                         )}
@@ -2288,7 +2291,9 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             ? 'Generate / Refresh Storyboard'
                             : activeStepNumber === 6
                             ? activeProject.storyProduction ? 'Generate & Cartoonize Images' : 'Generate All Story Images'
-                            : 'Convert All to Cartoon Video'}
+                            : activeProject.projectType === 'Short Cartoon Video' && activeProject.aspectRatio === '9:16' &&
+                              activeProject.animationStyle === '3D Stylized Cartoon'
+                              ? 'Generate Character Motion' : 'Convert All to Cartoon Video'}
                         </button>
                         {activeStepNumber === 7 && (
                           <button

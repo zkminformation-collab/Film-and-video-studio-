@@ -5,10 +5,11 @@ import type { CartoonStoryScene } from '../src/data/cartoonStoryPlan.ts';
 const exec = promisify(execFile);
 const inputArgs = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y'];
 
-export async function cartoonizeSceneImage(source: string, output: string) {
+export async function cartoonizeSceneImage(source: string, output: string, preserveShading = false) {
   await exec('ffmpeg', [
     ...inputArgs, '-protocol_whitelist', 'file', '-threads', '1', '-max_pixels', '17000000', '-i', source,
-    '-vf', "scale=1280:1280:force_original_aspect_ratio=decrease,format=rgb24," +
+    '-vf', preserveShading ? 'scale=1280:1280:force_original_aspect_ratio=decrease,format=rgb24' :
+      "scale=1280:1280:force_original_aspect_ratio=decrease,format=rgb24," +
       "lutrgb=r='floor(val/32)*32+12':g='floor(val/32)*32+12':b='floor(val/32)*32+12'," +
       'eq=contrast=1.08:saturation=1.30,unsharp=5:5:0.65,format=rgb24',
     '-frames:v', '1', '-threads', '1', output,
