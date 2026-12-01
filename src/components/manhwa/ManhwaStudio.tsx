@@ -273,7 +273,7 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
   const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogBusy, setCatalogBusy] = useState(false);
   const [catalogError, setCatalogError] = useState('');
-  const [catalogMatches, setCatalogMatches] = useState<{ id: number; title: string; chapterCount: number | null; adult: boolean; url: string }[]>([]);
+  const [catalogMatches, setCatalogMatches] = useState<{ id: number; title: string; chapterCount: number | null; adult: boolean; url: string; source: string }[]>([]);
   const [catalogId, setCatalogId] = useState<number>();
   const [targetSeconds, setTargetSeconds] = useState('');
   const [blurChapter, setBlurChapter] = useState(false);
@@ -1157,9 +1157,9 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
             <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs">
               <h3 className="font-bold text-white">Chapter lookup &amp; video plan</h3>
               <div className="flex flex-wrap gap-2">
-                <input aria-label="Series name or MyAnimeList link" value={catalogQuery}
+                <input aria-label="Series name, Kitsu or MyAnimeList link" value={catalogQuery}
                   onChange={event => { setCatalogQuery(event.target.value); setCatalogMatches([]); setCatalogId(undefined); setCatalogError(''); }}
-                  placeholder="Series name or MyAnimeList link"
+                  placeholder="Series name, Kitsu or MyAnimeList link"
                   className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-white" />
                 <button type="button" disabled={catalogBusy || !Boolean(catalogQuery.trim() || chapterUrl.trim())}
                   onClick={() => void checkChapterCatalog()} className="rounded-lg bg-purple-700 px-3 py-2 text-white disabled:opacity-50">
@@ -1179,7 +1179,7 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
               </label>}
               {catalogTitle && <p>Catalog chapters: {catalogTitle.chapterCount ?? 'not listed'}
                 {catalogTitle.adult ? ' · 18+ catalog tag' : ''}
-                {' · '}<a href={catalogTitle.url} target="_blank" rel="noreferrer" className="text-cyan-300 underline">MyAnimeList via Jikan</a>
+                {' · '}<a href={catalogTitle.url} target="_blank" rel="noreferrer" className="text-cyan-300 underline">{catalogTitle.source}</a>
               </p>}
               <div className="flex flex-wrap items-center gap-3">
                 <label>Video length (seconds)
