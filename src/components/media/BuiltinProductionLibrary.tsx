@@ -1,3 +1,4 @@
+import { CartoonVideoConverter } from './CartoonVideoConverter';
 import { useId, useState } from 'react';
 import { builtinProductionAssets, type BuiltinProductionAsset, type ProductionAssetFolder } from '../../data/builtinProductionAssets';
 import { productionAssetVariant, variantsPerAsset } from '../../data/productionAssetVariants';
@@ -28,7 +29,10 @@ export function BuiltinProductionLibrary({ title, folders, soundOnly = false, on
       {open && (
         <div className="mt-3 space-y-2">
           {folders.includes('Video') && (
+            <>
             <a href="/cartoon-samples.html" className="block text-sm text-cyan-300 underline">Original cartoon samples (MP4)</a>
+              <CartoonVideoConverter />
+            </>
           )}
           <label htmlFor={`${chooserId}-search`} className="block text-xs font-medium">Search asset families</label>
           <input id={`${chooserId}-search`} value={search} onChange={(event) => setSearch(event.target.value)}
