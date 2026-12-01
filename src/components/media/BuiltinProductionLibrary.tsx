@@ -27,6 +27,9 @@ export function BuiltinProductionLibrary({ title, folders, soundOnly = false, on
       <summary className="cursor-pointer text-sm font-semibold">{title} · {(assets.length * (variantsPerAsset + 1)).toLocaleString()} assets</summary>
       {open && (
         <div className="mt-3 space-y-2">
+          {folders.includes('Video') && (
+            <a href="/cartoon-samples.html" className="block text-sm text-cyan-300 underline">Original cartoon samples (MP4)</a>
+          )}
           <label htmlFor={`${chooserId}-search`} className="block text-xs font-medium">Search asset families</label>
           <input id={`${chooserId}-search`} value={search} onChange={(event) => setSearch(event.target.value)}
             placeholder="Fire, footsteps, storyboard…" className="w-full rounded-md border border-slate-600 bg-slate-950 px-2 py-1.5 text-sm" />
