@@ -4,6 +4,7 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../src/data/cartoonStoryPlan.ts';
+import { renderStoryboardDraft } from './cartoonStoryboardDraft.ts';
 import { generateCartoonCharacterMotion } from './cartoonCharacterMotion.ts';
 import { cartoonizeSceneImage, encodePlannedCartoonScene } from './cartoonPlannedMedia.ts';
 import { generateStudioImages } from './aiImageStudioStore.ts';
@@ -1770,7 +1771,7 @@ export async function preparePlannedCartoonMedia(
   projectId: string,
   step: 6 | 7 | 8,
   synthesizeDialogue: CartoonSpeech,
-  options?: { sceneNumber?: number; restartFailedOnly?: boolean },
+  options?: { sceneNumber?: number; restartFailedOnly?: boolean; allowStoryboardDraft?: boolean },
 ): Promise<CartoonFilmProject> {
   const project = getCartoonProject(projectId);
   if (!project?.storyProduction) throw new Error('Open a planned episode or chapter production first.');
@@ -1803,12 +1804,28 @@ export async function preparePlannedCartoonMedia(
           let original = reference && findSceneImage(reference) ? reference : existingSource;
           let provider = original === reference && reference ? 'Uploaded reference' : scene.imageProvider;
           if (!original || !findSceneImage(original)) {
-            const [generated] = await generateStudioImages({
-              prompt: `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
-              style: project.animationStyle, aspectRatio: project.aspectRatio,
-              resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
-              ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
-            });
+            let generated;
+            try {
+              [generated] = await generateStudioImages({
+                prompt: `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+                style: project.animationStyle, aspectRatio: project.aspectRatio,
+                resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
+                ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
+              });
+            } catch (error) {
+              if (!options?.allowStoryboardDraft || requiresCharacterMotion(project) ||
+                  !(error instanceof Error) || !error.message.startsWith('Scene image generation is unavailable.')) throw error;
+              await renderStoryboardDraft({
+                setting: scene.production.location, action: scene.production.action, framing: scene.framing,
+                aspect: project.aspectRatio, sceneNumber: scene.sceneNumber, output,
+              });
+              patches.set(scene.id, {
+                originalImageUrl: undefined, imageProvider: 'Studio illustrated storyboard draft',
+                storyImageUrl: url, imageStatus: 'ready', videoClipStatus: 'pending', videoClipUrl: undefined,
+                vfxStatus: 'pending', syncStatus: 'pending', lastError: undefined,
+              });
+              continue;
+            }
             original = generated?.url;
             provider = generated?.provider;
           }

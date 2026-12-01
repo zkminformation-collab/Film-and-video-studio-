@@ -63,6 +63,12 @@ test('an owned chapter progresses from preview through approval to a verified MP
       assert.equal(scene.storyImageUrl, '');
       assert.match(scene.lastError, /upload an image/i);
     }
+    const storyboard = await preparePlannedCartoonMedia(chapter.id, 6, voiceWithCloudDisabled, { allowStoryboardDraft: true });
+    assert.equal(new Set(storyboard.scenes.map(scene => scene.storyImageUrl)).size, storyboard.scenes.length);
+    for (const scene of storyboard.scenes) {
+      assert.equal(scene.imageStatus, 'ready', scene.lastError);
+      assert.equal(scene.imageProvider, 'Studio illustrated storyboard draft');
+    }
   } finally {
     providerKeys.forEach((key, index) => {
       if (savedKeys[index] !== undefined) process.env[key] = savedKeys[index];

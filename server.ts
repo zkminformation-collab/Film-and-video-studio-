@@ -3413,7 +3413,7 @@ cartoonProjectsRouter.post('/:id/az-step', async (req, res) => {
       : stepNum === 10 ? 7
       : [5, 12, 17].includes(stepNum) ? 8 : undefined;
     const project = existing?.storyProduction && mediaStep
-      ? await preparePlannedCartoonMedia(req.params.id, mediaStep, synthesizeCartoonDialogue)
+      ? await preparePlannedCartoonMedia(req.params.id, mediaStep, synthesizeCartoonDialogue, { allowStoryboardDraft: true })
       : runAzWorkflowStep(req.params.id, stepNum, { storyPrompt });
     const syncedLibraryAssets = syncCartoonProjectAssetsToLibrary(project);
     res.json({ success: true, project, syncedLibraryAssets });
@@ -3493,6 +3493,7 @@ cartoonProjectsRouter.post('/:id/run-step', async (req, res) => {
       const project = await preparePlannedCartoonMedia(req.params.id, step, synthesizeCartoonDialogue, {
         sceneNumber: sceneNumber == null ? undefined : Number(sceneNumber),
         restartFailedOnly: Boolean(restartFailedOnly),
+        allowStoryboardDraft: true,
       });
       return res.json({ success: true, project, syncedLibraryAssets: syncCartoonProjectAssetsToLibrary(project) });
     }
