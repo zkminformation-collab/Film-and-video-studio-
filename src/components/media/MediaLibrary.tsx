@@ -1,3 +1,4 @@
+import { ManhwaStudio } from '../manhwa/ManhwaStudio';
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   FolderOpen, 
@@ -96,7 +97,7 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = (props) => {
 };
 
 const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSendToEditor, onNavigate }) => {
-  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault'>('free_library');
+  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa'>('free_library');
   const { firebaseUser, studioMediaReady, cloudAssets, saveLibraryAsset, deleteLibraryAsset } = useAuth();
   const [catalog, setCatalog] = useState<UniversalAsset[]>(COMPLETE_MEDIA_CATALOG);
   const [collections, setCollections] = useState<AssetCollection[]>(INITIAL_COLLECTIONS);
@@ -728,24 +729,35 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
     notify(`Created new collection "${newCol.name}"!`);
   };
 
+  const libraryTabs = [
+    { id: 'free_library', title: 'Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)' },
+    { id: 'studio_vault', title: 'Studio Media Vault & Uploads' },
+    { id: 'manhwa', title: 'Manhwa Chapters & Video' },
+  ] as const;
+  const libraryTabsMarkup = libraryTabs.map(tab => (
+    <button key={tab.id} type="button" onClick={() => setLibraryView(tab.id)} aria-pressed={libraryView === tab.id}
+      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${libraryView === tab.id
+        ? 'bg-amber-500 text-black' : 'bg-slate-950 border border-slate-800 text-slate-300 hover:text-white'}`}>
+      {tab.title}
+    </button>
+  ));
+
+  if (libraryView === 'manhwa') {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#07090e] text-slate-100">
+        <div className="px-5 py-2 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center gap-2 shrink-0">
+          {libraryTabsMarkup}
+        </div>
+        <ManhwaStudio activeFilm={activeFilm} initialMode="video" onSendToEditor={() => onNavigate?.('editor')} />
+      </div>
+    );
+  }
+
   if (libraryView === 'free_library') {
     return (
       <div className="flex-1 flex flex-col overflow-hidden bg-[#07090e] text-slate-100">
         <div className="px-5 py-2 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setLibraryView('free_library')}
-            className="px-3.5 py-1.5 rounded-lg bg-amber-500 text-black text-xs font-extrabold"
-          >
-            Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)
-          </button>
-          <button
-            type="button"
-            onClick={() => setLibraryView('studio_vault')}
-            className="px-3.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold"
-          >
-            Studio Media Vault & Uploads
-          </button>
+          {libraryTabsMarkup}
           <button type="button" onClick={() => openUpload('auto')}
             className="px-3.5 py-1.5 rounded-lg border border-purple-500/40 text-purple-300 text-xs font-semibold">
             Upload Asset
@@ -763,20 +775,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#07090e] text-slate-100 select-none">
       <div className="px-5 py-2 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={() => setLibraryView('free_library')}
-          className="px-3.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold"
-        >
-          Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)
-        </button>
-        <button
-          type="button"
-          onClick={() => setLibraryView('studio_vault')}
-          className="px-3.5 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-extrabold"
-        >
-          Studio Media Vault & Uploads
-        </button>
+        {libraryTabsMarkup}
         <button type="button" onClick={() => setVideoComposer({})}
           className="px-3.5 py-1.5 rounded-lg border border-purple-500/40 text-purple-300 text-xs font-semibold">
           Create MP4 from Images

@@ -79,6 +79,7 @@ interface ExportArtifact {
 interface ManhwaStudioProps {
   activeFilm: FilmProject;
   onSendToEditor?: () => void;
+  initialMode?: 'library' | 'video';
 }
 
 const LANGUAGES: Array<{ value: ManhwaLanguage; code: string; nativeLabel: string }> = [
@@ -258,11 +259,11 @@ function getMotionTransform(
   }
 }
 
-export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendToEditor }) => {
+export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendToEditor, initialMode = 'library' }) => {
   const { addAssetToTimeline, addAudioClip, addQueueItem } = useStudioAi();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [studioMode, setStudioMode] = useState<'library' | 'video'>('library');
+  const [studioMode, setStudioMode] = useState<'library' | 'video'>(initialMode);
   const [linkedChapterId, setLinkedChapterId] = useState<string | null>(null);
 
   const [chapterTitle, setChapterTitle] = useState<string>(
