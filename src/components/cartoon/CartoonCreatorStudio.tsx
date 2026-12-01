@@ -1393,6 +1393,19 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 }}>Use Kannada Manhwa Explainer preset</button>
               <p className="mt-2 opacity-75">2D comic panels, camera motion and Kannada narration · 16:9</p>
             </div>
+            <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
+              <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                onClick={() => {
+                  setNewType('Short Cartoon Video');
+                  setNewStyle('2D Cel-Shaded Cartoon');
+                  setNewLanguage('Kannada');
+                  setNewAspect('16:9');
+                  setNewName(title => title.trim() ? title : 'ಪುಟ್ಟ ಮೊಲದ ಜಾತ್ರೆ');
+                  setNewPremise(premise => premise.trim() ? premise :
+                    'ಬಣ್ಣದ ಹಳ್ಳಿ ಜಾತ್ರೆಯಲ್ಲಿ ಪುಟ್ಟ ಮೊಲ ಡೋಲು ಬಾರಿಸುತ್ತದೆ. ಆನೆ ತಾಳಕ್ಕೆ ಕುಣಿಯುತ್ತದೆ, ಗುಬ್ಬಿ ಹಾಡುತ್ತದೆ. ಕೊನೆಯಲ್ಲಿ ಎಲ್ಲರೂ ಕೈತಟ್ಟಿ ಕುಣಿಯುತ್ತಾರೆ. ಮಕ್ಕಳಿಗಾಗಿ ಸರಳ ಕನ್ನಡ ಪದ್ಯ ಬರೆಯಿರಿ. ಪ್ರತಿ ದೃಶ್ಯದಲ್ಲಿ ಒಂದು ಚಿಕ್ಕ ಪ್ರಾಸದ ಸಾಲು ಮತ್ತು ಅದಕ್ಕೆ ತಕ್ಕ ದೃಶ್ಯ ಕ್ರಿಯೆ ಇರಲಿ. ಡೋಲು, ಚಪ್ಪಾಳೆ, ಸರಳ ಹಿನ್ನೆಲೆ ಸಂಗೀತ ಮತ್ತು ಮೃದುವಾದ ಕ್ಯಾಮೆರಾ ಚಲನೆಯ ಸೂಚನೆ ನೀಡಿ. ಎಲ್ಲ ದೃಶ್ಯಗಳಲ್ಲೂ ಪಾತ್ರಗಳ ರೂಪ ಒಂದೇ ಇರಲಿ.');
+                }}>Use Kannada Nursery Rhyme preset</button>
+              <p className="mt-2 opacity-75">Colorful 2D cartoon · Kannada rhyme narration · 16:9</p>
+            </div>
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
