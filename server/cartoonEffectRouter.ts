@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { readBillingIdentity } from './razorpayStore.ts';
 
+import { videoEffectFilter } from './videoEffectFilter.ts';
+
 const run = promisify(execFile);
-const filter = "[0:v:0]scale='min(960,iw)':'min(540,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=24,gblur=sigma=0.8,split[color][edge];[color]format=gbrp,lutrgb=r='floor(val/32)*32+16':g='floor(val/32)*32+16':b='floor(val/32)*32+16'[flat];[edge]format=gbrp,sobel=scale=0.65,negate[ink];[flat][ink]blend=all_mode=multiply,format=yuv420p[out]";
 const parseVideo = express.raw({ type: 'video/mp4', limit: '12mb', inflate: false });
 let busy = false;
 
@@ -25,6 +26,8 @@ cartoonEffectRouter.post('/', async (req, res) => {
   if (!req.is('video/mp4')) {
     return res.status(415).json({ error: 'Choose an MP4 video.' });
   }
+  const filter = videoEffectFilter(req.query.preset);
+  if (!filter) return res.status(400).json({ error: 'Choose a valid VFX preset.' });
   if (busy) {
     return res.status(429).json({ error: 'A video is being converted. Try again shortly.' });
   }
