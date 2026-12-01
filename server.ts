@@ -1,3 +1,4 @@
+import { cartoonEffectRouter } from './server/cartoonEffectRouter.ts';
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -236,6 +237,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.use('/api/cartoon-effect', cartoonEffectRouter);
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(
