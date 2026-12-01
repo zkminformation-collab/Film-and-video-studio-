@@ -2600,9 +2600,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             <button type="button" disabled={Boolean(busyAction) || isPreviewPlaying}
                               className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
                               onClick={() => void handleRunStep(activeProject.id, 8)}>Generate dialogue audio</button>
-                            <button type="button" disabled={Boolean(busyAction) || isPreviewPlaying}
-                              className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
-                              onClick={() => void handleRunStep(activeProject.id, 9)}>Generate music &amp; SFX</button>
+
                           </div>
                         </div>
                         <div className="grid gap-4 md:grid-cols-2 text-xs">
@@ -2643,6 +2641,15 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             {previewScene.dialogueAudioUrl ? <audio controls preload="none" className="w-full"
                               aria-label="Scene dialogue" src={previewScene.dialogueAudioUrl} />
                               : <p className="opacity-75">Dialogue audio has not been generated for this scene.</p>}
+                            {previewScene.production && <label className="mt-2 block font-semibold">Upload recorded dialogue
+                              <input type="file" accept=".wav,.mp3,.m4a,.ogg" disabled={Boolean(busyAction) || isPreviewPlaying}
+                                className="mt-1 block w-full"
+                                onChange={event => {
+                                  const file = event.currentTarget.files?.[0];
+                                  event.currentTarget.value = '';
+                                  if (file) void handleSceneProductionAsset(activeProject.id, previewScene.sceneNumber, 'dialogue-audio', file);
+                                }} />
+                            </label>}
                             {previewScene.dialogueText && <p className="mt-1">{previewScene.dialogueText}</p>}
                           </div>
                           <div>
@@ -2650,6 +2657,15 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             {previewScene.soundtrackUrl ? <audio controls preload="none" className="w-full"
                               aria-label="Scene music and sound effects" src={previewScene.soundtrackUrl} />
                               : <p className="opacity-75">Music and sound effects have not been generated for this scene.</p>}
+                            {previewScene.production && <label className="mt-2 block font-semibold">Upload music or sound effects
+                              <input type="file" accept=".wav,.mp3,.m4a,.ogg" disabled={Boolean(busyAction) || isPreviewPlaying}
+                                className="mt-1 block w-full"
+                                onChange={event => {
+                                  const file = event.currentTarget.files?.[0];
+                                  event.currentTarget.value = '';
+                                  if (file) void handleSceneProductionAsset(activeProject.id, previewScene.sceneNumber, 'soundtrack', file);
+                                }} />
+                            </label>}
                             {previewScene.production?.audioDirection && <p className="mt-1">{previewScene.production.audioDirection}</p>}
                           </div>
                         </div>
