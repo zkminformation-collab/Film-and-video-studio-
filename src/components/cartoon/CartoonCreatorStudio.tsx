@@ -402,6 +402,16 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       advance();
     }, Math.max(2, previewScene.durationSec || 3) * 1000);
 
+    let disposed = false;
+    let soundtrack: HTMLAudioElement | undefined;
+    if (previewScene.soundtrackUrl) {
+      soundtrack = new Audio(previewScene.soundtrackUrl);
+      soundtrack.volume = 0.22;
+      void soundtrack.play().catch(() => {
+        if (!disposed) showToast('error', 'Music or sound effects could not play for this scene.');
+      });
+    }
+
     let audio: HTMLAudioElement | undefined;
     let utterance: SpeechSynthesisUtterance | undefined;
     if (previewScene.dialogueAudioUrl) {
@@ -412,6 +422,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
         advance();
       };
       const audioUnavailable = () => {
+        if (disposed) return;
         showToast('error', 'Preview dialogue did not play. Check Step 8 audio and try Play again.');
         setIsPreviewPlaying(false);
       };
@@ -439,6 +450,8 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     }
 
     return () => {
+      disposed = true;
+      soundtrack?.pause();
       window.clearTimeout(timer);
       if (audio) {
         audio.pause();
@@ -2577,6 +2590,70 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           </span>
                         </div>
                       </div>
+                    )}
+
+                    {previewScene && (
+                      <section aria-label="Production storyboard" className={`rounded-2xl border p-4 space-y-4 ${mutedSurface}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <h3 className="font-bold">Production storyboard</h3>
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            <button type="button" disabled={Boolean(busyAction) || isPreviewPlaying}
+                              className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                              onClick={() => void handleRunStep(activeProject.id, 8)}>Generate dialogue audio</button>
+                            <button type="button" disabled={Boolean(busyAction) || isPreviewPlaying}
+                              className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                              onClick={() => void handleRunStep(activeProject.id, 9)}>Generate music &amp; SFX</button>
+                          </div>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-2 text-xs">
+                          <div>
+                            <h4 className="mb-2 font-semibold">Character references</h4>
+                            {activeProject.characters.length ? (
+                              <ul className="grid gap-2 sm:grid-cols-2">
+                                {activeProject.characters.map(character => (
+                                  <li key={character.id} className="flex items-start gap-2">
+                                    {character.avatarUrl && <img src={character.avatarUrl} alt="" loading="lazy"
+                                      className="h-14 w-14 rounded-lg object-cover" />}
+                                    <div><p className="font-semibold">{character.name}</p><p className="opacity-75">{character.role}</p></div>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : <p className="opacity-75">Add character references in Step 4.</p>}
+                          </div>
+                          <div>
+                            <h4 className="mb-2 font-semibold">Scene setting &amp; visual direction</h4>
+                            <p>{previewScene.production?.location || previewScene.description}</p>
+                            <p className="mt-1 opacity-75">{previewScene.production?.effectsDirection || previewScene.vfxPreset}</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Storyboard shots">
+                          {activeProject.scenes.map((scene, index) => (
+                            <button key={scene.id} type="button" aria-pressed={previewSceneIdx === index}
+                              onClick={() => { setIsPreviewPlaying(false); setPreviewSceneIdx(index); }}
+                              className={`overflow-hidden rounded-lg border text-left text-xs ${previewSceneIdx === index ? 'ring-2 ring-cyan-500' : ''} ${cardSurface}`}>
+                              {scene.storyImageUrl && <img src={scene.storyImageUrl} alt="" loading="lazy"
+                                className="aspect-video w-full object-cover" />}
+                              <span className="block p-2">{scene.sceneNumber}. {scene.title} · {scene.durationSec}s</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2 text-xs" key={previewScene.id}>
+                          <div>
+                            <h4 className="mb-1 font-semibold">Dialogue · Scene {previewScene.sceneNumber}</h4>
+                            {previewScene.dialogueAudioUrl ? <audio controls preload="none" className="w-full"
+                              aria-label="Scene dialogue" src={previewScene.dialogueAudioUrl} />
+                              : <p className="opacity-75">Dialogue audio has not been generated for this scene.</p>}
+                            {previewScene.dialogueText && <p className="mt-1">{previewScene.dialogueText}</p>}
+                          </div>
+                          <div>
+                            <h4 className="mb-1 font-semibold">Music &amp; sound effects</h4>
+                            {previewScene.soundtrackUrl ? <audio controls preload="none" className="w-full"
+                              aria-label="Scene music and sound effects" src={previewScene.soundtrackUrl} />
+                              : <p className="opacity-75">Music and sound effects have not been generated for this scene.</p>}
+                            {previewScene.production?.audioDirection && <p className="mt-1">{previewScene.production.audioDirection}</p>}
+                          </div>
+                        </div>
+                      </section>
                     )}
 
                     {/* All 6 Post-Preview Required Buttons */}
