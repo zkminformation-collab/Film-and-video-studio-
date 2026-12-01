@@ -1380,6 +1380,19 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 </select>
               </div>
             </div>
+            <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
+              <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                onClick={() => {
+                  setNewType('Manhwa Animation');
+                  setNewStyle('2D Cel Manhwa + Motion Parallax');
+                  setNewLanguage('Kannada');
+                  setNewAspect('16:9');
+                  setNewName(title => title.trim() ? title : 'ನೀಲ ಕಣದ ರಹಸ್ಯ');
+                  setNewPremise(premise => premise.trim() ? premise :
+                    'ಸಮುದ್ರ ತೀರದ ಸಂಶೋಧನಾ ಕೇಂದ್ರದಲ್ಲಿ ಯುವ ತಂತ್ರಜ್ಞೆ ತಾರಾಗೆ ನೀಲಿ ಬೆಳಕು ಹೊರಸೂಸುವ ಅಪರಿಚಿತ ಬೀಜ ಸಿಗುತ್ತದೆ. ಅದು ಯಂತ್ರಗಳ ಸದ್ದು ನಿಲ್ಲಿಸಿದಾಗ, ಅದರ ಮೂಲ ಹುಡುಕಲು ತಾರಾ ಹಳೆಯ ದೀಪಸ್ತಂಭಕ್ಕೆ ಹೋಗುತ್ತಾಳೆ. ಕನ್ನಡ Manhwa explainer ರೂಪದಲ್ಲಿ ನಿರೂಪಿಸಿ. ಆರಂಭದಲ್ಲೇ ಕುತೂಹಲ ಹುಟ್ಟಿಸುವ ಪ್ರಶ್ನೆ ಕೇಳಿ. ಪ್ರತಿ ದೃಶ್ಯಕ್ಕೆ ಚಿಕ್ಕ ನಿರೂಪಣೆ, ಕಾಮಿಕ್ ಪ್ಯಾನೆಲ್‌ನಂತಹ ಫ್ರೇಮಿಂಗ್, ನಿಧಾನ ಕ್ಯಾಮೆರಾ ಚಲನೆ ಮತ್ತು ಸೂಕ್ತ ಹಿನ್ನೆಲೆ ಧ್ವನಿ ಸೂಚಿಸಿ.');
+                }}>Use Kannada Manhwa Explainer preset</button>
+              <p className="mt-2 opacity-75">2D comic panels, camera motion and Kannada narration · 16:9</p>
+            </div>
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
