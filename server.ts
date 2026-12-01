@@ -3484,7 +3484,7 @@ cartoonProjectsRouter.post('/:id/manhwa-import', async (req, res) => {
 
 cartoonProjectsRouter.post('/:id/run-step', async (req, res) => {
   try {
-    const { stepNumber, storyPrompt, sceneCount, sceneNumber, restartFailedOnly } = req.body || {};
+    const { stepNumber, storyPrompt, sceneCount, sceneNumber, restartFailedOnly, regenerateDialogue } = req.body || {};
     const existing = getCartoonProject(req.params.id);
     if (!existing) return res.status(404).json({ success: false, error: 'Project not found.' });
 
@@ -3494,6 +3494,7 @@ cartoonProjectsRouter.post('/:id/run-step', async (req, res) => {
         sceneNumber: sceneNumber == null ? undefined : Number(sceneNumber),
         restartFailedOnly: Boolean(restartFailedOnly),
         allowStoryboardDraft: true,
+        regenerateDialogue: step === 8 && regenerateDialogue === true,
       });
       return res.json({ success: true, project, syncedLibraryAssets: syncCartoonProjectAssetsToLibrary(project) });
     }

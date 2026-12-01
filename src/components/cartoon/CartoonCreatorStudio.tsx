@@ -743,7 +743,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const handleRunStep = async (
     projectId: string,
     stepNumber: number,
-    extra?: { sceneNumber?: number; restartFailedOnly?: boolean }
+    extra?: { sceneNumber?: number; restartFailedOnly?: boolean; regenerateDialogue?: boolean }
   ) => {
     if (stepNumber === 7 && activeStepNumber !== 7) {
       setActiveStepNumber(7);
@@ -760,6 +760,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
           storyPrompt: promptDraft,
           sceneNumber: extra?.sceneNumber,
           restartFailedOnly: extra?.restartFailedOnly,
+          regenerateDialogue: extra?.regenerateDialogue,
         }),
       });
       const data = await res.json();
@@ -2577,11 +2578,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               onClick={() =>
                                 void handleRunStep(activeProject.id, activeStepNumber, {
                                   sceneNumber: sc.sceneNumber,
+                                  regenerateDialogue: activeStepNumber === 8,
                                 })
                               }
+                              disabled={Boolean(busyAction)}
                               className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 font-semibold"
                             >
-                              Process Scene {sc.sceneNumber}
+                              {activeStepNumber === 8 ? 'Regenerate Dialogue' : 'Process Scene'} {sc.sceneNumber}
                             </button>
                             <button
                               type="button"

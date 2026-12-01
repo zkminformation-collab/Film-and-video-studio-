@@ -1598,7 +1598,7 @@ function plannedAssetPath(url: string | undefined, extension: string) {
   return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : undefined;
 }
 
-async function normalizeDialogueAudio(source: Buffer, mime: string, output: string) {
+async function normalizeDialogueAudio(source: Buffer, mime: string, output: string, enhanceVoice = false) {
   const temp = output + '.input';
   try {
     fs.writeFileSync(temp, source);
@@ -1606,7 +1606,9 @@ async function normalizeDialogueAudio(source: Buffer, mime: string, output: stri
     const rate = mime.match(/rate=(\d+)/i)?.[1] || '24000';
     await execFileAsync('ffmpeg', [
       '-v', 'error', '-nostdin', '-y', ...(raw ? ['-f', 's16le', '-ar', rate, '-ac', '1'] : []),
-      '-protocol_whitelist', 'file', '-i', temp, '-t', '60', '-ac', '1', '-ar', '48000', '-c:a', 'pcm_s16le', output,
+      '-protocol_whitelist', 'file', '-i', temp, '-t', '60', '-ac', '1', '-ar', '48000',
+      ...(enhanceVoice ? ['-af', 'acompressor=threshold=0.075:ratio=3:attack=7:release=120:makeup=3,alimiter=limit=0.9:level=false:latency=true'] : []),
+      '-c:a', 'pcm_s16le', output,
     ], { timeout: 30_000 });
   } finally {
     fs.rmSync(temp, { force: true });
@@ -1771,12 +1773,25 @@ export async function preparePlannedCartoonMedia(
   projectId: string,
   step: 6 | 7 | 8,
   synthesizeDialogue: CartoonSpeech,
-  options?: { sceneNumber?: number; restartFailedOnly?: boolean; allowStoryboardDraft?: boolean },
+  options?: { sceneNumber?: number; restartFailedOnly?: boolean; allowStoryboardDraft?: boolean; regenerateDialogue?: boolean },
 ): Promise<CartoonFilmProject> {
-  const project = getCartoonProject(projectId);
+  let project = getCartoonProject(projectId);
   if (!project?.storyProduction) throw new Error('Open a planned episode or chapter production first.');
   if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
     throw new Error('Production media is already processing for this project.');
+  }
+  if (step === 7 && options?.allowStoryboardDraft) {
+    const missingImages = project.scenes.filter(scene =>
+      scene.production && (!options.sceneNumber || scene.sceneNumber === options.sceneNumber) &&
+      (scene.imageStatus !== 'ready' || !findSceneImage(scene.storyImageUrl)));
+    for (const scene of missingImages) {
+      project = await preparePlannedCartoonMedia(projectId, 6, synthesizeDialogue, {
+        sceneNumber: scene.sceneNumber, allowStoryboardDraft: true,
+      });
+    }
+    if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
+      throw new Error('Production media is already processing for this project.');
+    }
   }
   ensureDirs();
   activePlannedMediaJobs.add(projectId);
@@ -1839,7 +1854,8 @@ export async function preparePlannedCartoonMedia(
           });
         } else if (step === 7) {
           const image = findSceneImage(scene.storyImageUrl);
-          if (!image || scene.imageStatus !== 'ready') throw new Error('Generate or upload this scene image first.');
+          if (!image || scene.imageStatus !== 'ready') throw new Error(scene.imageStatus === 'failed' && scene.lastError
+            ? scene.lastError.replace(/^Scene \d+: /, '') : 'Generate or upload this scene image first.');
           let motion = plannedAssetPath(scene.originalVideoUrl, '.mp4');
           if (scene.originalVideoUrl && !motion) throw new Error('The source MP4 is missing. Upload the clip again.');
           let sourceUrl = scene.originalVideoUrl;
@@ -1864,11 +1880,11 @@ export async function preparePlannedCartoonMedia(
         } else {
           const text = scene.dialogueText.trim();
           const currentAudio = plannedAssetPath(scene.dialogueAudioUrl, '.wav');
-          if (currentAudio && scene.dialogueAudioStatus === 'ready') continue;
+          if (currentAudio && scene.dialogueAudioStatus === 'ready' && !options?.regenerateDialogue) continue;
           if (!text) throw new Error('Add dialogue before generating audio.');
           const speech = await synthesizeDialogue(text, project.language);
           if (!speech?.audioBuffer.length) throw new Error('Voice generation is unavailable. Upload recorded dialogue for this scene.');
-          await normalizeDialogueAudio(speech.audioBuffer, speech.mimeType, output);
+          await normalizeDialogueAudio(speech.audioBuffer, speech.mimeType, output, true);
           patches.set(scene.id, { dialogueAudioUrl: url, dialogueAudioStatus: 'ready', lastError: undefined });
         }
       } catch (error) {
@@ -1882,7 +1898,7 @@ export async function preparePlannedCartoonMedia(
           videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending', lastError,
         }
           : step === 7 ? { videoClipStatus: 'failed', videoClipUrl: undefined, lastError }
-          : { dialogueAudioStatus: 'missing', lastError });
+          : { dialogueAudioStatus: plannedAssetPath(scene.dialogueAudioUrl, '.wav') ? 'ready' : 'missing', lastError });
       }
     }
     const latest = getCartoonProject(projectId);
