@@ -1,0 +1,6 @@
+[submodule "engines/cartoonize"]
+	path = engines/cartoonize
+	url = https://github.com/zkminformation-collab/cartoonize.git
+[submodule "engines/video-to-cartoon"]
+	path = engines/video-to-cartoon
+	url = https://github.com/zkminformation-collab/video-to-cartoon.git
