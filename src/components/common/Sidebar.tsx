@@ -537,6 +537,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!collapsed && <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />}
           </button>
         </div>
+        <div className="space-y-1" aria-label="Studio information">
+          {[
+            { href: '/features/', label: 'Features', Icon: Globe },
+            { href: '/pricing/', label: 'Pricing', Icon: CreditCard },
+          ].map(({ href, label, Icon }) => (
+            <a key={href} href={href} aria-label={label} title={collapsed ? label : undefined}
+              className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${isLight
+                ? 'text-neutral-700 hover:bg-neutral-200/50'
+                : 'text-slate-300 hover:bg-slate-900'}`}>
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {!collapsed && <span>{label}</span>}
+            </a>
+          ))}
+        </div>
       </nav>
 
       {/* Floating More Tools Popover (Screenshot 3 style) */}
