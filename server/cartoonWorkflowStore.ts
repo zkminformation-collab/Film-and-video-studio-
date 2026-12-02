@@ -1,3 +1,4 @@
+import { backupStudioMedia, studioStorage } from './studioObjectStorage.ts';
 import fs from 'fs';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'path';
@@ -2530,7 +2531,19 @@ export async function renderAndVerifyCartoonMp4(
         renderedAt: new Date().toISOString(),
       },
     };
-    return saveSingleProject(p);
+    const saved = saveSingleProject(p);
+    if (process.env.STUDIO_S3_RENDER_BACKUP === 'true' && studioStorage()) {
+      const snapshot = path.join(RENDER_DIR, randomUUID() + '.backup.mp4');
+      try {
+        fs.linkSync(outMp4Path, snapshot);
+        void backupStudioMedia(snapshot, 'project:' + saved.id, 'video/mp4')
+          .catch(() => console.warn('Studio object-storage render backup failed.'))
+          .finally(() => fs.promises.rm(snapshot, { force: true }).catch(() => {}));
+      } catch {
+        console.warn('Studio object-storage render snapshot failed.');
+      }
+    }
+    return saved;
   } catch (err: any) {
     const latest = getCartoonProject(projectId);
     if (!latest) throw err;
