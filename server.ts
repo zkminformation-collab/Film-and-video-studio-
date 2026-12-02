@@ -993,25 +993,31 @@ async function synthesizeSpeechAudio(params: {
     }
   }
 
-  if (String(params.languageCode).toLowerCase() === 'kn-in' && (!params.provider || params.provider === 'auto')) {
+  const language = String(params.languageCode).toLowerCase();
+  const localVoice = language === 'kn-in' ? { id: 'kn', name: 'Kannada', code: 'kn-IN' }
+    : language === 'en-us' || language === 'en-gb'
+      ? { id: language, name: 'English', code: language === 'en-us' ? 'en-US' : 'en-GB' }
+      : undefined;
+  if (localVoice && (!params.provider || params.provider === 'auto')) {
     try {
       const { stdout } = await execFileAsync(process.execPath, [
         path.join(__dirname, 'scripts/kannada-voice.mjs'),
+        localVoice.id,
         String(Math.round(Math.max(110, Math.min(210, 150 * (Number(params.speakingRate) || 1))))),
         params.cleanText.trim().slice(0, 1600),
       ], { encoding: 'buffer', timeout: 12_000, maxBuffer: 4 * 1024 * 1024 });
       if (stdout.length > 44 && stdout.subarray(0, 4).toString() === 'RIFF') {
         return {
-          provider: 'Studio Kannada voice (eSpeak NG)',
-          voiceName: 'Studio Kannada',
-          languageCode: 'kn-IN',
+          provider: 'Studio ' + localVoice.name + ' voice (eSpeak NG)',
+          voiceName: 'Studio ' + localVoice.name,
+          languageCode: localVoice.code,
           mimeType: 'audio/wav',
           extension: 'wav',
           audioBuffer: stdout,
         };
       }
     } catch {
-      console.warn('Studio Kannada voice synthesis failed.');
+      console.warn('Studio local voice synthesis failed.');
     }
   }
 
