@@ -1,0 +1,117 @@
+import express from 'express';
+import { createHash, randomUUID } from 'node:crypto';
+import { decodeLibraryUpload } from '../libraryUploadFormat.ts';
+import { initSceneDb, sceneStages } from './db.ts';
+import { sceneR2 } from './r2.ts';
+
+type Identity = (header?: string) => Promise<{userId: string} | null>;
+export function createScenePipelineRouter(identify: Identity) {
+  const router = express.Router();
+  router.use(async (req,res,next) => {
+    res.setHeader('Cache-Control','private, no-store');
+    try {
+      const user = await identify(req.get('authorization'));
+      if (!user) return res.status(401).json({error:'Sign in with a verified Studio account.'});
+      res.locals.owner = user.userId;
+      res.locals.db = await initSceneDb();
+      next();
+    } catch {
+      res.status(503).json({error: process.env.DATABASE_URL ? 'Scene database or account verification is unavailable.' : 'DATABASE_URL is missing.'});
+    }
+  });
+
+  router.post('/projects', async (req,res,next) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    const dialogue = typeof req.body?.dialogue === 'string' ? req.body.dialogue.trim().replace(/\s+/g,' ') : '';
+    if (!title || title.length > 120 || !description || description.length > 1000 ||
+        !/[\u0c80-\u0cff]/.test(dialogue) || dialogue.length > 160) {
+      return res.status(400).json({error:'Enter a title, scene description and a short Kannada dialogue (up to 160 characters).'});
+    }
+    let file;
+    try {
+      if (typeof req.body?.image !== 'string' || req.body.image.length > 2_800_000) throw new Error();
+      file = decodeLibraryUpload(String(req.body.name || ''), String(req.body.mime || ''), req.body.image);
+      if (!/^image\/(jpeg|png|webp)$/.test(file.mime) || file.bytes.length > 2 * 1024 * 1024) throw new Error();
+    } catch {
+      return res.status(400).json({error:'Choose a valid PNG, JPEG or WebP image up to 2 MB.'});
+    }
+    const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
+    try {
+      const id = randomUUID(), scene = randomUUID();
+      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify([description,dialogue])).digest('hex');
+      await db.query(`WITH p AS (INSERT INTO studio_scene.projects(id,owner,title) VALUES ($1,$2,$3) RETURNING id)
+        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint)
+        SELECT $4,id,$5,$6,$7,$8,$9 FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint]);
+      res.status(201).json({id});
+    } catch (error) { next(error); }
+  });
+
+  router.get('/projects', async (_req,res,next) => {
+    const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
+    try {
+      const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,
+        COALESCE((SELECT json_agg(log) FROM (SELECT stage,message,created_at FROM studio_scene.error_logs
+          WHERE job_id=j.id ORDER BY id DESC LIMIT 20) log),'[]') AS errors
+        FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
+        LEFT JOIN LATERAL (SELECT * FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
+        WHERE p.owner=$1 ORDER BY p.id DESC`, [res.locals.owner]);
+      const worker = await db.query("SELECT 1 FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
+      res.json({projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount)});
+    } catch (error) { next(error); }
+  });
+
+  router.post('/projects/:id/:action', async (req,res,next) => {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return res.sendStatus(404);
+    const action = req.params.action;
+    if (!['generate','regenerate','pause','resume'].includes(action)) return res.sendStatus(404);
+    const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
+    let client;
+    try {
+      client = await db.connect();
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[res.locals.owner]);
+      const project = (await client.query(`SELECT s.id,s.fingerprint FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
+        WHERE p.id=$1 AND owner=$2 FOR UPDATE OF p`, [req.params.id,res.locals.owner])).rows[0];
+      if (!project) { await client.query('ROLLBACK'); return res.sendStatus(404); }
+      const latest = (await client.query('SELECT * FROM studio_scene.jobs WHERE scene_id=$1 ORDER BY generation DESC LIMIT 1 FOR UPDATE',[project.id])).rows[0];
+      if (action === 'pause' || action === 'resume') {
+        if (!latest || !['Pending','Running'].includes(latest.state)) {
+          await client.query('ROLLBACK'); return res.status(409).json({error:'There is no active job to pause or resume.'});
+        }
+        await client.query('UPDATE studio_scene.jobs SET pause_requested=$2 WHERE id=$1',[latest.id,action==='pause']);
+      } else if (!latest || (action === 'regenerate' && ['Done','Failed'].includes(latest.state))) {
+        const duplicate = await client.query(`SELECT 1 FROM studio_scene.jobs j JOIN studio_scene.scenes s ON s.id=j.scene_id
+          JOIN studio_scene.projects p ON p.id=s.project_id WHERE p.owner=$1 AND s.fingerprint=$2 AND j.state IN ('Pending','Running') LIMIT 1`,
+          [res.locals.owner,project.fingerprint]);
+        if (duplicate.rowCount) {
+          await client.query('ROLLBACK'); return res.status(409).json({error:'An identical scene job is already queued.'});
+        }
+        await client.query('INSERT INTO studio_scene.jobs(id,scene_id,generation) VALUES ($1,$2,$3)',[randomUUID(),project.id,(latest?.generation ?? 0)+1]);
+      }
+      await client.query('COMMIT');
+      res.status(202).json({success:true});
+    } catch (error) {
+      await client?.query('ROLLBACK').catch(() => {});
+      next(error);
+    } finally { client?.release(); }
+  });
+
+  router.get('/projects/:id/output/:kind', async (req,res,next) => {
+    if (!/^[0-9a-f-]{36}$/i.test(req.params.id) || !['preview','video','srt'].includes(req.params.kind)) return res.sendStatus(404);
+    const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
+    try {
+      const {rows} = await db.query(`SELECT j.id,j.state FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
+        JOIN studio_scene.jobs j ON j.scene_id=s.id WHERE p.id=$1 AND owner=$2 ORDER BY j.generation DESC LIMIT 1`,[req.params.id,res.locals.owner]);
+      if (rows[0]?.state !== 'Done') return res.sendStatus(404);
+      const file = req.params.kind === 'srt' ? 'scene.srt' : 'scene.mp4';
+      const url = await sceneR2().sign('scene-pipeline/' + rows[0].id + '/' + file, req.params.kind === 'preview' ? undefined : file);
+      res.json({url});
+    } catch (error) { next(error); }
+  });
+
+  router.use((_: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    res.status(503).json({error:'Scene pipeline request failed. Check database and storage configuration.'});
+  });
+  return router;
+}

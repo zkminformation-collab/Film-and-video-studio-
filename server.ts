@@ -1,3 +1,4 @@
+import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
 import { generateWanMotion, wanMotionConfigured } from './server/wanMotionProvider.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
@@ -3321,6 +3322,7 @@ app.get('/api/payments/invoice/:invoiceId', async (req, res) => {
 // ============================================================================
 const cartoonProjectsRouter = createCartoonProjectAccessRouter(readBillingIdentity, getCartoonProject);
 app.use('/api/cartoon-projects', cartoonProjectsRouter);
+app.use('/api/scene-pipeline', createScenePipelineRouter(readBillingIdentity));
 
 cartoonProjectsRouter.get('/', (_req, res) => {
   const projects = listCartoonProjects().filter(project =>
