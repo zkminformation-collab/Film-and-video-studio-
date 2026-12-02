@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
                 isLight ? 'text-neutral-500' : 'text-slate-400'
               }`}
             >
-              zkmapstudio.com
+              zkmapstudio.onrender.com
             </span>
           </div>
         </a>

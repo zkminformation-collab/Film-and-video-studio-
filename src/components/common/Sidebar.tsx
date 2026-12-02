@@ -197,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   isLight ? 'text-neutral-500' : 'text-slate-400'
                 }`}
               >
-                zkmapstudio.com
+                zkmapstudio.onrender.com
               </span>
             </div>
           </a>
@@ -205,7 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <a
             href="/"
             aria-label="ZKMAP STUDIO Home"
-            title="ZKMAP STUDIO · zkmapstudio.com"
+            title="ZKMAP STUDIO · zkmapstudio.onrender.com"
             onClick={(e) => {
               e.preventDefault();
               onSelectModule('dashboard');

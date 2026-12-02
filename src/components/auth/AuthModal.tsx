@@ -39,7 +39,7 @@ export const AuthModal: React.FC = () => {
             />
             <div className="space-y-0.5">
               <div className="text-[11px] font-mono-cinema font-semibold text-neutral-500">
-                zkmapstudio.com
+                zkmapstudio.onrender.com
               </div>
               <h2 className="text-base font-bold text-neutral-950 tracking-tight">
                 {firebaseUser
