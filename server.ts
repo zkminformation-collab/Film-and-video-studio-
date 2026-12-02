@@ -5129,6 +5129,12 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🎬 Film & Video Studio server running on port ${PORT}`);
+    if (process.env.STUDIO_S3_COMPATIBILITY_CHECK === 'true') {
+      void import('./scripts/check-studio-storage.ts').catch(error => {
+        const status = error?.$metadata?.httpStatusCode;
+        console.warn('Studio S3 compatibility check failed.', Number.isInteger(status) ? 'HTTP ' + status : '');
+      });
+    }
   });
 }
 
