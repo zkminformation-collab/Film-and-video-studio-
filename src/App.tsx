@@ -77,7 +77,7 @@ function StudioApp() {
       return loaded[0];
     }
   });
-  const [activeModule, setActiveModule] = useState<StudioModule>('dashboard');
+  const [activeModule, setActiveModule] = useState<StudioModule>(() => new URLSearchParams(window.location.search).get('view') === 'plans' ? 'credit_wallet' : 'dashboard');
   const [storyVideoLaunch, setStoryVideoLaunch] = useState<StoryVideoLaunch>();
   const [storyVideoTimeline, setStoryVideoTimeline] = useState<StoryVideoTimeline>();
   const [resumeStoryProjectId, setResumeStoryProjectId] = useState<string>();

@@ -116,6 +116,11 @@ export const Header: React.FC<HeaderProps> = ({
         </a>
       </div>
 
+      <nav aria-label="Studio information" className="hidden lg:flex items-center gap-4 text-xs font-medium">
+        <a href="/features/" className="hover:underline">Features</a>
+        <a href="/pricing/" className="hover:underline">Pricing</a>
+      </nav>
+
       {/* Zone 3: Project Picker, Theme Toggle, Queue Bell & Account Avatar */}
       <div className="flex items-center gap-2.5 shrink-0 relative">
         {pendingCount > 0 && (

@@ -1,0 +1,15 @@
+:root{color-scheme:dark;--bg:#080d17;--panel:#101929;--line:#253147;--text:#f2f6ff;--muted:#aab8cf;--blue:#80b8ff;font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--blue);text-underline-offset:.24em}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1140px,calc(100% - 2rem));margin-inline:auto}
+header{position:sticky;top:0;z-index:1;background:#080d17f2;border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;gap:1.2rem;min-height:66px;flex-wrap:wrap;padding:.5rem 0}
+nav a{text-decoration:none}nav [aria-current]{color:var(--text);text-decoration:underline}
+.brand{display:flex;align-items:center;gap:.65rem;margin-right:auto;color:var(--text);font-weight:750}.brand img{width:30px;height:30px;object-fit:contain}
+.hero{padding:clamp(3rem,9vw,7rem) 0;background:radial-gradient(ellipse at 80% 20%,#19365b,transparent 64%);border-bottom:1px solid var(--line)}
+.hero.features{background:linear-gradient(90deg,#080d17 8%,#080d17da 48%,#080d1755),url('/src/assets/images/hero_studio_suite_1794901010340.jpg') center/cover}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.04;letter-spacing:-.055em;max-width:18ch}
+.hero p{color:#c4d1e7;max-width:56ch;margin:1.25rem 0}.button{display:inline-block;padding:.65rem .95rem;border:1px solid var(--line);border-radius:8px;font-weight:650;text-decoration:none}
+.button.primary{background:#8abbff;color:#071326;border-color:#8abbff}
+.section{padding:2.5rem 0 3rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:1rem;margin-top:1.1rem}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+.card p{color:var(--muted);margin-top:.6rem}.price{color:var(--blue);font-size:1.5rem;font-weight:700}.card ul{padding-left:1.1rem;color:var(--muted)}footer{border-top:1px solid var(--line);padding:1.25rem 0;color:var(--muted)}

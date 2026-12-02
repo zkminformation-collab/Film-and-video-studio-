@@ -5104,6 +5104,8 @@ app.get('/sitemap.xml', (_req, res) => {
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+  <url><loc>https://zkmapstudio.onrender.com/features/</loc></url>
+  <url><loc>https://zkmapstudio.onrender.com/pricing/</loc></url>
 </urlset>`);
 });
 

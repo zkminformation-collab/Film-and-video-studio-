@@ -361,7 +361,8 @@ export const WebsitePortal: React.FC<WebsitePortalProps> = ({
             <a href="#voice-synthesis" className="hover:text-neutral-950 transition-colors whitespace-nowrap">
               Voice & Dubbing
             </a>
-            <a href="#pricing-plans" className="hover:text-neutral-950 transition-colors whitespace-nowrap">
+            <a href="/features/" className="hover:text-neutral-950 transition-colors whitespace-nowrap">Features</a>
+            <a href="/pricing/" className="hover:text-neutral-950 transition-colors whitespace-nowrap">
               Pricing
             </a>
             <button
@@ -927,7 +928,7 @@ export const WebsitePortal: React.FC<WebsitePortalProps> = ({
       </main>
 
       <footer className="border-t border-neutral-200 py-8 px-6 text-center text-xs text-neutral-500">
-        ZKMAP STUDIO · https://zkmapstudio.onrender.com · Unified AI Film, Manhwa, Voice, Audio &amp; 4K Master Suite
+        <a href="/features/" className="underline">Features</a> · <a href="/pricing/" className="underline">Pricing</a> · ZKMAP STUDIO · Unified AI Film, Manhwa, Voice, Audio &amp; 4K Master Suite
       </footer>
     </div>
   );
