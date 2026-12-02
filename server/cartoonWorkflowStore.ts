@@ -2453,7 +2453,8 @@ export async function renderAndVerifyCartoonMp4(
       '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatListPath,
       '-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', audioPath, ...subtitleInput,
       '-map', '0:v:0', '-map', '1:a:0', ...subtitleMapping, '-t', String(totalSec),
-      ...videoOptions, '-c:a', 'aac', '-movflags', '+faststart', tempMp4Path,
+      ...videoOptions, '-af', 'loudnorm=I=-16:TP=-1:LRA=11:dual_mono=true', '-ar', '48000', '-ac', '2',
+      '-c:a', 'aac', '-movflags', '+faststart', tempMp4Path,
     ], { timeout: 75_000 });
 
     // Verify rendered file via fs.statSync + ffprobe
@@ -2466,15 +2467,22 @@ export async function renderAndVerifyCartoonMp4(
     }
 
     const { stdout: probeOut } = await execFileAsync('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'format=duration',
-      '-of',
-      'default=noprint_wrappers=1:nokey=1',
-      tempMp4Path,
-    ]);
-    const verifiedDuration = Number.parseFloat(String(probeOut || totalSec).trim()) || totalSec;
+      '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,sample_rate,channels',
+      '-of', 'json', tempMp4Path,
+    ], { timeout: 15_000 });
+    const probe = JSON.parse(String(probeOut)) as {
+      format?: { duration?: string };
+      streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number; sample_rate?: string; channels?: number }[];
+    };
+    const verifiedDuration = Number(probe.format?.duration);
+    const video = probe.streams?.find(stream => stream.codec_type === 'video');
+    const audio = probe.streams?.find(stream => stream.codec_type === 'audio');
+    if (!Number.isFinite(verifiedDuration) || Math.abs(verifiedDuration - totalSec) > 0.6 ||
+        video?.codec_name !== 'h264' || !video.width || !video.height ||
+        audio?.codec_name !== 'aac' || audio.sample_rate !== '48000' || audio.channels !== 2 ||
+        (captions.length > 0 && !probe.streams?.some(stream => stream.codec_name === 'mov_text'))) {
+      throw new Error('Final MP4 verification failed. Check the audio, video, captions and render duration.');
+    }
 
     const latest = getCartoonProject(projectId);
     if (!latest) throw new Error('Cartoon project was deleted during rendering.');

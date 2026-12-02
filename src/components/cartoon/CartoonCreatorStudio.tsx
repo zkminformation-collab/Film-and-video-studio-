@@ -1,3 +1,4 @@
+import { SceneProductionTracker } from './SceneProductionTracker';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -1082,6 +1083,18 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     }
   };
 
+  const downloadFinalSrt = async (project: CartoonFilmProject) => {
+    setBusyAction('download-srt');
+    try {
+      const title = project.renderJob.fileName?.replace(/\.mp4$/i, '') || project.name;
+      await downloadCartoonProjectMp4(user, `/api/cartoon-projects/${encodeURIComponent(project.id)}/download-srt`, title + '.srt');
+    } catch (error) {
+      showToast('error', error instanceof Error ? error.message : 'Could not download subtitles.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleRenderFinalMp4 = async (project: CartoonFilmProject) => {
     setBusyAction('render-mp4');
     soundFx.playSlateBeep();
@@ -1748,6 +1761,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
         {/* VIEW 2: STEP-BY-STEP 17-STAGE WORKFLOW WORKSPACE */}
         {workspaceView === 'workflow' && activeProject && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-12"><SceneProductionTracker scenes={activeProject.scenes} /></div>
             {/* Left Column: Project Switcher & All 17 Steps */}
             <aside className={`lg:col-span-4 rounded-2xl border p-4 space-y-4 ${cardSurface}`}>
               <div className="space-y-2">
@@ -3163,6 +3177,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             </div>
                           </div>
                           {activeProject.renderJob.verified ? (
+                            <div className="flex flex-wrap gap-2">
                             <button type="button"
                               onClick={() => void downloadFinalMp4(activeProject.id, activeProject.renderJob.fileName)}
                               disabled={busyAction === 'download-mp4'}
@@ -3171,6 +3186,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               <Download className="w-3.5 h-3.5" />
                               <span>{busyAction === 'download-mp4' ? 'Downloading…' : 'Download Final MP4'}</span>
                             </button>
+                            <button type="button" disabled={Boolean(busyAction)}
+                              className="rounded-lg border px-4 py-2 font-semibold"
+                              onClick={() => void downloadFinalSrt(activeProject)}>Download SRT</button>
+                            </div>
                           ) : (
                             <span className="inline-flex items-center gap-1 opacity-50 font-semibold">
                               <Lock className="w-3.5 h-3.5" />

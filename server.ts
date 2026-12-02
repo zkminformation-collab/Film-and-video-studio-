@@ -3658,6 +3658,21 @@ cartoonProjectsRouter.get('/:id/download-mp4', (req, res) => {
   res.download(verified.filePath, verified.fileName);
 });
 
+cartoonProjectsRouter.get('/:id/download-srt', async (req, res) => {
+  const verified = getVerifiedRenderMp4Path(req.params.id);
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (!verified) return res.status(404).json({ error: 'Approve and render the project before downloading subtitles.' });
+  try {
+    const { stdout } = await execFileAsync('ffmpeg', [
+      '-v', 'error', '-nostdin', '-i', verified.filePath, '-map', '0:s:0', '-f', 'srt', 'pipe:1',
+    ], { timeout: 15_000, maxBuffer: 4 * 1024 * 1024 });
+    if (!stdout.trim()) return res.status(404).json({ error: 'This render has no subtitle track.' });
+    return res.attachment(verified.fileName.replace(/\.mp4$/i, '') + '.srt').type('application/x-subrip').send(stdout);
+  } catch {
+    return res.status(422).json({ error: 'No downloadable subtitle track was found in this render.' });
+  }
+});
+
 // ============================================================================
 // Unified Cartoon Production Asset Library API (15 Categories + File Uploads)
 // ============================================================================
