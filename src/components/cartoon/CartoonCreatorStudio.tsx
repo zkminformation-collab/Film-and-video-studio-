@@ -1,3 +1,4 @@
+import { LongFilmPlanner } from './LongFilmPlanner';
 import { SingleSceneStudio } from './SingleSceneStudio';
 import { SceneProductionTracker } from './SceneProductionTracker';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -1281,6 +1282,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     >
       <div className="max-w-7xl mx-auto space-y-6">
         <SingleSceneStudio projectFetch={projectFetch} />
+        <LongFilmPlanner />
         {/* Top Studio Header Bar */}
         <div
           className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b ${
