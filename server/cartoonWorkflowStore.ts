@@ -1773,7 +1773,13 @@ export async function preparePlannedCartoonMedia(
   projectId: string,
   step: 6 | 7 | 8,
   synthesizeDialogue: CartoonSpeech,
-  options?: { sceneNumber?: number; restartFailedOnly?: boolean; allowStoryboardDraft?: boolean; regenerateDialogue?: boolean },
+  options?: {
+    sceneNumber?: number;
+    restartFailedOnly?: boolean;
+    allowStoryboardDraft?: boolean;
+    regenerateDialogue?: boolean;
+    generateMotion?: typeof generateCartoonCharacterMotion;
+  },
 ): Promise<CartoonFilmProject> {
   let project = getCartoonProject(projectId);
   if (!project?.storyProduction) throw new Error('Open a planned episode or chapter production first.');
@@ -1857,15 +1863,21 @@ export async function preparePlannedCartoonMedia(
           if (!image || scene.imageStatus !== 'ready') throw new Error(scene.imageStatus === 'failed' && scene.lastError
             ? scene.lastError.replace(/^Scene \d+: /, '') : 'Generate or upload this scene image first.');
           let motion = plannedAssetPath(scene.originalVideoUrl, '.mp4');
-          if (scene.originalVideoUrl && !motion) throw new Error('The source MP4 is missing. Upload the clip again.');
+          if (scene.originalVideoUrl && !motion && !options?.generateMotion) {
+            throw new Error('The source MP4 is missing. Upload the clip again.');
+          }
           let sourceUrl = scene.originalVideoUrl;
-          if (!motion && requiresCharacterMotion(project)) {
+          if (options?.generateMotion || (!motion && requiresCharacterMotion(project))) {
             const motionName = filename.replace(/\.mp4$/, '-motion.mp4');
             generatedMotion = path.join(ASSETS_DIR, motionName);
-            await generateCartoonCharacterMotion({
+            const generateMotion = options?.generateMotion ?? generateCartoonCharacterMotion;
+            const framing = project.aspectRatio === '9:16' ? 'vertical' : 'horizontal';
+            await generateMotion({
               image: image.filePath, output: generatedMotion, duration: scene.durationSec,
               prompt: [
-                'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
+                options?.generateMotion
+                  ? `Animate the opening frame. Keep the visual style, character identity, clothes, and location. Show clear body movement and expressions during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
+                  : 'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
                 scene.production.location, scene.production.action, scene.production.effectsDirection,
               ].join('\n'),
             });
@@ -1876,6 +1888,14 @@ export async function preparePlannedCartoonMedia(
             source: motion || image.filePath, motion: Boolean(motion), output, duration: scene.durationSec,
             aspect: project.aspectRatio, effect: scene.production.effect,
           });
+          if (options?.generateMotion) {
+            const latest = getCartoonProject(projectId);
+            const current = latest?.scenes.find(item => item.id === scene.id);
+            if (latest?.aspectRatio !== project.aspectRatio || current?.storyImageUrl !== scene.storyImageUrl ||
+                current?.durationSec !== scene.durationSec || JSON.stringify(current?.production) !== JSON.stringify(scene.production)) {
+              throw new Error('The scene changed during generation. Run Wan again with the updated scene.');
+            }
+          }
           patches.set(scene.id, { originalVideoUrl: sourceUrl, videoClipUrl: url, videoClipStatus: 'ready', vfxStatus: 'ready', lastError: undefined });
         } else {
           const text = scene.dialogueText.trim();
@@ -1893,6 +1913,7 @@ export async function preparePlannedCartoonMedia(
         const detail = error instanceof Error && !error.message.startsWith('Command failed:')
           ? error.message : 'FFmpeg could not process this scene.';
         const lastError = 'Scene ' + scene.sceneNumber + ': ' + detail;
+        if (step === 7 && options?.generateMotion) throw new Error(lastError);
         patches.set(scene.id, step === 6 ? {
           imageStatus: 'failed', storyImageUrl: '', originalImageUrl: undefined, imageProvider: undefined,
           videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending', lastError,

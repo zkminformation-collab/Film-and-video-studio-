@@ -237,6 +237,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   user,
 }) => {
   const projectFetch = useCallback((url: string, init?: RequestInit) => requestCartoonProject(user, url, init), [user]);
+  const { isAdmin } = useAuth();
   const { addAssetToTimeline, addAudioClip, addQueueItem } = useStudioAi();
   const isLight = theme === 'elevenlabs';
 
@@ -791,6 +792,33 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     } catch (err: any) {
       showToast('error', err?.message || 'Could not execute step.');
       return false;
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleWanMotion = async (projectId: string, sceneNumber: number) => {
+    const route = `/api/cartoon-projects/${encodeURIComponent(projectId)}/scenes/${sceneNumber}/wan-motion`;
+    setBusyAction(`wan-motion-${sceneNumber}`);
+    showToast('info', `Scene ${sceneNumber}: Generating a 5-second Wan GPU clip…`);
+    try {
+      const submitted = await projectFetch(route, { method: 'POST' });
+      const job = await submitted.json();
+      if (submitted.status !== 202 || !job.id) throw new Error(job.error || 'Could not start the Wan worker.');
+
+      for (;;) {
+        await new Promise(resolve => setTimeout(resolve, 5_000));
+        const response = await projectFetch(`${route}/${encodeURIComponent(job.id)}`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load Wan progress.');
+        if (result.status === 'running') continue;
+        if (result.project) replaceProjectInState(result.project);
+        if (result.status !== 'ready') throw new Error(result.error || 'Wan generation failed.');
+        showToast('success', `Scene ${sceneNumber}: Wan clip ready. Worker runtime: ${Math.round(result.workerSeconds)}s.`);
+        break;
+      }
+    } catch (error) {
+      showToast('error', error instanceof Error ? error.message : 'Could not generate the Wan scene.');
     } finally {
       setBusyAction(null);
     }
@@ -2477,6 +2505,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   <RefreshCw className="w-3 h-3" />
                                   <span>{hasClipFail ? 'Retry Scene Clip' : 'Regenerate Clip'}</span>
                                 </button>
+                                {isAdmin && sc.production && activeStepNumber === 7 && sc.imageStatus === 'ready' && (
+                                  <button type="button" disabled={Boolean(busyAction)}
+                                    onClick={() => void handleWanMotion(activeProject.id, sc.sceneNumber)}
+                                    className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 text-xs font-semibold">
+                                    {busyAction === `wan-motion-${sc.sceneNumber}` ? 'Wan GPU is running…' : 'Generate Wan GPU Clip (5s)'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {

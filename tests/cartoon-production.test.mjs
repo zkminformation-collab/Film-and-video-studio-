@@ -98,6 +98,26 @@ test('an owned chapter progresses from preview through approval to a verified MP
   assert.equal(images.scenes[1].storyImageUrl, uploadedImageUrl);
   const clips = await preparePlannedCartoonMedia(chapter.id, 7, voiceWithCloudDisabled);
   for (const scene of clips.scenes) assert.equal(scene.videoClipStatus, 'ready', scene.lastError);
+  const wanOptions = {
+    sceneNumber: 2,
+    generateMotion: async ({ image, output, prompt }) => {
+      assert.equal(fs.existsSync(image), true);
+      assert.match(prompt, /framing horizontal/);
+      fs.copyFileSync('source.mp4', output);
+    },
+  };
+  const withWan = await preparePlannedCartoonMedia(chapter.id, 7, voiceWithCloudDisabled, wanOptions);
+  const wanSource = withWan.scenes[1].originalVideoUrl;
+  assert.match(wanSource, /-motion\.mp4$/);
+  assert.equal(withWan.scenes[1].videoClipStatus, 'ready');
+  assert.equal(withWan.scenes[0].originalVideoUrl, clips.scenes[0].originalVideoUrl);
+  await assert.rejects(preparePlannedCartoonMedia(chapter.id, 7, voiceWithCloudDisabled, {
+    ...wanOptions,
+    generateMotion: async () => { throw new Error('GPU unavailable'); },
+  }), /Scene 2: GPU unavailable/);
+  const refreshed = await preparePlannedCartoonMedia(chapter.id, 7, voiceWithCloudDisabled, { sceneNumber: 2 });
+  assert.equal(refreshed.scenes[1].originalVideoUrl, wanSource);
+  assert.equal(refreshed.scenes[1].videoClipStatus, 'ready');
   assert.throws(() => runCartoonWorkflowStep(chapter.id, 12), /generate the missing scene clips/i);
 
   ffmpeg('-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.7', '-c:a', 'pcm_s16le', 'dialogue.wav');
