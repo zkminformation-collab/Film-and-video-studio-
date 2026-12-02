@@ -30,7 +30,7 @@ For a production build, run `bun run build` and start the server with `NODE_ENV=
 
 ## Wan GPU worker for Step 7
 
-The optional [Modal](https://modal.com/docs) worker runs the official [Wan 2.2 TI2V‑5B](https://github.com/Wan-Video/Wan2.2#text-image-to-video-generation) image-to-video model. The code and checkpoint revisions are pinned in `workers/wan_motion.py`. Modal builds an image containing the weights and runs the worker on a 24 GB L4. It scales to zero when idle.
+The optional [Modal](https://modal.com/docs) worker runs the official [Wan 2.2 TI2V‑5B](https://github.com/Wan-Video/Wan2.2#run-text-image-to-video-generation) image-to-video model. The code and checkpoint revisions are pinned in `workers/wan_motion.py`. Modal builds an image containing the weights and runs the worker on a 24 GB L4. It scales to zero when idle.
 
 1. With a Modal account, install its CLI using `python -m pip install "modal>=1.0,<2"`, then run `modal setup` and `modal deploy workers/wan_motion.py` from the repository root. Allow time for the first image build to install FlashAttention and download the weights.
 2. Create a [Modal proxy token](https://modal.com/docs/guide/webhook-proxy-auth). Set `WAN_MOTION_URL` to the deployed HTTPS `modal.run` base URL, and set `WAN_MOTION_MODAL_KEY` and `WAN_MOTION_MODAL_SECRET` to the proxy token ID and secret in the Studio server environment.
