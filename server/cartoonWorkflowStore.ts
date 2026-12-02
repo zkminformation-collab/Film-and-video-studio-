@@ -2330,13 +2330,19 @@ export function confirmFinalProjectApproval(
   return saveSingleProject(p);
 }
 
-const activeCartoonRenders = new Set<string>();
+const activeCartoonRenders = new Map<string, AbortController>();
+
+export function cancelCartoonRender(projectId: string) {
+  const job = activeCartoonRenders.get(projectId);
+  job?.abort();
+  return Boolean(job);
+}
 
 /** Render the approved film with synchronized scene dialogue. */
 export async function renderAndVerifyCartoonMp4(
   projectId: string,
   synthesizeDialogue: (text: string, language: string) => Promise<{ audioBuffer: Buffer; mimeType: string } | null>
-): Promise<CartoonFilmProject> {
+): Promise<CartoonFilmProject & { renderCancelled?: boolean }> {
   const existing = getCartoonProject(projectId);
   if (!existing) throw new Error('Cartoon project not found.');
   if (!existing.finalApprovalConfirmed) {
@@ -2352,7 +2358,9 @@ export async function renderAndVerifyCartoonMp4(
   const concatListPath = path.join(tempDir, 'images.txt');
   const audioPath = path.join(tempDir, 'dialogue.pcm');
   const tempMp4Path = path.join(tempDir, 'film.mp4');
-  activeCartoonRenders.add(projectId);
+  const controller = new AbortController();
+  const { signal } = controller;
+  activeCartoonRenders.set(projectId, controller);
   try {
     const scenes = [...existing.scenes].sort((a, b) => a.orderIndex - b.orderIndex);
     const sampleRate = 48000;
@@ -2363,6 +2371,7 @@ export async function renderAndVerifyCartoonMp4(
     fs.writeFileSync(audioPath, Buffer.alloc(0));
     const imagePaths = requireUniqueSceneImages(scenes);
     for (const [index, sc] of scenes.entries()) {
+      signal.throwIfAborted();
       const dialogue = sc.dialogueText?.trim();
       let pcm = Buffer.alloc(0);
       if (dialogue) {
@@ -2383,7 +2392,7 @@ export async function renderAndVerifyCartoonMp4(
         await execFileAsync('ffmpeg', [
           '-v', 'error', '-y', ...inputOptions, '-i', voicePath,
           '-vn', '-ac', '1', '-ar', String(sampleRate), '-f', 's16le', pcmPath,
-        ], { timeout: 30000 });
+        ], { timeout: 30000, signal });
         pcm = fs.readFileSync(pcmPath);
         if (!pcm.some((byte) => byte !== 0)) throw new Error(`Scene ${sc.sceneNumber}: the voice provider returned silent audio.`);
       }
@@ -2401,7 +2410,7 @@ export async function renderAndVerifyCartoonMp4(
           '-stream_loop', '-1', '-protocol_whitelist', 'file', '-i', soundtrack,
           '-filter_complex', '[1:a]volume=0.22[fx];[0:a][fx]amix=inputs=2:duration=first:normalize=0',
           '-t', String(durationSec), '-f', 's16le', mixedPcm,
-        ], { timeout: 30_000 });
+        ], { timeout: 30_000, signal });
         pcm = fs.readFileSync(mixedPcm).subarray(0, expectedBytes);
       }
       fs.appendFileSync(audioPath, pcm);
@@ -2413,7 +2422,7 @@ export async function renderAndVerifyCartoonMp4(
         if (sc.originalVideoUrl && !motion) throw new Error(`Scene ${sc.sceneNumber}: upload the missing source MP4 again.`);
         await encodePlannedCartoonScene({
           source: motion || imagePaths[index], motion: Boolean(motion), output: visualPath, duration: durationSec,
-          aspect: existing.aspectRatio, effect: sc.production.effect,
+          aspect: existing.aspectRatio, effect: sc.production.effect, signal,
         });
       }
       sceneFiles.push({ filePath: visualPath, durationSec });
@@ -2455,7 +2464,7 @@ export async function renderAndVerifyCartoonMp4(
       '-map', '0:v:0', '-map', '1:a:0', ...subtitleMapping, '-t', String(totalSec),
       ...videoOptions, '-af', 'loudnorm=I=-16:TP=-1:LRA=11:dual_mono=true', '-ar', '48000', '-ac', '2',
       '-c:a', 'aac', '-movflags', '+faststart', tempMp4Path,
-    ], { timeout: 75_000 });
+    ], { timeout: 75_000, signal });
 
     // Verify rendered file via fs.statSync + ffprobe
     if (!fs.existsSync(tempMp4Path)) {
@@ -2469,7 +2478,7 @@ export async function renderAndVerifyCartoonMp4(
     const { stdout: probeOut } = await execFileAsync('ffprobe', [
       '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,sample_rate,channels',
       '-of', 'json', tempMp4Path,
-    ], { timeout: 15_000 });
+    ], { timeout: 15_000, signal });
     const probe = JSON.parse(String(probeOut)) as {
       format?: { duration?: string };
       streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number; sample_rate?: string; channels?: number }[];
@@ -2486,6 +2495,7 @@ export async function renderAndVerifyCartoonMp4(
 
     const latest = getCartoonProject(projectId);
     if (!latest) throw new Error('Cartoon project was deleted during rendering.');
+    signal.throwIfAborted();
     fs.renameSync(tempMp4Path, outMp4Path);
     const p: CartoonFilmProject = {
       ...latest,
@@ -2503,6 +2513,7 @@ export async function renderAndVerifyCartoonMp4(
   } catch (err: any) {
     const latest = getCartoonProject(projectId);
     if (!latest) throw err;
+    if (signal.aborted) return { ...latest, renderCancelled: true };
     const failedProject: CartoonFilmProject = {
       ...latest,
       renderJob: {

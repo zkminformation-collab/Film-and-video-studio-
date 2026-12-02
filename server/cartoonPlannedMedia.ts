@@ -19,6 +19,7 @@ export async function cartoonizeSceneImage(source: string, output: string, prese
 export async function encodePlannedCartoonScene(input: {
   source: string;
   motion?: boolean;
+  signal?: AbortSignal;
   output: string;
   duration: number;
   aspect: string;
@@ -43,5 +44,5 @@ export async function encodePlannedCartoonScene(input: {
     '-map', '0:v:0', '-vf', [fit, extend, 'fps=24', effectFilters[input.effect] || 'null', 'setsar=1', 'format=yuv420p'].join(','),
     '-t', String(duration), '-an', '-c:v', 'libx264', '-threads', '2', '-preset', 'veryfast', '-crf', '23',
     '-movflags', '+faststart', input.output,
-  ], { timeout: 75_000 });
+  ], { timeout: 75_000, signal: input.signal });
 }

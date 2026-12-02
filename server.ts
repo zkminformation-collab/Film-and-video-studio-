@@ -1,3 +1,4 @@
+import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
 import { cartoonEffectRouter } from './server/cartoonEffectRouter.ts';
 import 'dotenv/config';
@@ -3634,9 +3635,15 @@ cartoonProjectsRouter.post('/:id/approve', (req, res) => {
   }
 });
 
+cartoonProjectsRouter.post('/:id/render/cancel', (req, res) => {
+  if (!cancelCartoonRender(req.params.id)) return res.status(409).json({ error: 'No active render to cancel.' });
+  res.status(202).json({ success: true });
+});
+
 cartoonProjectsRouter.post('/:id/render', async (req, res) => {
   try {
     const project = await renderAndVerifyCartoonMp4(req.params.id, synthesizeCartoonDialogue);
+    if (project.renderCancelled) return res.json({ success: true, cancelled: true, project });
     if (project.renderJob?.status === 'failed') {
       return res.status(500).json({
         success: false,

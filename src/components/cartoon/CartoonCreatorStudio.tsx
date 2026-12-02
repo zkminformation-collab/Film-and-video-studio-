@@ -1105,6 +1105,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || 'Final MP4 render failed');
       replaceProjectInState(data.project);
+      if (data.cancelled) {
+        showToast('info', 'Render cancelled.');
+        return;
+      }
       setActiveStepNumber(17);
       soundFx.playCinematicImpact();
       showToast('success', 'Final MP4 rendered & verified! Download Final MP4 is now ready.');
@@ -3167,6 +3171,19 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               : 'Render Final MP4'}
                           </button>
                         </div>
+
+                        {busyAction === 'render-mp4' && (
+                          <button type="button" className="rounded-lg border px-3 py-2"
+                            onClick={async () => {
+                              try {
+                                const response = await projectFetch(`/api/cartoon-projects/${encodeURIComponent(activeProject.id)}/render/cancel`, { method: 'POST' });
+                                if (!response.ok) throw new Error('No active render to cancel.');
+                                showToast('info', 'Cancellation requested.');
+                              } catch (error) {
+                                showToast('error', error instanceof Error ? error.message : 'Could not cancel render.');
+                              }
+                            }}>Cancel Render</button>
+                        )}
 
                         {/* 5. Download Final MP4 */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

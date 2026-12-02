@@ -28,7 +28,7 @@ test('an owned chapter progresses from preview through approval to a verified MP
   });
 
   const {
-    addReferenceAssetsToProject, confirmFinalProjectApproval, createCartoonProject,
+    cancelCartoonRender, addReferenceAssetsToProject, confirmFinalProjectApproval, createCartoonProject,
     getVerifiedRenderMp4Path, openCartoonStoryProduction, preparePlannedCartoonMedia,
     renderAndVerifyCartoonMp4, runCartoonWorkflowStep, saveCartoonStoryPlan, uploadCartoonSceneAudio,
     uploadCartoonSceneImage, uploadCartoonSceneVideo,
@@ -109,6 +109,11 @@ test('an owned chapter progresses from preview through approval to a verified MP
   assert.throws(() => confirmFinalProjectApproval(chapter.id, false), /watch the final preview/i);
   assert.equal(confirmFinalProjectApproval(chapter.id, true).finalApprovalConfirmed, true);
   assert.equal(getVerifiedRenderMp4Path(chapter.id), null);
+  const active = renderAndVerifyCartoonMp4(chapter.id, voiceWithCloudDisabled);
+  assert.equal(cancelCartoonRender(chapter.id), true);
+  assert.equal((await active).renderCancelled, true);
+  assert.equal(getVerifiedRenderMp4Path(chapter.id), null);
+  assert.equal(cancelCartoonRender(chapter.id), false);
   const result = await renderAndVerifyCartoonMp4(chapter.id, voiceWithCloudDisabled);
   assert.equal(result.renderJob.verified, true, result.renderJob.errorMessage);
 
