@@ -10,8 +10,13 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 export function studioStorage() {
   const { STUDIO_S3_BUCKET: Bucket, STUDIO_S3_ACCESS_KEY: accessKeyId, STUDIO_S3_SECRET_KEY: secretAccessKey } = process.env;
   if (!Bucket || !accessKeyId || !secretAccessKey) return;
+  const endpoint = new URL(process.env.STUDIO_S3_ENDPOINT || 'https://s3.bucketcheap.com');
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password ||
+      endpoint.pathname !== '/' || endpoint.search || endpoint.hash) {
+    throw new Error('STUDIO_S3_ENDPOINT must be an HTTPS S3 service URL without a path or credentials.');
+  }
   const client = new S3Client({
-    endpoint: 'https://s3.bucketcheap.com',
+    endpoint: endpoint.origin,
     region: process.env.STUDIO_S3_REGION || 'us-east-1',
     credentials: { accessKeyId, secretAccessKey },
     forcePathStyle: true,
