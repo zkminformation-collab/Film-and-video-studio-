@@ -5130,9 +5130,23 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🎬 Film & Video Studio server running on port ${PORT}`);
     if (process.env.STUDIO_S3_COMPATIBILITY_CHECK === 'true') {
+      const missing = ['STUDIO_S3_BUCKET', 'STUDIO_S3_ACCESS_KEY', 'STUDIO_S3_SECRET_KEY']
+        .filter(key => !process.env[key]?.trim());
+      if (missing.length) {
+        console.warn('Studio S3 compatibility check missing: ' + missing.join(', '));
+        return;
+      }
       void import('./scripts/check-studio-storage.ts').catch(error => {
         const status = error?.$metadata?.httpStatusCode;
-        console.warn('Studio S3 compatibility check failed.', Number.isInteger(status) ? 'HTTP ' + status : '');
+        const message = typeof error?.message === 'string' && [
+          'Unsigned download was not rejected.', 'Signed byte-range download failed.',
+          'Signed range checksum mismatch.', 'Restored bytes mismatch.', 'Deduplication failed.',
+          'Storage quota exceeded.',
+        ].includes(error.message) ? error.message : '';
+        const code = error?.cause?.code ?? error?.code ?? error?.name;
+        console.warn('Studio S3 compatibility check failed.',
+          Number.isInteger(status) ? 'HTTP ' + status : '',
+          typeof code === 'string' && /^[A-Za-z0-9_]{1,45}$/.test(code) ? code : '', message);
       });
     }
   });
