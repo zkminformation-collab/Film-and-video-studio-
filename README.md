@@ -28,6 +28,16 @@ In Cartoon Creator, generate the film preview in Step 12. Add the scenes to the 
 
 For a production build, run `bun run build` and start the server with `NODE_ENV=production bun run start`. The server serves the built frontend and provides the rendering API.
 
+## Wan GPU worker for Step 7
+
+The optional [Modal](https://modal.com/docs) worker runs the official [Wan 2.2 TI2V‑5B](https://github.com/Wan-Video/Wan2.2#run-text-image-to-video-generation) image-to-video model. The code and checkpoint revisions are pinned in `workers/wan_motion.py`. Modal builds an image containing the weights and runs the worker on a 24 GB L4. It scales to zero when idle.
+
+1. With a Modal account, install its CLI using `python -m pip install "modal>=1.0,<2"`, then run `modal setup` and `modal deploy workers/wan_motion.py` from the repository root. Allow time for the first image build to install FlashAttention and download the weights.
+2. Create a [Modal proxy token](https://modal.com/docs/guide/webhook-proxy-auth). Set `WAN_MOTION_URL` to the deployed HTTPS `modal.run` base URL, and set `WAN_MOTION_MODAL_KEY` and `WAN_MOTION_MODAL_SECRET` to the proxy token ID and secret in the Studio server environment.
+3. Sign in as a Studio administrator. In Cartoon Creator, open a planned scene with a ready image and select **Generate Wan GPU Clip (5s)** in Step 7. Try one scene and confirm that its MP4 plays before starting the next.
+
+The worker generates 121 frames at 24 FPS. Studio normalizes the output to the project aspect ratio and holds the last frame if the scene is longer. A successful run reports worker runtime, measured inside the GPU function. Use Modal's billing dashboard to measure billed compute, including startup and other resources. A Studio restart interrupts local job tracking, so check the scene and the Modal job before retrying.
+
 ## Video-to-cartoon sample dataset
 
 [Browse the 21 upstream sample clips](https://github.com/zkminformation-collab/video-to-cartoon/tree/8df4a15a87c52c083141a5a36ffeb028f5fe1a4d/dataset). This reference points to the version linked by the Studio's `engines/video-to-cartoon` submodule.

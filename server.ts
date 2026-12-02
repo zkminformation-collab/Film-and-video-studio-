@@ -1,4 +1,5 @@
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
+import { generateWanMotion, wanMotionConfigured } from './server/wanMotionProvider.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
 import { cartoonEffectRouter } from './server/cartoonEffectRouter.ts';
 import 'dotenv/config';
@@ -6,6 +7,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
@@ -3546,6 +3548,72 @@ cartoonProjectsRouter.post('/:id/run-step', async (req, res) => {
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed to run workflow step.' });
   }
+});
+
+type WanSceneJob = {
+  id: string;
+  sceneNumber: number;
+  status: 'running' | 'ready' | 'failed';
+  workerSeconds?: number;
+  error?: string;
+};
+
+const wanSceneJobs = new Map<string, WanSceneJob>();
+let wanWorkerBusy = false;
+
+cartoonProjectsRouter.post('/:id/scenes/:sceneNumber/wan-motion', (req, res) => {
+  if (!res.locals.studioViewer.isAdmin) return res.status(403).json({ error: 'Wan generation requires a Studio administrator.' });
+  if (!wanMotionConfigured()) return res.status(503).json({ error: 'The Wan GPU worker has not been configured.' });
+  const projectId = req.params.id;
+  const project = getCartoonProject(projectId);
+  const sceneNumber = Number(req.params.sceneNumber);
+  const scene = project?.scenes.find(item => item.sceneNumber === sceneNumber);
+  if (!project?.storyProduction || !scene?.production || scene.imageStatus !== 'ready') {
+    return res.status(400).json({ error: 'Open a planned scene with a ready storyboard image to use Wan.' });
+  }
+  const current = wanSceneJobs.get(projectId);
+  if (current?.status === 'running' && current.sceneNumber === sceneNumber) return res.status(202).json(current);
+  if (wanWorkerBusy) return res.status(409).json({ error: 'The Studio GPU worker is already processing one scene.' });
+
+  const job: WanSceneJob = { id: randomUUID(), sceneNumber, status: 'running' };
+  wanWorkerBusy = true;
+  wanSceneJobs.set(projectId, job);
+  void (async () => {
+    try {
+      const changed = await preparePlannedCartoonMedia(projectId, 7, synthesizeCartoonDialogue, {
+        sceneNumber,
+        generateMotion: async ({ image, output, prompt }) => {
+          job.workerSeconds = await generateWanMotion({
+            image, output, prompt, portrait: project.aspectRatio === '9:16',
+          });
+        },
+      });
+      const updated = changed.scenes.find(item => item.id === scene.id);
+      if (!job.workerSeconds || updated?.videoClipStatus !== 'ready') {
+        throw new Error(updated?.lastError || 'The Wan scene clip could not be prepared.');
+      }
+      syncCartoonProjectAssetsToLibrary(changed);
+      job.status = 'ready';
+    } catch (error) {
+      job.status = 'failed';
+      job.error = error instanceof Error ? error.message : 'The Wan scene clip could not be prepared.';
+    } finally {
+      wanWorkerBusy = false;
+      setTimeout(() => {
+        if (wanSceneJobs.get(projectId) === job) wanSceneJobs.delete(projectId);
+      }, 20 * 60_000).unref();
+    }
+  })();
+  return res.status(202).json(job);
+});
+
+cartoonProjectsRouter.get('/:id/scenes/:sceneNumber/wan-motion/:jobId', (req, res) => {
+  if (!res.locals.studioViewer.isAdmin) return res.status(403).json({ error: 'Wan generation requires a Studio administrator.' });
+  const job = wanSceneJobs.get(req.params.id);
+  if (!job || job.id !== req.params.jobId || job.sceneNumber !== Number(req.params.sceneNumber)) {
+    return res.status(404).json({ error: 'The Wan job has expired or the Studio restarted. Check the scene before retrying.' });
+  }
+  return res.json({ ...job, project: job.status !== 'running' ? getCartoonProject(req.params.id) : undefined });
 });
 
 cartoonProjectsRouter.post('/:id/sync-library', (req, res) => {
