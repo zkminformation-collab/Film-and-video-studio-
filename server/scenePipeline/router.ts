@@ -104,8 +104,10 @@ export function createScenePipelineRouter(identify: Identity) {
       const {rows} = await db.query(`SELECT j.id,j.state FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
         JOIN studio_scene.jobs j ON j.scene_id=s.id WHERE p.id=$1 AND owner=$2 ORDER BY j.generation DESC LIMIT 1`,[req.params.id,res.locals.owner]);
       if (rows[0]?.state !== 'Done') return res.sendStatus(404);
-      const file = req.params.kind === 'srt' ? 'scene.srt' : 'scene.mp4';
-      const url = await sceneR2().sign('scene-pipeline/' + rows[0].id + '/' + file, req.params.kind === 'preview' ? undefined : file);
+      const extension = req.params.kind === 'srt' ? 'srt' : 'mp4';
+      const key = `scene-pipeline/${rows[0].id}/scene.${extension}`;
+      const filename = req.params.kind === 'preview' ? undefined : `scene-${req.params.id}.${extension}`;
+      const url = await sceneR2().sign(key, filename);
       res.json({url});
     } catch (error) { next(error); }
   });
