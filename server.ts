@@ -1,4 +1,5 @@
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
+import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
 import { generateWanMotion, wanMotionConfigured } from './server/wanMotionProvider.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
@@ -336,6 +337,8 @@ if (apiKey) {
 }
 
 // Cloud Run Health Check Endpoint
+app.post('/api/ai/ernie/build-html', createErnieHtmlHandler(readBillingIdentity));
+
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
