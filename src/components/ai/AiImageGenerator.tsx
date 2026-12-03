@@ -132,6 +132,12 @@ const LIBRARY_FOLDERS: ImageFolder[] = [
   'Edited Images',
 ];
 
+// Input descriptions follow the providers' Gradio app.py definitions.
+const cartoonSpaces = [
+  { id: 'black-forest-labs/FLUX.1-schnell', label: 'ವಿವರಣೆಯಿಂದ ಚಿತ್ರ (FLUX)', hint: 'ದೃಶ್ಯದ ವಿವರಣೆ ಬರೆಯಿರಿ. ಆರಂಭಿಕ ಗಾತ್ರ 1024 × 1024.' },
+  { id: 'Wan-AI/Wan2.2-S2V', label: 'ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿಯಿಂದ ವಿಡಿಯೋ (Wan)', hint: 'ಪಾತ್ರದ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ. 480p ಅಥವಾ 720p ಲಭ್ಯ.' },
+] as const;
+
 const EXAMPLE_PROMPTS = [
   'A young anime hero standing on a mountain, cinematic lighting, detailed face, realistic anime style, 4K quality, dramatic sky, professional composition.',
   'Korean manhwa action panel, glowing sword slash through dark stormy temple, dramatic speed lines, vibrant full-color webtoon shading.',
@@ -222,10 +228,8 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
 
   // My Images Filters
   const [spaceOpen, setSpaceOpen] = useState(false);
-  const [spaceMode, setSpaceMode] = useState<'image' | 'video'>('image');
-  const isImageSpace = spaceMode === 'image';
-  const spaceId = isImageSpace ? 'black-forest-labs/FLUX.1-schnell' : 'Wan-AI/Wan2.2-S2V';
-  const spaceHost = isImageSpace ? 'black-forest-labs-flux-1-schnell' : 'wan-ai-wan2-2-s2v';
+  const [space, setSpace] = useState<(typeof cartoonSpaces)[number]>(cartoonSpaces[0]);
+  const spaceHost = space.id.toLowerCase().replace(/[/.]/g, '-');
   const [folderFilter, setFolderFilter] = useState<ImageFolder>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -950,13 +954,12 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
               <details className="rounded-xl border border-slate-500/40 p-4" onToggle={event => setSpaceOpen(event.currentTarget.open)}>
                 <summary className="cursor-pointer font-bold">ಕಾರ್ಟೂನ್ ಚಿತ್ರ ಮತ್ತು ವಿಡಿಯೋ · Hugging Face</summary>
                 {spaceOpen && <div className="mt-3 space-y-3">
-                  <label>ಏನು ರಚಿಸಬೇಕು? <select className="rounded bg-slate-800 p-2 text-white" value={spaceMode} onChange={event => setSpaceMode(event.target.value === 'video' ? 'video' : 'image')}>
-                    <option value="image">ವಿವರಣೆಯಿಂದ ಚಿತ್ರ (FLUX)</option>
-                    <option value="video">ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿಯಿಂದ ವಿಡಿಯೋ (Wan)</option>
+                  <label>ಏನು ರಚಿಸಬೇಕು? <select className="rounded bg-slate-800 p-2 text-white" value={space.id} onChange={event => setSpace(cartoonSpaces.find(item => item.id === event.target.value) ?? cartoonSpaces[0])}>
+                    {cartoonSpaces.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                   </select></label>
-                  <p className="text-sm">{isImageSpace ? 'ದೃಶ್ಯದ ವಿವರಣೆ ಬರೆಯಿರಿ.' : 'ಪಾತ್ರದ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ.'} ಫಲಿತಾಂಶವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ Studioಗೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.</p>
-                  <a className="underline" href={`https://huggingface.co/spaces/${spaceId}`} target="_blank" rel="noopener noreferrer">ಪ್ರತ್ಯೇಕವಾಗಿ ತೆರೆಯಿರಿ ↗</a>
-                  <iframe key={spaceHost} title={isImageSpace ? 'FLUX image generator' : 'Wan speech to video'} className="h-[640px] w-full rounded-lg" src={`https://${spaceHost}.hf.space`} />
+                  <p className="text-sm">{space.hint} ಫಲಿತಾಂಶವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ Studioಗೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.</p>
+                  <a className="underline" href={`https://huggingface.co/spaces/${space.id}`} target="_blank" rel="noopener noreferrer">ಪ್ರತ್ಯೇಕವಾಗಿ ತೆರೆಯಿರಿ ↗</a>
+                  <iframe key={spaceHost} title={space.label} className="h-[640px] w-full rounded-lg" src={`https://${spaceHost}.hf.space`} />
                 </div>}
               </details>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
