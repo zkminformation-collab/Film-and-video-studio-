@@ -942,6 +942,12 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
                   Choose a generator or editing tool. Every output automatically registers into the Unified Media Library.
                 </p>
               </div>
+              <details className="rounded-xl border border-slate-500/40 p-4">
+                <summary className="cursor-pointer font-bold">Hugging Face · ಕಾರ್ಟೂನ್ ದೃಶ್ಯ ರಚಿಸಿ (FLUX)</summary>
+                <p className="my-3 text-sm">ದೃಶ್ಯದ ವಿವರಣೆ ನೀಡಿ. ಸಿದ್ಧವಾದ ಚಿತ್ರವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ Studioಗೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.</p>
+                <a className="underline" href="https://huggingface.co/spaces/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">FLUX ಪ್ರತ್ಯೇಕವಾಗಿ ತೆರೆಯಿರಿ ↗</a>
+                <iframe loading="lazy" title="FLUX cartoon scene generator" className="mt-3 h-[640px] w-full rounded-lg" src="https://black-forest-labs-flux-1-schnell.hf.space" />
+              </details>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {overviewCards.map((card) => {
                   const Icon = card.icon;
