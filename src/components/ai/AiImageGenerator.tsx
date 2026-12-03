@@ -221,6 +221,11 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
   const [enhanceDetail, setEnhanceDetail] = useState(true);
 
   // My Images Filters
+  const [spaceOpen, setSpaceOpen] = useState(false);
+  const [spaceMode, setSpaceMode] = useState<'image' | 'video'>('image');
+  const isImageSpace = spaceMode === 'image';
+  const spaceId = isImageSpace ? 'black-forest-labs/FLUX.1-schnell' : 'Wan-AI/Wan2.2-S2V';
+  const spaceHost = isImageSpace ? 'black-forest-labs-flux-1-schnell' : 'wan-ai-wan2-2-s2v';
   const [folderFilter, setFolderFilter] = useState<ImageFolder>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -942,11 +947,17 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
                   Choose a generator or editing tool. Every output automatically registers into the Unified Media Library.
                 </p>
               </div>
-              <details className="rounded-xl border border-slate-500/40 p-4">
-                <summary className="cursor-pointer font-bold">Hugging Face · ಕಾರ್ಟೂನ್ ದೃಶ್ಯ ರಚಿಸಿ (FLUX)</summary>
-                <p className="my-3 text-sm">ದೃಶ್ಯದ ವಿವರಣೆ ನೀಡಿ. ಸಿದ್ಧವಾದ ಚಿತ್ರವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ Studioಗೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.</p>
-                <a className="underline" href="https://huggingface.co/spaces/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">FLUX ಪ್ರತ್ಯೇಕವಾಗಿ ತೆರೆಯಿರಿ ↗</a>
-                <iframe loading="lazy" title="FLUX cartoon scene generator" className="mt-3 h-[640px] w-full rounded-lg" src="https://black-forest-labs-flux-1-schnell.hf.space" />
+              <details className="rounded-xl border border-slate-500/40 p-4" onToggle={event => setSpaceOpen(event.currentTarget.open)}>
+                <summary className="cursor-pointer font-bold">ಕಾರ್ಟೂನ್ ಚಿತ್ರ ಮತ್ತು ವಿಡಿಯೋ · Hugging Face</summary>
+                {spaceOpen && <div className="mt-3 space-y-3">
+                  <label>ಏನು ರಚಿಸಬೇಕು? <select className="rounded bg-slate-800 p-2 text-white" value={spaceMode} onChange={event => setSpaceMode(event.target.value === 'video' ? 'video' : 'image')}>
+                    <option value="image">ವಿವರಣೆಯಿಂದ ಚಿತ್ರ (FLUX)</option>
+                    <option value="video">ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿಯಿಂದ ವಿಡಿಯೋ (Wan)</option>
+                  </select></label>
+                  <p className="text-sm">{isImageSpace ? 'ದೃಶ್ಯದ ವಿವರಣೆ ಬರೆಯಿರಿ.' : 'ಪಾತ್ರದ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಕ್ಲಿಪ್ ಆಯ್ಕೆಮಾಡಿ.'} ಫಲಿತಾಂಶವನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ Studioಗೆ ಆಮದು ಮಾಡಿಕೊಳ್ಳಿ.</p>
+                  <a className="underline" href={`https://huggingface.co/spaces/${spaceId}`} target="_blank" rel="noopener noreferrer">ಪ್ರತ್ಯೇಕವಾಗಿ ತೆರೆಯಿರಿ ↗</a>
+                  <iframe key={spaceHost} title={isImageSpace ? 'FLUX image generator' : 'Wan speech to video'} className="h-[640px] w-full rounded-lg" src={`https://${spaceHost}.hf.space`} />
+                </div>}
               </details>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {overviewCards.map((card) => {
