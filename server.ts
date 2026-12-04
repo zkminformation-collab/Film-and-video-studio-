@@ -4006,6 +4006,9 @@ app.post('/api/images/generate', async (req, res) => {
 
 app.post('/api/images/character', async (req, res) => {
   try {
+    if (req.body?.loraModel && !await readBillingIdentity(req.get('authorization'))) {
+      return res.status(401).json({ success: false, error: 'Sign in to generate a MuAPI character.' });
+    }
     const result = await generateCharacterImage(req.body || {});
     res.json({
       success: true,

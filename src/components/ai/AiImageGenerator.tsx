@@ -181,6 +181,8 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
 
   // Character Studio state
   const [activeCharId, setActiveCharId] = useState<string>('');
+  const [useMuapi, setUseMuapi] = useState(false);
+  const [loraModel, setLoraModel] = useState('batman-animated-choose-from-characters-list-xl');
   const [charName, setCharName] = useState('Arjun');
   const [charDesc, setCharDesc] = useState('Courageous young protagonist from an animated fantasy film');
   const [charHair, setCharHair] = useState('Spiky dark black hair with wind movement');
@@ -323,10 +325,18 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
     setErrorMsg('');
     soundFx.playScannerBeep();
     try {
+      const headers = new Headers({ 'Content-Type': 'application/json' });
+      if (useMuapi) {
+        if (!loraModel.trim()) throw new Error('Enter a MuAPI LoRA model ID.');
+        const { auth } = await import('../../lib/firebase');
+        if (!auth.currentUser) throw new Error('Sign in to generate a MuAPI character.');
+        headers.set('Authorization', 'Bearer ' + await auth.currentUser.getIdToken());
+      }
       const res = await fetch('/api/images/character', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
+          loraModel: useMuapi ? loraModel.trim() : undefined,
           characterId: activeCharId || undefined,
           name: charName,
           description: charDesc,
@@ -1173,6 +1183,13 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
                 </div>
               )}
 
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={useMuapi} onChange={e => setUseMuapi(e.target.checked)} />
+                Generate with MuAPI SDXL LoRA (1024 × 1024)
+              </label>
+              {useMuapi && <label className="block text-sm">LoRA model ID
+                <input className={`w-full rounded-lg border p-2 ${inputBg}`} value={loraModel} onChange={e => setLoraModel(e.target.value)} />
+              </label>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className={`text-[11px] font-bold uppercase ${mutedText}`}>Character Name</label>

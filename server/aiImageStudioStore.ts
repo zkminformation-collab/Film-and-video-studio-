@@ -1,3 +1,4 @@
+import { generateMuapiCharacter } from './muapiCharacter.ts';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -681,6 +682,7 @@ export async function generateStudioImages(input: {
 }
 
 export async function generateCharacterImage(input: {
+  loraModel?: string;
   characterId?: string;
   name: string;
   description: string;
@@ -710,8 +712,8 @@ export async function generateCharacterImage(input: {
   const pose = input.pose || 'Heroic standing pose';
   const cameraAngle = input.cameraAngle || 'Medium portrait';
   const style = input.style || 'Anime';
-  const aspectRatio = input.aspectRatio || '1:1';
-  const resolution = input.resolution || '1024px';
+  const aspectRatio = input.loraModel ? '1:1' : input.aspectRatio || '1:1';
+  const resolution = input.loraModel ? '1024px' : input.resolution || '1024px';
   const projectId = input.projectId || 'proj-001';
   const projectName = input.projectName || 'Film & Video Studio Project';
   const { width, height } = resolveDimensions(aspectRatio, resolution);
@@ -723,12 +725,15 @@ export async function generateCharacterImage(input: {
   const identitySeed = existingChar?.identitySeed || Math.floor(100000 + Math.random() * 899999);
 
   let tempRefPath: string | null = null;
+  if (input.loraModel && input.referenceImageDataUrl) throw new Error('MuAPI LoRA uses a text prompt. Remove the reference image to continue.');
   if (input.referenceImageDataUrl) {
     tempRefPath = decodeDataUrlToTempFile(input.referenceImageDataUrl);
   }
 
   let out: { buffer: Buffer; mimeType: string; ext: string; actualProvider: string };
-  if (tempRefPath && (input.provider === 'studio_builtin' || (!process.env.OPENAI_API_KEY && !process.env.STABILITY_API_KEY && !process.env.BFL_API_KEY))) {
+  if (input.loraModel) {
+    out = await generateMuapiCharacter(composedPrompt, input.loraModel);
+  } else if (tempRefPath && (input.provider === 'studio_builtin' || (!process.env.OPENAI_API_KEY && !process.env.STABILITY_API_KEY && !process.env.BFL_API_KEY))) {
     const builtIn = await renderBuiltInStudioImage({
       prompt: composedPrompt,
       style,
@@ -782,6 +787,7 @@ export async function generateCharacterImage(input: {
     characterId: charId,
     characterName: name,
     metadata: {
+      ...(input.loraModel ? { loraModel: input.loraModel } : {}),
       hair,
       clothes,
       eyes,
