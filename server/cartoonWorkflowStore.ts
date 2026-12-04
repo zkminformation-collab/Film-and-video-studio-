@@ -175,6 +175,7 @@ export interface RenderExportSettings {
 }
 
 export interface CartoonFilmProject {
+  creationRequestId?: string;
   id: string;
   ownerUserId?: string;
   name: string;
@@ -1186,6 +1187,7 @@ export function getCartoonProject(id: string): CartoonFilmProject | null {
 }
 
 export function createCartoonProject(input: {
+  creationRequestId?: string;
   name: string;
   ownerUserId?: string;
   movieTitle?: string;
@@ -1199,6 +1201,11 @@ export function createCartoonProject(input: {
   storyPrompt: string;
 }, production?: CartoonStoryProduction): CartoonFilmProject {
   const all = loadProjectsDb();
+  if (input.creationRequestId) {
+    if (!/^[0-9a-f-]{36}$/i.test(input.creationRequestId)) throw new Error('Invalid project request ID.');
+    const saved = all.find(p => p.ownerUserId === input.ownerUserId && p.creationRequestId === input.creationRequestId);
+    if (saved) return saved;
+  }
   const now = new Date().toISOString();
   const projectType: ProjectCategory =
     input.projectType === 'Manhwa Animation' || input.projectType === 'Short Cartoon Video'
@@ -1241,6 +1248,7 @@ export function createCartoonProject(input: {
   })) || [];
   const created = recomputeProjectSteps({
     id,
+    creationRequestId: input.creationRequestId,
     ownerUserId: input.ownerUserId,
     name: cleanName,
     movieTitle: String(input.movieTitle || cleanName).trim().slice(0, 120),

@@ -537,6 +537,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     }
   };
 
+  const createIntent = useRef({ body: '', requestId: '' });
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = newName.trim();
@@ -547,21 +548,20 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     setBusyAction('creating');
     soundFx.playScannerBeep();
     try {
+      const body = JSON.stringify({ name, projectType: newType, animationStyle: newStyle,
+        aspectRatio: newAspect, language: newLanguage, storyPrompt: newPremise.trim() });
+      if (createIntent.current.body !== body) {
+        createIntent.current = { body, requestId: crypto.randomUUID() };
+      }
       const res = await projectFetch('/api/cartoon-projects', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          projectType: newType,
-          animationStyle: newStyle,
-          aspectRatio: newAspect,
-          language: newLanguage,
-          storyPrompt: newPremise.trim(),
-        }),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': createIntent.current.requestId },
+        body,
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || 'Creation failed');
       replaceProjectInState(data.project);
+      createIntent.current = { body: '', requestId: '' };
       setShowNewForm(false);
       setNewName('');
       setNewPremise('');

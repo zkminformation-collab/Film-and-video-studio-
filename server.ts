@@ -3347,6 +3347,7 @@ cartoonProjectsRouter.post('/', (req, res) => {
   try {
     const { name, projectType, animationStyle, aspectRatio, language, storyPrompt } = req.body || {};
     const project = createCartoonProject({
+      creationRequestId: req.get('Idempotency-Key'),
       ownerUserId: res.locals.studioViewer.userId,
       name,
       projectType,
