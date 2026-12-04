@@ -1,3 +1,4 @@
+import { CharacterCatalogPicker } from '../CharacterCatalogPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Sparkles,
@@ -1183,6 +1184,11 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
                 </div>
               )}
 
+              <CharacterCatalogPicker label="Use in character sheet" onSelect={character => {
+                setActiveCharId(''); setCharRefDataUrl(''); setCharName(character.name);
+                setCharDesc(character.description); setCharClothes(character.clothing);
+                setCharHair(character.hairstyle); setCharEyes(character.eyes); setCharSkin(character.skin);
+              }} />
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={useMuapi} onChange={e => setUseMuapi(e.target.checked)} />
                 Generate with MuAPI SDXL LoRA (1024 × 1024)

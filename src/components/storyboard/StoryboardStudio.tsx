@@ -1,3 +1,4 @@
+import { CharacterCatalogPicker } from '../CharacterCatalogPicker';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clapperboard,
@@ -1249,6 +1250,29 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
                           {CAMERA_TYPES.map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
                       </div>
+
+                      <CharacterCatalogPicker label="Add to shot" onSelect={async character => {
+                        const profile = { ...character, expressions: '', poses: '', voiceReference: '' };
+                        const characters = activeSb.characters.some(c => c.id === profile.id)
+                          ? activeSb.characters : [...activeSb.characters, profile];
+                        const scenes = activeSb.scenes.map(scene => scene.id !== activeScene.id ? scene : {
+                          ...scene, characters: [...new Set([...scene.characters, profile.name])],
+                          shots: scene.shots.map(shot => shot.id !== activeShot.id ? shot : {
+                            ...shot, characterId: profile.id, characterName: profile.name,
+                          }),
+                        });
+                        const updated = { ...activeSb, characters, scenes };
+                        try {
+                          const res = await fetch('/api/storyboards/' + encodeURIComponent(updated.id), {
+                            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated),
+                          });
+                          if (!res.ok) throw new Error('Could not save the character to this shot.');
+                          const { storyboard } = await res.json();
+                          setActiveSb(current => current?.id === storyboard.id ? storyboard : current);
+                          setStoryboards(items => items.map(item => item.id === storyboard.id ? storyboard : item));
+                          showNotice(profile.name + ' saved to shot ' + activeShot.shotNumber);
+                        } catch { setErrorMsg('Could not save the character to this shot. Please retry.'); }
+                      }} />
 
                       {/* Character Reference Consistency Lock */}
                       <div className="space-y-1.5">
