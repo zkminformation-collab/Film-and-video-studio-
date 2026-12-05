@@ -1,3 +1,4 @@
+import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -4186,6 +4187,32 @@ app.put('/api/storyboards/:id', (req, res) => {
   const updated = updateStoryboard(req.params.id, req.body || {});
   if (!updated) return res.status(404).json({ success: false, error: 'Storyboard not found.' });
   res.json({ success: true, storyboard: updated });
+});
+
+const renderingStoryboards = new Set<string>();
+app.post('/api/storyboards/:id/animated-mp4', async (req, res) => {
+  let work: string | undefined;
+  let renderingId: string | undefined;
+  try {
+    if (!await readBillingIdentity(req.get('authorization'))) return res.status(401).json({error:'Sign in to export an animation.'});
+    const board = getStoryboardById(req.params.id);
+    const access = mediaAccess(req);
+    if (!board || !access.allowsProject(board.projectId)) return res.status(404).json({error:'Storyboard unavailable.'});
+    if (renderingStoryboards.has(board.id)) return res.status(409).json({error:'This storyboard is already rendering.'});
+    renderingId = board.id;
+    renderingStoryboards.add(board.id);
+    work = await fs.promises.mkdtemp(path.join(os.tmpdir(),'studio-motion-'));
+    const output = await renderStoryboardMotion(board, work, text => synthesizeCartoonDialogue(text, /[ಀ-೿]/u.test(text) ? 'kn-IN' : 'en-US'), url => {
+      if (!/^\/api\/library-uploads\/[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(url) || !access.allowsUrl(url)) return undefined;
+      return path.resolve('.data/library-uploads',path.basename(url));
+    });
+    await new Promise<void>((resolve,reject) => res.download(output,'storyboard.mp4', error => error ? reject(error) : resolve()));
+  } catch (error) {
+    if (!res.headersSent) res.status(400).json({error: error instanceof Error && !('cmd' in error) ? error.message : 'Could not encode storyboard MP4.'});
+  } finally {
+    if (renderingId) renderingStoryboards.delete(renderingId);
+    if (work) await fs.promises.rm(work,{recursive:true,force:true});
+  }
 });
 
 app.post('/api/storyboards/:id/export', (req, res) => {

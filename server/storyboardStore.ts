@@ -25,6 +25,7 @@ export interface StoryboardShotItem {
   cameraAngle: ShotCameraType;
   characterName: string;
   characterId?: string;
+  catalogMotion?: 'idle' | 'walk' | 'wave' | 'talk';
   action: string;
   dialogue: string;
   narration?: string;
@@ -47,6 +48,7 @@ export interface StoryboardSceneItem {
   characters: string[];
   durationSec: number;
   musicMood?: string;
+  backgroundImageUrl?: string;
   shots: StoryboardShotItem[];
 }
 

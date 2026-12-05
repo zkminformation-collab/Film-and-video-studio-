@@ -60,6 +60,7 @@ interface StoryboardShotItem {
   cameraAngle: ShotCameraType;
   characterName: string;
   characterId?: string;
+  catalogMotion?: 'idle' | 'walk' | 'wave' | 'talk';
   action: string;
   dialogue: string;
   durationSec: number;
@@ -1251,6 +1252,13 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
                         </select>
                       </div>
 
+                      <label className="block text-xs">ಪಾತ್ರದ ಚಲನೆ
+                        <select className={`block w-full rounded border p-2 ${inputBg}`} value={activeShot.catalogMotion || 'auto'}
+                          onChange={e => handleUpdateShot(activeScene.id, activeShot.id, { catalogMotion: e.target.value === 'auto' ? undefined : e.target.value as StoryboardShotItem['catalogMotion'] })}>
+                          <option value="auto">ಶಾಟ್ ಸೂಚನೆಯಂತೆ</option><option value="walk">ನಡೆಯುವುದು</option>
+                          <option value="wave">ಕೈ ಬೀಸುವುದು</option><option value="talk">ಮಾತನಾಡುವುದು</option><option value="idle">ನಿಂತಿರುವುದು</option>
+                        </select>
+                      </label>
                       <CharacterCatalogPicker label="Add to shot" onSelect={async character => {
                         const profile = { ...character, expressions: '', poses: '', voiceReference: '' };
                         const characters = activeSb.characters.some(c => c.id === profile.id)
@@ -1497,6 +1505,21 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
                   Download printable storyboard sheets, CSV shot lists, screenplay text, or full JSON project backups.
                 </p>
               </div>
+              <button disabled={isLoading} className={`rounded-lg border p-3 ${cardBg}`} onClick={async () => {
+                setIsLoading(true); setErrorMsg('');
+                try {
+                  const { auth } = await import('../../lib/firebase');
+                  if (!auth.currentUser) throw new Error('Sign in to export a character animation.');
+                  const response = await fetch('/api/storyboards/' + encodeURIComponent(activeSb.id) + '/animated-mp4', {
+                    method: 'POST', headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
+                  });
+                  if (!response.ok) throw new Error((await response.json()).error || 'Video export failed.');
+                  const url = URL.createObjectURL(await response.blob());
+                  const link = document.createElement('a'); link.href = url; link.download = activeSb.title + '.mp4'; link.click();
+                  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+                } catch (error) { setErrorMsg(error instanceof Error ? error.message : 'Video export failed.'); }
+                finally { setIsLoading(false); }
+              }}>{isLoading ? 'Rendering…' : 'Download animated MP4'}</button>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   { id: 'pdf_html', label: 'Printable Storyboard (PDF / HTML)', desc: 'Visual panel grid ready for Save as PDF' },
