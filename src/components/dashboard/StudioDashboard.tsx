@@ -7,7 +7,6 @@ import {
   ArrowRight,
   Trash2,
   Film,
-  BookOpen,
   Mic2,
   Music,
   SlidersHorizontal,
@@ -41,7 +40,7 @@ interface StudioDashboardProps {
 }
 
 type FlowFilterTab = 'all' | 'templates' | 'apps' | 'projects';
-type ComposerTarget = 'cartoon_creator' | 'ai_wizard' | 'manhwa_studio' | 'ai_voice' | 'ai_video';
+type ComposerTarget = 'cartoon_creator' | 'ai_wizard' | 'ai_voice' | 'ai_video';
 
 const TEMPLATE_CARDS: Array<{
   id: string;
@@ -58,14 +57,6 @@ const TEMPLATE_CARDS: Array<{
     image: '/src/assets/images/cartoon_adventure_thumb_1794924309261.jpg',
     target: 'cartoon_creator',
     category: 'Cartoon Creator',
-  },
-  {
-    id: 'tpl-manhwa',
-    title: 'Manhwa chapter to animated reel',
-    subtitle: 'Import panels, add Kannada/Hindi/Tamil/Telugu/English dialogue & export MP4',
-    image: '/src/assets/images/manhwa_panel_warrior_1794812531995.jpg',
-    target: 'manhwa_studio',
-    category: 'Manhwa Studio',
   },
   {
     id: 'tpl-voice',
@@ -115,13 +106,6 @@ const APP_CARDS: Array<{
     icon: Mic2,
   },
   {
-    id: 'manhwa_studio',
-    title: 'Manhwa to Video & Audio',
-    description: 'Chapter URL import, JPG/PNG/WebP upload, panel motion & MP4/MP3 export.',
-    category: 'Animation',
-    icon: BookOpen,
-  },
-  {
     id: 'ai_wizard',
     title: 'AI Film Maker',
     description: 'Full screenplay, storyboard, audio score & multi-scene automated assembly.',
@@ -159,16 +143,9 @@ const APP_CARDS: Array<{
   {
     id: 'export',
     title: 'Export & Render',
-    description: 'Real-time canvas preview, MP4 download, and YouTube / Blogger publishing.',
+    description: 'Real-time canvas preview, and MP4 download.',
     category: 'Distribution',
     icon: Download,
-  },
-  {
-    id: 'social_media',
-    title: 'Social Studio',
-    description: 'Reprocess & schedule reels across YouTube, Instagram Reels & Facebook.',
-    category: 'Distribution',
-    icon: Globe,
   },
   {
     id: 'script',
@@ -366,7 +343,7 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                   handleLaunchFlow();
                 }
               }}
-              placeholder="Translate my ad or manhwa into five languages, or direct a short film..."
+              placeholder="Describe the film, video, or cartoon you want to create..."
               className={`w-full bg-transparent text-sm sm:text-base outline-none resize-none leading-relaxed ${
                 isLight
                   ? 'text-neutral-950 placeholder:text-neutral-400'
@@ -382,8 +359,8 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onNavigate('manhwa_studio')}
-                  title="Upload images or Manhwa chapter"
+                  onClick={() => onNavigate('media')}
+                  title="Open media library"
                   aria-label="Import media or images"
                   className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                     isLight
@@ -398,7 +375,6 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                   [
                     { id: 'cartoon_creator', label: 'Cartoon Film' },
                     { id: 'ai_wizard', label: 'AI Film' },
-                    { id: 'manhwa_studio', label: 'Manhwa' },
                     { id: 'ai_voice', label: 'Voice' },
                     { id: 'ai_video', label: 'Video' },
                   ] as const

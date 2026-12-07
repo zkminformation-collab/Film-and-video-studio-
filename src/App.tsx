@@ -20,26 +20,13 @@ import { VfxStudio } from './components/vfx/VfxStudio';
 import { SubtitleStudio } from './components/subtitles/SubtitleStudio';
 import { MediaLibrary } from './components/media/MediaLibrary';
 import { ExportStudio } from './components/export/ExportStudio';
-import { TeamStudio } from './components/team/TeamStudio';
-import { SettingsStudio } from './components/settings/SettingsStudio';
 import { AiVideoGenerator } from './components/ai/AiVideoGenerator';
 import { AiImageGenerator } from './components/ai/AiImageGenerator';
 import { CharacterCreator } from './components/ai/CharacterCreator';
 import { AiVoiceStudio } from './components/ai/AiVoiceStudio';
 import { ColorGradingStudio } from './components/color/ColorGradingStudio';
-import { CloudStorageStudio } from './components/cloud/CloudStorageStudio';
-import { AiCentralManager } from './components/ai/AiCentralManager';
-import { PromptLibraryStudio } from './components/ai/PromptLibraryStudio';
 import { CreditWalletStudio } from './components/wallet/CreditWalletStudio';
-import { AndroidPreview } from './components/views/AndroidPreview';
-import { WebsitePortal } from './components/views/WebsitePortal';
 import { AdminPanel } from './components/views/AdminPanel';
-import { WordPressIntegration } from './components/views/WordPressIntegration';
-import { CodeExplorer } from './components/views/CodeExplorer';
-import { DeliverablesPanel } from './components/views/DeliverablesPanel';
-import { SocialMediaStudio } from './components/social/SocialMediaStudio';
-import { BloggerStudio } from './components/blogger/BloggerStudio';
-import { ManhwaStudio } from './components/manhwa/ManhwaStudio';
 import { CartoonCreatorStudio, type StoryVideoLaunch } from './components/cartoon/CartoonCreatorStudio';
 import { soundFx } from './utils/audioSynth';
 
@@ -81,7 +68,7 @@ function StudioApp() {
   const [storyVideoLaunch, setStoryVideoLaunch] = useState<StoryVideoLaunch>();
   const [storyVideoTimeline, setStoryVideoTimeline] = useState<StoryVideoTimeline>();
   const [resumeStoryProjectId, setResumeStoryProjectId] = useState<string>();
-  const [currentPlatform, setCurrentPlatform] = useState<ViewPlatform>('workstation');
+  const [currentPlatform, setCurrentPlatform] = useState<Extract<ViewPlatform, 'workstation' | 'admin'>>('workstation');
   const [theme, setTheme] = useState<StudioTheme>('elevenlabs');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [billingTargetSection, setBillingTargetSection] = useState<
@@ -101,20 +88,6 @@ function StudioApp() {
       }
     } catch {
       // Ignore quota exceeded
-    }
-  };
-
-  const handleUpdateFilm = (updates: Partial<FilmProject>) => {
-    if (!activeFilm) return;
-    const updated = { ...activeFilm, ...updates, updatedAt: 'Autosaved just now' };
-    setActiveFilm(updated);
-    setFilms((prev) => {
-      const next = prev.map((f) => (f.id === updated.id ? updated : f));
-      persistProjects(next, updated);
-      return next;
-    });
-    if (firebaseUser) {
-      syncProjectToCloud(updated).catch(() => {});
     }
   };
 
@@ -177,6 +150,7 @@ function StudioApp() {
   };
 
   const handleSelectModule = (mod: StudioModule) => {
+    if (['ai_manager', 'prompt_library', 'manhwa_studio', 'cloud_storage', 'social_media', 'blogger', 'team', 'settings'].includes(mod)) return;
     soundFx.playScannerBeep();
     setStoryVideoLaunch(undefined);
     setStoryVideoTimeline(undefined);
@@ -211,6 +185,7 @@ function StudioApp() {
       <Header
         currentPlatform={currentPlatform}
         onSelectPlatform={(plat) => {
+          if (plat !== 'workstation' && plat !== 'admin') return;
           soundFx.playScannerBeep();
           setCurrentPlatform(plat);
         }}
@@ -237,23 +212,6 @@ function StudioApp() {
       {/* Main Studio Viewport */}
       <div className="flex-1 flex overflow-hidden">
         {/* Render Platform-specific Views */}
-        {currentPlatform === 'android' && (
-          <AndroidPreview activeFilm={activeFilm || INITIAL_FILMS[0]} />
-        )}
-
-        {currentPlatform === 'deliverables' && (
-          <DeliverablesPanel />
-        )}
-
-        {currentPlatform === 'website' && (
-          <WebsitePortal
-            allFilms={films}
-            onOpenWorkstation={() => setCurrentPlatform('workstation')}
-            onOpenModule={handleSelectModule}
-            onOpenAdmin={() => setCurrentPlatform('admin')}
-          />
-        )}
-
         {currentPlatform === 'admin' && (
           <AdminPanel
             allFilms={films}
@@ -264,24 +222,15 @@ function StudioApp() {
           />
         )}
 
-        {currentPlatform === 'wordpress' && (
-          <WordPressIntegration activeFilm={activeFilm || INITIAL_FILMS[0]} />
-        )}
-
-        {currentPlatform === 'code_viewer' && (
-          <CodeExplorer />
-        )}
-
         {/* Workstation Desktop Mode: Sidebar + Selected Studio Module */}
         {currentPlatform === 'workstation' && (
           <>
             <Sidebar
               activeModule={activeModule}
-              onSelectModule={handleSelectStudioTool}
+              onSelectModule={handleSelectModule}
               theme={theme}
               collapsed={sidebarCollapsed}
               onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-              onSwitchPlatform={(plat) => setCurrentPlatform(plat)}
               billingSection={billingTargetSection}
               onOpenBillingSection={(section) => {
                 soundFx.playScannerBeep();
@@ -297,7 +246,7 @@ function StudioApp() {
             />
 
             <main className={`flex-1 flex flex-col overflow-hidden ${theme === 'elevenlabs' ? 'bg-white' : 'bg-slate-950'}`}>
-              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'settings' && activeModule !== 'media' && activeModule !== 'ai_manager' && activeModule !== 'prompt_library' && activeModule !== 'credit_wallet' && (
+              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'credit_wallet' && (
                 <div className={`flex-1 flex items-center justify-center p-8 ${theme === 'elevenlabs' ? 'bg-white' : 'bg-[#090b11]'}`}>
                   <div className={`max-w-md w-full border rounded-2xl p-6 text-center space-y-4 shadow-xl ${
                     theme === 'elevenlabs' ? 'bg-[#FAFAFB] border-neutral-200 text-neutral-900' : 'bg-[#0d111c] border-slate-800 text-slate-100'
@@ -371,15 +320,7 @@ function StudioApp() {
                 />
               )}
 
-              {/* AI Central Manager, Prompt Library & Wallet */}
-              {activeModule === 'ai_manager' && (
-                <AiCentralManager />
-              )}
-
-              {activeModule === 'prompt_library' && (
-                <PromptLibraryStudio onNavigate={handleSelectModule} />
-              )}
-
+              {/* Credits and plans */}
               {activeModule === 'credit_wallet' && (
                 <CreditWalletStudio
                   theme={theme}
@@ -404,13 +345,6 @@ function StudioApp() {
                     handleSelectModule('editor');
                     setStoryVideoTimeline(timeline);
                   }}
-                />
-              )}
-
-              {activeFilm && activeModule === 'manhwa_studio' && (
-                <ManhwaStudio
-                  activeFilm={activeFilm}
-                  onSendToEditor={() => handleSelectModule('editor')}
                 />
               )}
 
@@ -468,7 +402,7 @@ function StudioApp() {
                 <SubtitleStudio activeFilm={activeFilm} />
               )}
 
-              {/* Distribution, Cloud & Admin */}
+              {/* Media and export */}
               {activeModule === 'media' && (
                 <MediaLibrary
                   activeFilm={activeFilm || INITIAL_FILMS[0]}
@@ -480,43 +414,10 @@ function StudioApp() {
                 />
               )}
 
-              {activeFilm && activeModule === 'cloud_storage' && (
-                <CloudStorageStudio activeFilm={activeFilm} />
-              )}
-
               {activeFilm && activeModule === 'export' && (
-                <ExportStudio
-                  activeFilm={activeFilm}
-                  onOpenSocialMedia={() => handleSelectModule('social_media')}
-                  onOpenBlogger={() => handleSelectModule('blogger')}
-                />
+                <ExportStudio activeFilm={activeFilm} />
               )}
 
-              {activeFilm && activeModule === 'social_media' && (
-                <SocialMediaStudio activeFilm={activeFilm} />
-              )}
-
-              {activeFilm && activeModule === 'blogger' && (
-                <BloggerStudio
-                  activeFilm={activeFilm}
-                  onOpenSocialStudio={() => handleSelectModule('social_media')}
-                />
-              )}
-
-              {activeFilm && activeModule === 'team' && (
-                <TeamStudio activeFilm={activeFilm} />
-              )}
-
-              {activeModule === 'settings' && (
-                <SettingsStudio
-                  activeFilm={activeFilm || INITIAL_FILMS[0]}
-                  onUpdateFilm={handleUpdateFilm}
-                  onClearAllData={() => {
-                    setFilms(INITIAL_FILMS);
-                    setActiveFilm(INITIAL_FILMS[0]);
-                  }}
-                />
-              )}
             </main>
           </>
         )}

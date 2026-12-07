@@ -6,12 +6,10 @@ import {
   GitBranch,
   Clapperboard,
   FolderOpen,
-  BookOpen,
   Sparkles,
   Volume2,
   Film,
   Image as ImageIcon,
-  Music,
   Languages,
   Download,
   FileText,
@@ -19,11 +17,7 @@ import {
   Wand2,
   Sliders,
   Camera,
-  Globe,
-  Cloud,
   Wallet,
-  Users,
-  Settings,
   ChevronRight,
   Pin,
   PinOff,
@@ -34,7 +28,7 @@ import {
   Coins,
   CreditCard,
 } from 'lucide-react';
-import { StudioModule, StudioTheme, ViewPlatform } from '../../types';
+import { StudioModule, StudioTheme } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
 import { useAuth } from '../../context/AuthContext';
 
@@ -46,7 +40,6 @@ interface SidebarProps {
   theme: StudioTheme;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
-  onSwitchPlatform?: (platform: ViewPlatform) => void;
   billingSection?: BillingSectionTarget | null;
   onOpenBillingSection?: (section: BillingSectionTarget) => void;
   onOpenAdminPricing?: () => void;
@@ -62,25 +55,20 @@ const PRIMARY_ITEMS: Array<{
   id: StudioModule;
   label: string;
   icon: React.ElementType;
-  hasQuickAdd?: boolean;
 }> = [
   { id: 'dashboard', label: 'Home & Flows', icon: GitBranch },
   { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
-  { id: 'ai_voice', label: 'AI Studios · Voices', icon: Mic2, hasQuickAdd: true },
-  { id: 'editor', label: 'Studio', icon: Film },
-  { id: 'ai_wizard', label: 'AI Film Maker', icon: Sparkles },
+  { id: 'ai_wizard', label: 'Film Maker', icon: Sparkles },
+  { id: 'ai_video', label: 'Video Generator', icon: Film },
+  { id: 'editor', label: 'Video Editor', icon: Film },
   { id: 'films', label: 'My Projects', icon: Clapperboard },
   { id: 'media', label: 'My Library', icon: FolderOpen },
-  { id: 'prompt_library', label: 'Apps & Templates', icon: LayoutGrid },
 ];
 
 const ALL_STUDIO_TOOLS: SidebarTool[] = [
-  { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
   { id: 'ai_voice', label: 'Text to Speech', icon: AudioLines },
   { id: 'character', label: 'Voice Creation', icon: Mic2 },
   { id: 'audio', label: 'Sound Effects & Music', icon: Volume2 },
-  { id: 'ai_video', label: 'Image & Video', icon: Film },
-  { id: 'manhwa_studio', label: 'Manhwa Studio', icon: BookOpen },
   { id: 'ai_image', label: 'AI Image Studio', icon: ImageIcon },
   { id: 'subtitles', label: 'Dubbing & Subtitles', icon: Languages },
   { id: 'export', label: 'Export & MP4', icon: Download },
@@ -90,24 +78,15 @@ const ALL_STUDIO_TOOLS: SidebarTool[] = [
   { id: 'vfx', label: 'VFX & Shaders', icon: Wand2 },
   { id: 'color_grading', label: 'Color Grading', icon: Sliders },
   { id: 'camera', label: 'Camera Booth', icon: Camera },
-  { id: 'social_media', label: 'Social Studio', icon: Globe },
-  { id: 'blogger', label: 'Blogger Studio', icon: Music },
-  { id: 'cloud_storage', label: 'Cloud Storage', icon: Cloud },
-  { id: 'credit_wallet', label: 'Credits & Plans', icon: Wallet },
-  { id: 'team', label: 'Team & Call Sheets', icon: Users },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const DEFAULT_PINNED_IDS: StudioModule[] = [
   'ai_voice',
   'character',
   'audio',
-  'ai_video',
-  'manhwa_studio',
   'ai_image',
   'subtitles',
   'export',
-  'credit_wallet',
 ];
 
 const PINNED_STORAGE_KEY = 'fvs_sidebar_pinned_v1';
@@ -280,21 +259,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </div>
 
-                {!collapsed && item.hasQuickAdd && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectModule('character');
-                    }}
-                    title="Create character voice"
-                    className={`p-1 rounded-md transition-colors ${
-                      isLight ? 'hover:bg-neutral-300/70 text-neutral-500' : 'hover:bg-slate-700 text-slate-400'
-                    }`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
             );
           })}
@@ -419,34 +383,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          {/* Settings Direct Link */}
-          <button
-            type="button"
-            onClick={() => onSelectModule('settings')}
-            title={collapsed ? 'Settings' : undefined}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors ${
-              activeModule === 'settings'
-                ? isLight
-                  ? 'bg-neutral-200/80 text-neutral-950 font-semibold'
-                  : 'bg-slate-800 text-white font-semibold'
-                : isLight
-                ? 'text-neutral-700 hover:bg-neutral-200/50 hover:text-neutral-950'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <Settings
-              className={`w-4 h-4 shrink-0 ${
-                activeModule === 'settings'
-                  ? isLight
-                    ? 'text-neutral-950'
-                    : 'text-white'
-                  : isLight
-                  ? 'text-neutral-600'
-                  : 'text-slate-400'
-              }`}
-            />
-            {!collapsed && <span className="truncate">Settings</span>}
-          </button>
         </div>
 
         {/* Pinned Tools Section */}
@@ -536,20 +472,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
             {!collapsed && <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />}
           </button>
-        </div>
-        <div className="space-y-1" aria-label="Studio information">
-          {[
-            { href: '/features/', label: 'Features', Icon: Globe },
-            { href: '/pricing/', label: 'Pricing', Icon: CreditCard },
-          ].map(({ href, label, Icon }) => (
-            <a key={href} href={href} aria-label={label} title={collapsed ? label : undefined}
-              className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${isLight
-                ? 'text-neutral-700 hover:bg-neutral-200/50'
-                : 'text-slate-300 hover:bg-slate-900'}`}>
-              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>{label}</span>}
-            </a>
-          ))}
         </div>
       </nav>
 
