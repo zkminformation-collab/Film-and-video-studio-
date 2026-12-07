@@ -2374,6 +2374,15 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                         {activeProject.scenes.map((sc, sIdx) => {
                           const hasClipFail =
                             sc.videoClipStatus === 'failed' || sc.videoClipStatus === 'corrupted';
+                          let wanUnavailableReason: string | undefined;
+                          if (!isAdmin) {
+                            wanUnavailableReason = 'Wan GPU generation requires a Studio administrator.';
+                          } else if (!activeProject.storyProduction || !sc.production) {
+                            wanUnavailableReason = 'Create a production plan for this scene to use Wan GPU.';
+                          } else if (sc.imageStatus !== 'ready') {
+                            wanUnavailableReason = 'Generate or upload a storyboard image in Step 6 first.';
+                          }
+                          const wanReasonId = `wan-unavailable-${sc.sceneNumber}`;
                           return (
                             <div
                               key={sc.id}
@@ -2509,12 +2518,19 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   <RefreshCw className="w-3 h-3" />
                                   <span>{hasClipFail ? 'Retry Scene Clip' : 'Regenerate Clip'}</span>
                                 </button>
-                                {isAdmin && sc.production && activeStepNumber === 7 && sc.imageStatus === 'ready' && (
-                                  <button type="button" disabled={Boolean(busyAction)}
-                                    onClick={() => void handleWanMotion(activeProject.id, sc.sceneNumber)}
-                                    className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 text-xs font-semibold">
-                                    {busyAction === `wan-motion-${sc.sceneNumber}` ? 'Wan GPU is running…' : 'Generate Wan GPU Clip (5s)'}
-                                  </button>
+                                {activeStepNumber === 7 && (
+                                  <div className="space-y-1">
+                                    <button type="button"
+                                      disabled={Boolean(busyAction || wanUnavailableReason)}
+                                      aria-describedby={wanUnavailableReason ? wanReasonId : undefined}
+                                      onClick={() => void handleWanMotion(activeProject.id, sc.sceneNumber)}
+                                      className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 text-xs font-semibold disabled:opacity-60">
+                                      {busyAction === `wan-motion-${sc.sceneNumber}` ? 'Wan GPU is running…' : 'Generate Wan GPU Clip (5s)'}
+                                    </button>
+                                    {wanUnavailableReason && (
+                                      <p id={wanReasonId} className="text-xs">{wanUnavailableReason}</p>
+                                    )}
+                                  </div>
                                 )}
                                 <button
                                   type="button"
