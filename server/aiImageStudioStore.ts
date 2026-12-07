@@ -696,6 +696,9 @@ export async function generateStudioImages(input: {
   }
 
   if (results.length === 0 && failures.length > 0) {
+    if (count === 1) {
+      throw new Error(failures[0].error);
+    }
     throw new Error(failures.map(({ index, error }) => `Image ${index}: ${error}`).join('; '));
   }
   if (failures.length > 0) {
