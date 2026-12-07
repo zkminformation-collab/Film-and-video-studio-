@@ -325,6 +325,7 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
 
   const [isImportingUrl, setIsImportingUrl] = useState<boolean>(false);
   const [isGeneratingScript, setIsGeneratingScript] = useState<boolean>(false);
+  const [isExportingPNG, setIsExportingPNG] = useState(false);
   const [isExportingFormat, setIsExportingFormat] = useState<'mp4' | 'mp3' | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState<boolean>(false);
 
@@ -824,6 +825,139 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
     }
   };
 
+  const exportManhwaPNG = async () => {
+    if (!panels.length || isExportingPNG) return;
+    setIsExportingPNG(true);
+    setStatusMessage(null);
+
+    try {
+      const width = 800;
+      const padding = 20;
+      const gap = 24;
+      const panelWidth = width - 2 * padding;
+      const imageHeight = Math.min(600, Math.floor(12000 / panels.length));
+      const lineHeight = 30;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('PNG export is unavailable in this browser.');
+      await document.fonts.ready;
+
+      const dialogueFont = '22px sans-serif';
+      const speakerFont = 'bold 22px sans-serif';
+      const layouts = panels.map(panel => {
+        const dialogue = panel.dialogue.trim();
+        const speaker = panel.speakerName.trim();
+        const lines: string[] = [];
+        ctx.font = dialogueFont;
+        for (const paragraph of dialogue.split(/\r?\n/)) {
+          if (!paragraph.trim()) continue;
+          let line = '';
+          for (const word of paragraph.trim().split(/\s+/)) {
+            const next = line ? `${line} ${word}` : word;
+            if (line && ctx.measureText(next).width > panelWidth - 80) {
+              lines.push(line);
+              line = word;
+            } else {
+              line = next;
+            }
+          }
+          lines.push(line);
+        }
+        const bubbleHeight = lines.length ? 24 + lineHeight * (lines.length + Number(Boolean(speaker))) : 0;
+        return { panel, speaker, lines, bubbleHeight };
+      });
+      const height = layouts.reduce((total, layout) =>
+        total + imageHeight + layout.bubbleHeight + gap, padding * 2 - gap);
+      if (height > 16384 || imageHeight < 200) {
+        throw new Error('This storyboard is too tall for one PNG. Export a shorter panel sequence.');
+      }
+      canvas.height = height;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.textBaseline = 'top';
+
+      let y = padding;
+      let unavailableImages = 0;
+      for (const { panel, speaker, lines, bubbleHeight } of layouts) {
+        ctx.fillStyle = '#f3f4f6';
+        ctx.fillRect(padding, y, panelWidth, imageHeight);
+
+        try {
+          if (!panel.imageUrl) throw new Error('No panel image');
+          const image = new Image();
+          image.crossOrigin = 'anonymous';
+          image.src = panel.imageUrl;
+          await image.decode();
+          const scale = Math.min(panelWidth / image.naturalWidth, imageHeight / image.naturalHeight);
+          const imageWidth = image.naturalWidth * scale;
+          const scaledHeight = image.naturalHeight * scale;
+          ctx.drawImage(image, (width - imageWidth) / 2, y + (imageHeight - scaledHeight) / 2,
+            imageWidth, scaledHeight);
+        } catch {
+          unavailableImages += 1;
+          ctx.font = dialogueFont;
+          ctx.fillStyle = '#475569';
+          ctx.fillText('Panel image unavailable', padding + 16, y + 16);
+        }
+
+        if (bubbleHeight) {
+          const bubbleX = padding + 24;
+          const bubbleY = y + imageHeight - 12;
+          ctx.beginPath();
+          ctx.roundRect(bubbleX, bubbleY, panelWidth - 48, bubbleHeight, 14);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#111827';
+          let textY = bubbleY + 12;
+          if (speaker) {
+            ctx.font = speakerFont;
+            ctx.fillText(speaker, bubbleX + 16, textY, panelWidth - 80);
+            textY += lineHeight;
+          }
+          ctx.font = dialogueFont;
+          for (const line of lines) {
+            ctx.fillText(line, bubbleX + 16, textY, panelWidth - 80);
+            textY += lineHeight;
+          }
+        }
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(padding, y, panelWidth, imageHeight + bubbleHeight);
+        y += imageHeight + bubbleHeight + gap;
+      }
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(result => {
+          if (result) resolve(result);
+          else reject(new Error('The browser could not create the storyboard PNG.'));
+        }, 'image/png');
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `manhwa-storyboard-${Date.now()}.png`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatusMessage(unavailableImages
+        ? { type: 'warning', text: `PNG exported with ${unavailableImages} image placeholder(s). Upload the missing images or use URLs that allow cross-origin access.` }
+        : { type: 'success', text: 'Storyboard PNG downloaded.' });
+    } catch (error) {
+      setStatusMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Could not export the storyboard PNG.',
+      });
+    } finally {
+      setIsExportingPNG(false);
+    }
+  };
+
   const handleExport = async (exportFormat: 'mp4' | 'mp3') => {
     if (panels.length === 0) {
       setStatusMessage({
@@ -1040,6 +1174,16 @@ export const ManhwaStudio: React.FC<ManhwaStudioProps> = ({ activeFilm, onSendTo
           >
             <Clapperboard className="w-4 h-4 text-cyan-400" />
             <span>Send to Video Editor</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportManhwaPNG}
+            disabled={isExportingPNG || panels.length === 0}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-semibold"
+          >
+            {isExportingPNG ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            <span>Download Storyboard PNG</span>
           </button>
 
           <button
