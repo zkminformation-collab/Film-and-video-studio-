@@ -44,7 +44,7 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
     const img = new Image();
     img.src = sciFiPlate;
 
-    let grainPhase = 0;
+    let gradedWidth = 0;
 
     const render = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -74,6 +74,7 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
 
       // If Split View is active, draw divider
       const effectiveWidth = splitView ? (canvas.width * splitPos) / 100 : canvas.width;
+      gradedWidth = Math.floor(effectiveWidth);
 
       // Apply Grading Filter Clip
       ctx.save();
@@ -125,8 +126,8 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
       }
 
       // 35mm Film Grain
-      if (filmGrain > 0) {
-        const grainImg = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      if (filmGrain > 0 && gradedWidth > 0) {
+        const grainImg = ctx.getImageData(0, 0, gradedWidth, canvas.height);
         const data = grainImg.data;
         const grainAmount = filmGrain * 0.7;
 
@@ -156,15 +157,19 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
         ctx.fillText('RAW SENSOR', effectiveWidth + 10, 20);
       }
 
-      grainPhase++;
-      animRef.current = requestAnimationFrame(render);
+      if (filmGrain > 0) animRef.current = requestAnimationFrame(render);
     };
 
-    img.onload = () => {
+    img.onload = render;
+    if (img.complete && img.naturalWidth > 0) {
+      img.onload = null;
       render();
-    };
+    }
 
-    return () => cancelAnimationFrame(animRef.current);
+    return () => {
+      img.onload = null;
+      cancelAnimationFrame(animRef.current);
+    };
   }, [activeLut, chromaKeyActive, chromaTolerance, filmGrain, lensFlare, flareIntensity, splitView, splitPos]);
 
   return (

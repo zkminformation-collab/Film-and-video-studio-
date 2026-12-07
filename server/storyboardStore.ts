@@ -618,13 +618,19 @@ export async function generateImageForStoryboardShot(input: {
     titlePrefix: `SB Sc${scene.sceneNumber}-Sh${shot.shotNumber} (${shot.cameraAngle})`,
   });
 
-  shot.imageUrl = generated.url;
-  shot.imageAssetId = generated.id;
-  shot.prompt = finalPrompt;
-  shot.status = 'image_ready';
+  // Reload after the provider call so concurrent shot generations retain each other's results.
+  const latest = getStoryboardById(sb.id);
+  if (!latest) throw new Error('Storyboard was removed during generation.');
+  const latestShot = latest.scenes.find((entry) => entry.id === scene.id)
+    ?.shots.find((entry) => entry.id === shot.id);
+  if (!latestShot) throw new Error('Shot was removed during generation.');
 
-  const updated = updateStoryboard(sb.id, { scenes: sb.scenes })!;
-  return { storyboard: updated, shot, imageUrl: generated.url };
+  latestShot.imageUrl = generated.url;
+  latestShot.imageAssetId = generated.id;
+  latestShot.status = 'image_ready';
+
+  const updated = updateStoryboard(sb.id, { scenes: latest.scenes })!;
+  return { storyboard: updated, shot: latestShot, imageUrl: generated.url };
 }
 
 export function exportStoryboardPackage(id: string, format: 'json' | 'shotlist_csv' | 'screenplay_txt' | 'pdf_html') {
