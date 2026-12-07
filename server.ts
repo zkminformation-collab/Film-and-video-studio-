@@ -1,6 +1,7 @@
 import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
+import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
 import { generateWanMotion, wanMotionConfigured } from './server/wanMotionProvider.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
@@ -245,6 +246,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use('/api/cartoon-effect', cartoonEffectRouter);
+app.use('/api/ai/production-storyboard', createProductionStoryboardRouter(readBillingIdentity));
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(
