@@ -969,7 +969,10 @@ async function synthesizeSpeechAudio(params: {
             role: 'user',
             parts: [
               {
-                text: `Speak the following dialogue with ${styleHints}. Read only the dialogue below.\n\n${params.cleanText}`,
+                text: params.cleanText,
+                speechMetadata: {
+                  style: styleHints || 'Clear natural voice actor dialogue',
+                },
               },
             ],
           },
@@ -4013,6 +4016,17 @@ app.post('/api/images/generate', async (req, res) => {
     const images = await generateStudioImages({
       ...input, ownerUserId: undefined, projectMedia: false,
     });
+    if (images.failures?.length) {
+      res.status(207).json({
+        success: true,
+        partial: true,
+        count: images.length,
+        images,
+        failures: images.failures,
+        providers: getImageProviderStatus(),
+      });
+      return;
+    }
     res.json({
       success: true,
       count: images.length,

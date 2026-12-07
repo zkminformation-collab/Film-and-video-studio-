@@ -61,6 +61,10 @@ export interface GeneratedImageRecord {
   metadata?: Record<string, string | number | boolean>;
 }
 
+export type GeneratedImageBatch = GeneratedImageRecord[] & {
+  failures?: Array<{ index: number; error: string }>;
+};
+
 export interface SavedCharacterIdentity {
   id: string;
   projectId: string;
@@ -616,7 +620,7 @@ export async function generateStudioImages(input: {
   requireGeneratedImage?: boolean;
   titlePrefix?: string;
   metadata?: Record<string, string | number | boolean>;
-}): Promise<GeneratedImageRecord[]> {
+}): Promise<GeneratedImageBatch> {
   const prompt = String(input.prompt || '').trim();
   if (!prompt) {
     throw new Error('Please enter a descriptive image prompt.');
@@ -640,47 +644,62 @@ export async function generateStudioImages(input: {
   const { width, height } = resolveDimensions(aspectRatio, resolution);
 
   const enrichedPrompt = `${prompt}. Style: ${style}. Quality: ${quality}. Aspect Ratio: ${aspectRatio}.`;
-  const results: GeneratedImageRecord[] = [];
+  const results: GeneratedImageBatch = [];
+  const failures: NonNullable<GeneratedImageBatch['failures']> = [];
 
   for (let i = 0; i < count; i++) {
-    const out = await synthesizeWithProvider({
-      provider: input.provider || 'auto',
-      prompt: enrichedPrompt,
-      style,
-      folder,
-      aspectRatio,
-      width,
-      height,
-      variantIndex: i,
-      requireGeneratedImage: input.requireGeneratedImage,
-    });
+    try {
+      const out = await synthesizeWithProvider({
+        provider: input.provider || 'auto',
+        prompt: enrichedPrompt,
+        style,
+        folder,
+        aspectRatio,
+        width,
+        height,
+        variantIndex: i,
+        requireGeneratedImage: input.requireGeneratedImage,
+      });
 
-    const titleBase = input.titlePrefix || prompt.slice(0, 48).replace(/[^\w\s-]/g, '').trim() || 'AI Studio Image';
-    const title = count > 1 ? `${titleBase} (#${i + 1})` : titleBase;
+      const titleBase = input.titlePrefix || prompt.slice(0, 48).replace(/[^\w\s-]/g, '').trim() || 'AI Studio Image';
+      const title = count > 1 ? `${titleBase} (#${i + 1})` : titleBase;
 
-    const saved = saveImageRecord({
-      buffer: out.buffer,
-      mimeType: out.mimeType,
-      ext: out.ext,
-      projectId,
-      projectName,
-      ownerUserId: input.ownerUserId,
-      projectMedia: input.projectMedia,
-      title,
-      prompt,
-      negativePrompt: input.negativePrompt,
-      provider: out.actualProvider,
-      mode,
-      folder,
-      style,
-      aspectRatio,
-      resolution,
-      width,
-      height,
-      quality,
-      metadata: input.metadata,
-    });
-    results.push(saved);
+      const saved = saveImageRecord({
+        buffer: out.buffer,
+        mimeType: out.mimeType,
+        ext: out.ext,
+        projectId,
+        projectName,
+        ownerUserId: input.ownerUserId,
+        projectMedia: input.projectMedia,
+        title,
+        prompt,
+        negativePrompt: input.negativePrompt,
+        provider: out.actualProvider,
+        mode,
+        folder,
+        style,
+        aspectRatio,
+        resolution,
+        width,
+        height,
+        quality,
+        metadata: input.metadata,
+      });
+      results.push(saved);
+    } catch (error) {
+      failures.push({
+        index: i + 1,
+        error: error instanceof Error ? error.message : 'Image generation failed.',
+      });
+    }
+  }
+
+  if (results.length === 0 && failures.length > 0) {
+    throw new Error(failures.map(({ index, error }) => `Image ${index}: ${error}`).join('; '));
+  }
+  if (failures.length > 0) {
+    results.failures = failures;
   }
 
   return results;
