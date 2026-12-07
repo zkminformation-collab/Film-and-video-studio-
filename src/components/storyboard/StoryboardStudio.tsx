@@ -28,12 +28,14 @@ import {
 import { FilmProject, StudioModule, StudioTheme } from '../../types';
 import { useStudioAi } from '../../context/StudioAiContext';
 import { soundFx } from '../../utils/audioSynth';
+import { ProductionSheetStudio } from './ProductionSheetStudio';
 
 type StoryboardSection =
   | 'overview'
   | 'create'
   | 'import'
   | 'ai_generate'
+  | 'production_sheet'
   | 'scenes'
   | 'shots'
   | 'characters'
@@ -693,6 +695,7 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
   const navItems: Array<{ id: StoryboardSection; label: string; icon: React.ElementType; group: string }> = [
     { id: 'overview', label: 'My Storyboards', icon: FolderOpen, group: 'Overview' },
     { id: 'ai_generate', label: 'AI Storyboard Generator', icon: Sparkles, group: 'Overview' },
+    { id: 'production_sheet', label: 'Production Sheet', icon: FileText, group: 'Overview' },
     { id: 'import', label: 'Import Screenplay', icon: Upload, group: 'Overview' },
     { id: 'scenes', label: 'Scene Breakdown', icon: Layers, group: 'Production' },
     { id: 'shots', label: 'Storyboard Editor & Shots', icon: LayoutGrid, group: 'Production' },
@@ -727,6 +730,7 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
                 return (
                   <button
                     key={item.id}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => {
                       soundFx.playScannerBeep();
                       setSection(item.id);
@@ -792,6 +796,13 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
+              onClick={() => setSection(section === 'production_sheet' ? 'shots' : 'production_sheet')}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold md:hidden ${cardBg}`}
+            >
+              {section === 'production_sheet' ? 'Back to shots' : 'Production Sheet'}
+            </button>
+            <button
               onClick={handleSendAllToTimeline}
               disabled={!activeSb || allFlatShots.length === 0}
               className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center gap-1.5 disabled:opacity-50"
@@ -827,6 +838,8 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
         )}
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {section === 'production_sheet' && <ProductionSheetStudio isLight={isLight} />}
+
           {/* MY STORYBOARDS */}
           {section === 'overview' && (
             <div className="space-y-4">
