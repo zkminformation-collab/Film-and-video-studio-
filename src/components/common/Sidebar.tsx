@@ -383,34 +383,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          {/* Settings Direct Link */}
-          <button
-            type="button"
-            onClick={() => onSelectModule('settings')}
-            title={collapsed ? 'Settings' : undefined}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors ${
-              activeModule === 'settings'
-                ? isLight
-                  ? 'bg-neutral-200/80 text-neutral-950 font-semibold'
-                  : 'bg-slate-800 text-white font-semibold'
-                : isLight
-                ? 'text-neutral-700 hover:bg-neutral-200/50 hover:text-neutral-950'
-                : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-            }`}
-          >
-            <Settings
-              className={`w-4 h-4 shrink-0 ${
-                activeModule === 'settings'
-                  ? isLight
-                    ? 'text-neutral-950'
-                    : 'text-white'
-                  : isLight
-                  ? 'text-neutral-600'
-                  : 'text-slate-400'
-              }`}
-            />
-            {!collapsed && <span className="truncate">Settings</span>}
-          </button>
         </div>
 
         {/* Pinned Tools Section */}
@@ -500,20 +472,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
             {!collapsed && <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />}
           </button>
-        </div>
-        <div className="space-y-1" aria-label="Studio information">
-          {[
-            { href: '/features/', label: 'Features', Icon: Globe },
-            { href: '/pricing/', label: 'Pricing', Icon: CreditCard },
-          ].map(({ href, label, Icon }) => (
-            <a key={href} href={href} aria-label={label} title={collapsed ? label : undefined}
-              className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${isLight
-                ? 'text-neutral-700 hover:bg-neutral-200/50'
-                : 'text-slate-300 hover:bg-slate-900'}`}>
-              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>{label}</span>}
-            </a>
-          ))}
         </div>
       </nav>
 
