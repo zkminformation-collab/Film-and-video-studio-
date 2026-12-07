@@ -969,10 +969,7 @@ async function synthesizeSpeechAudio(params: {
             role: 'user',
             parts: [
               {
-                text: params.cleanText,
-                speechMetadata: {
-                  style: styleHints || 'Clear natural voice actor dialogue',
-                },
+                text: `Speak the following dialogue with ${styleHints}. Read only the dialogue below.\n\n${params.cleanText}`,
               },
             ],
           },
@@ -987,15 +984,29 @@ async function synthesizeSpeechAudio(params: {
         },
       });
 
-      const inlineAudio = ttsResponse.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      const inlineAudio = ttsResponse.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData;
       if (inlineAudio?.data) {
+        const audio = Buffer.from(inlineAudio.data, 'base64');
+        const mimeType = inlineAudio.mimeType || '';
+        const pcmRate = Number(mimeType.match(/rate=(\d+)/i)?.[1] || 24000);
+        let audioBuffer: Buffer;
+        if (audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF' &&
+            audio.toString('ascii', 8, 12) === 'WAVE') {
+          audioBuffer = audio;
+        } else if (/^audio\/(?:L16|pcm)(?:;|$)/i.test(mimeType) &&
+                   audio.length > 0 && audio.length % 2 === 0 && pcmRate >= 8000 && pcmRate <= 96000) {
+          const header = createMonoPcmWavHeader(pcmRate, audio.length);
+          audioBuffer = Buffer.concat([header, audio]);
+        } else {
+          throw new Error('Gemini returned an unsupported audio format.');
+        }
         return {
           provider: `Gemini Neural Voice (${geminiVoice})`,
           voiceName: geminiVoice,
           languageCode: matchedCatalog.code,
-          mimeType: inlineAudio.mimeType || 'audio/wav',
+          mimeType: 'audio/wav',
           extension: 'wav',
-          audioBuffer: Buffer.from(inlineAudio.data, 'base64'),
+          audioBuffer,
         };
       }
     } catch (err: any) {
@@ -2301,13 +2312,11 @@ app.post('/api/providers/reprocess-all', (_req, res) => {
 });
 
 // 10. Real FFmpeg H.264 + AAC Master MP4 Render & Download Endpoint
-function createAmbientScoreWavBuffer(durationSec: number): Buffer {
-  const sampleRate = 22050;
-  const numSamples = Math.floor(sampleRate * durationSec);
-  const buffer = Buffer.alloc(44 + numSamples * 2);
+function createMonoPcmWavHeader(sampleRate: number, dataBytes: number): Buffer {
+  const buffer = Buffer.alloc(44);
 
   buffer.write('RIFF', 0);
-  buffer.writeUInt32LE(36 + numSamples * 2, 4);
+  buffer.writeUInt32LE(36 + dataBytes, 4);
   buffer.write('WAVE', 8);
   buffer.write('fmt ', 12);
   buffer.writeUInt32LE(16, 16);
@@ -2318,7 +2327,15 @@ function createAmbientScoreWavBuffer(durationSec: number): Buffer {
   buffer.writeUInt16LE(2, 32);
   buffer.writeUInt16LE(16, 34);
   buffer.write('data', 36);
-  buffer.writeUInt32LE(numSamples * 2, 40);
+  buffer.writeUInt32LE(dataBytes, 40);
+  return buffer;
+}
+
+function createAmbientScoreWavBuffer(durationSec: number): Buffer {
+  const sampleRate = 22050;
+  const numSamples = Math.floor(sampleRate * durationSec);
+  const buffer = Buffer.alloc(44 + numSamples * 2);
+  createMonoPcmWavHeader(sampleRate, numSamples * 2).copy(buffer);
 
   // Epic D-minor cinematic chord swell
   const freqs = [73.42, 146.83, 220.0, 261.63];

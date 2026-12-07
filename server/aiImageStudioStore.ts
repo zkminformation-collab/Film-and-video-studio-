@@ -293,6 +293,7 @@ async function callFluxImage(prompt: string, width: number, height: number): Pro
       prompt,
       width: Math.min(1440, Math.max(256, Math.round(width / 32) * 32)),
       height: Math.min(1440, Math.max(256, Math.round(height / 32) * 32)),
+      output_format: 'png',
     }),
   });
 
@@ -312,8 +313,12 @@ async function callFluxImage(prompt: string, width: number, height: number): Pro
     const pollData: any = await pollRes.json();
     if (pollData?.status === 'Ready' && pollData?.result?.sample) {
       const imgRes = await fetch(pollData.result.sample);
-      const arr = await imgRes.arrayBuffer();
-      return { buffer: Buffer.from(arr), mimeType: 'image/png', ext: 'png' };
+      if (!imgRes.ok) throw new Error(`FLUX image download failed (HTTP ${imgRes.status}).`);
+      const buffer = Buffer.from(await imgRes.arrayBuffer());
+      if (!buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+        throw new Error('FLUX returned an invalid PNG image.');
+      }
+      return { buffer, mimeType: 'image/png', ext: 'png' };
     }
     if (pollData?.status === 'Error' || pollData?.status === 'Failed') {
       throw new Error(`FLUX generation failed: ${pollData?.status}`);
