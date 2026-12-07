@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { StoryVideoLaunch } from '../cartoon/CartoonCreatorStudio';
 import {
   Plus,
@@ -22,6 +22,7 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Youtube,
 } from 'lucide-react';
 import { FilmProject, StudioModule, StudioTheme } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
@@ -198,8 +199,28 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
   const [confirmDeleteFilmId, setConfirmDeleteFilmId] = useState<string | null>(null);
   const [dictationNotice, setDictationNotice] = useState<string | null>(null);
   const [copiedDomainUrl, setCopiedDomainUrl] = useState<boolean>(false);
+  const [youtubeChannelUrl, setYoutubeChannelUrl] = useState('');
 
   const isLight = theme === 'elevenlabs';
+
+  useEffect(() => {
+    let active = true;
+    const fetchYouTubeChannel = async () => {
+      const response = await fetch('/api/social/state');
+      if (!response.ok) throw new Error('Could not load the connected YouTube channel.');
+      const data = await response.json();
+      const channel = Array.isArray(data.accounts)
+        ? data.accounts.find((account: { platform?: string; channelUrl?: string }) => account.platform === 'youtube')
+        : undefined;
+      if (active) setYoutubeChannelUrl(channel?.channelUrl || '');
+    };
+    void fetchYouTubeChannel().catch((error) => {
+      console.error('Could not load the YouTube channel link:', error);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCopyStudioUrl = async () => {
     try {
@@ -305,6 +326,22 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                 <span>{BRAND_CONFIG.url}</span>
                 <ExternalLink className="w-3 h-3 opacity-60" />
               </a>
+              {youtubeChannelUrl && (
+                <a
+                  href={youtubeChannelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-mono-cinema font-semibold transition-colors ${
+                    isLight
+                      ? 'bg-neutral-50 border-neutral-200 text-neutral-900 hover:bg-neutral-100'
+                      : 'bg-slate-900 border-slate-700 text-slate-100 hover:bg-slate-800'
+                  }`}
+                >
+                  <Youtube className="w-3.5 h-3.5 text-rose-500" />
+                  <span>YouTube Channel</span>
+                  <ExternalLink className="w-3 h-3 opacity-60" />
+                </a>
+              )}
 
               <button
                 type="button"

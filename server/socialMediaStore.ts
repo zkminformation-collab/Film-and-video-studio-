@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import https from 'node:https';
+import type { Readable } from 'node:stream';
 
 export type SocialPlatform = 'youtube' | 'instagram' | 'facebook';
 
@@ -12,6 +14,7 @@ export interface SocialAccountRecord {
   connectionMode: 'live_oauth' | 'sandbox' | 'disconnected';
   accountName: string;
   handleOrId: string;
+  channelUrl?: string;
   accountType: string;
   pageId?: string;
   igUserId?: string;
@@ -375,7 +378,7 @@ export async function completeLiveOAuthCallback(platform: SocialPlatform, code: 
     }
 
     let channelTitle = 'Connected YouTube Channel';
-    let channelId = 'UC-LIVE-CHANNEL';
+    let channelId = '';
     try {
       const chRes = await fetch(
         'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',
@@ -390,14 +393,18 @@ export async function completeLiveOAuthCallback(platform: SocialPlatform, code: 
       // Non-fatal profile fetch fallback
     }
 
-    storeEncryptedToken(accountId, 'youtube', tokenJson);
+    storeEncryptedToken(accountId, 'youtube', {
+      ...tokenJson,
+      expiresAtMs: Date.now() + Number(tokenJson.expires_in || 0) * 1000,
+    });
     upsertAccount({
       id: accountId,
       platform: 'youtube',
       connected: true,
       connectionMode: 'live_oauth',
       accountName: channelTitle,
-      handleOrId: channelId,
+      handleOrId: channelId || 'YouTube Channel ID unavailable',
+      channelUrl: channelId ? `https://www.youtube.com/channel/${channelId}` : undefined,
       accountType: 'YouTube Data API v3 Channel',
       eligibleForPublishing: true,
       connectedAt: new Date().toISOString(),
@@ -485,6 +492,214 @@ function storeEncryptedToken(accountId: string, platform: SocialPlatform, tokenO
     },
   ];
   saveDb();
+}
+
+async function getYouTubeAccessToken(accountId: string): Promise<string> {
+  const tokenRecord = db.social_access_tokens.find((token) => token.accountId === accountId);
+  const tokens = tokenRecord ? decryptTokenPayload(tokenRecord) : null;
+  if (!tokens || tokens.sandbox) {
+    throw new Error('Connect a live YouTube account with OAuth before uploading.');
+  }
+
+  const expiresAt = Number(tokens.expiresAtMs) ||
+    (tokenRecord?.updatedAt ? Date.parse(tokenRecord.updatedAt) + Number(tokens.expires_in || 0) * 1000 : 0);
+  if (tokens.access_token && expiresAt > Date.now() + 60_000) {
+    return String(tokens.access_token);
+  }
+  if (!tokens.refresh_token) {
+    throw new Error('The YouTube OAuth token has expired. Reconnect the YouTube account.');
+  }
+
+  const refreshResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: process.env.YOUTUBE_CLIENT_ID || '',
+      client_secret: process.env.YOUTUBE_CLIENT_SECRET || '',
+      refresh_token: String(tokens.refresh_token),
+      grant_type: 'refresh_token',
+    }).toString(),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const refreshed: any = await refreshResponse.json();
+  if (!refreshResponse.ok || !refreshed.access_token) {
+    throw new Error(refreshed.error_description || refreshed.error || 'Could not refresh the YouTube OAuth token.');
+  }
+
+  const updatedTokens = {
+    ...tokens,
+    ...refreshed,
+    refresh_token: refreshed.refresh_token || tokens.refresh_token,
+    expiresAtMs: Date.now() + Number(refreshed.expires_in || 0) * 1000,
+  };
+  storeEncryptedToken(accountId, 'youtube', updatedTokens);
+  return String(updatedTokens.access_token);
+}
+
+function putYouTubeVideoStream(
+  uploadUrl: URL,
+  videoStream: Readable,
+  contentType: string,
+  contentLength: number,
+  accessToken: string,
+): Promise<Record<string, any>> {
+  return new Promise((resolve, reject) => {
+    const request = https.request(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': contentType,
+        'Content-Length': contentLength,
+      },
+    }, (response) => {
+      let responseBody = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk: string) => {
+        responseBody += chunk;
+      });
+      response.on('end', () => {
+        let payload: Record<string, any>;
+        try {
+          payload = JSON.parse(responseBody || '{}');
+        } catch {
+          reject(new Error('YouTube returned an invalid upload response.'));
+          return;
+        }
+        if ((response.statusCode || 500) < 200 || (response.statusCode || 500) >= 300) {
+          reject(new Error(payload.error?.message || `YouTube upload failed (${response.statusCode}).`));
+          return;
+        }
+        resolve(payload);
+      });
+    });
+
+    request.setTimeout(15 * 60 * 1000, () => {
+      request.destroy(new Error('YouTube upload timed out.'));
+    });
+    request.on('error', reject);
+    videoStream.once('error', (error) => request.destroy(error));
+    videoStream.pipe(request);
+  });
+}
+
+export async function uploadYouTubeVideo(params: {
+  videoStream: Readable;
+  contentType: string;
+  contentLength: number;
+  title: string;
+  description: string;
+  privacy: 'public' | 'unlisted' | 'private';
+}): Promise<{ job: SocialUploadJob; channelUrl?: string }> {
+  const account = db.social_accounts.find((item) => item.platform === 'youtube');
+  if (!account?.connected || account.connectionMode !== 'live_oauth' || !account.eligibleForPublishing) {
+    throw new Error('Connect a live YouTube account with OAuth before uploading.');
+  }
+  if (!Number.isSafeInteger(params.contentLength) || params.contentLength <= 0) {
+    throw new Error('The rendered video is empty or has an invalid size.');
+  }
+  if (!['video/mp4', 'video/webm'].includes(params.contentType)) {
+    throw new Error('YouTube auto-upload accepts MP4 or WebM video files only.');
+  }
+  const title = params.title.trim();
+  if (!title || title.length > 100) {
+    throw new Error('The YouTube title must contain between 1 and 100 characters.');
+  }
+  if (params.description.length > 5000) {
+    throw new Error('The YouTube description must be 5,000 characters or fewer.');
+  }
+
+  const job: SocialUploadJob = {
+    id: `job-youtube-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    filmTitle: title,
+    platform: 'youtube',
+    format: params.contentType === 'video/mp4' ? 'MP4 Video' : 'WebM Video',
+    title,
+    description: params.description,
+    privacy: params.privacy,
+    thumbnailName: '',
+    videoFileName: `${title.replace(/[^\w-]+/g, '_')}.${params.contentType === 'video/mp4' ? 'mp4' : 'webm'}`,
+    progress: 5,
+    status: 'Uploading',
+    retryCount: 0,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  db.social_upload_jobs.unshift(job);
+  saveDb();
+
+  try {
+    const accessToken = await getYouTubeAccessToken(account.id);
+    const sessionResponse = await fetch(
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          'X-Upload-Content-Type': params.contentType,
+          'X-Upload-Content-Length': String(params.contentLength),
+        },
+        body: JSON.stringify({
+          snippet: { title, description: params.description, categoryId: '1' },
+          status: { privacyStatus: params.privacy, selfDeclaredMadeForKids: false },
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!sessionResponse.ok) {
+      const error: any = await sessionResponse.json().catch(() => ({}));
+      throw new Error(error.error?.message || `YouTube could not start the upload (${sessionResponse.status}).`);
+    }
+
+    const location = sessionResponse.headers.get('location');
+    if (!location) {
+      throw new Error('YouTube did not return an upload session URL.');
+    }
+    const uploadUrl = new URL(location);
+    if (uploadUrl.protocol !== 'https:' || !uploadUrl.hostname.endsWith('.googleapis.com')) {
+      throw new Error('YouTube returned an invalid upload session URL.');
+    }
+
+    job.progress = 20;
+    job.updatedAt = new Date().toISOString();
+    saveDb();
+    const uploaded = await putYouTubeVideoStream(
+      uploadUrl,
+      params.videoStream,
+      params.contentType,
+      params.contentLength,
+      accessToken,
+    );
+    const videoId = String(uploaded.id || '');
+    if (!videoId) {
+      throw new Error('YouTube finished the upload without returning a video ID.');
+    }
+
+    job.progress = 100;
+    job.status = 'Published';
+    job.publishedUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+    job.updatedAt = new Date().toISOString();
+    db.social_publish_history.unshift({
+      id: `hist-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      jobId: job.id,
+      platform: 'youtube',
+      filmTitle: job.filmTitle,
+      videoTitle: job.title,
+      format: job.format,
+      privacy: job.privacy,
+      publishedUrl: job.publishedUrl,
+      mode: 'live_oauth',
+      publishedAt: new Date().toISOString(),
+    });
+    saveDb();
+    return { job, channelUrl: account.channelUrl };
+  } catch (error) {
+    job.status = 'Failed';
+    job.errorMessage = error instanceof Error ? error.message : 'YouTube upload failed.';
+    job.updatedAt = new Date().toISOString();
+    saveDb();
+    throw error;
+  }
 }
 
 function upsertAccount(next: SocialAccountRecord) {
@@ -586,7 +801,7 @@ function advanceJobProgress(jobId: string) {
     job.status = 'Failed';
     job.progress = 0;
     job.publishedUrl = undefined;
-    job.errorMessage = 'Direct YouTube upload is unavailable. Download the verified MP4 and upload it in YouTube Studio.';
+    job.errorMessage = 'This publishing job has no video data attached. Render a video for automatic upload or upload the verified MP4 in YouTube Studio.';
     job.updatedAt = new Date().toISOString();
     saveDb();
     return;

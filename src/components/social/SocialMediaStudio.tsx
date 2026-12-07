@@ -50,6 +50,7 @@ interface SocialAccount {
   connectionMode: 'live_oauth' | 'sandbox' | 'disconnected';
   accountName: string;
   handleOrId: string;
+  channelUrl?: string;
   accountType: string;
   eligibleForPublishing: boolean;
   note?: string;
@@ -512,6 +513,16 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
                       <td className="py-3.5 px-4">
                         <div className="font-medium text-slate-200">{acc.accountName}</div>
                         <div className="text-[11px] text-slate-400">{acc.handleOrId} · {acc.accountType}</div>
+                        {acc.channelUrl && (
+                          <a
+                            href={acc.channelUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:text-cyan-200"
+                          >
+                            Open YouTube channel <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-[11px] font-mono text-cyan-300">
                         {acc.connectionMode === 'live_oauth'
@@ -597,6 +608,16 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
                   <p className="text-[11px] text-slate-400">
                     {ytAcc?.connected ? `${ytAcc.accountName} (${ytAcc.handleOrId})` : 'Channel not connected'}
                   </p>
+                  {ytAcc?.channelUrl && (
+                    <a
+                      href={ytAcc.channelUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 text-[11px] text-cyan-300 hover:text-cyan-200"
+                    >
+                      Open channel <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
                 </div>
               </div>
               {!ytAcc?.connected ? (

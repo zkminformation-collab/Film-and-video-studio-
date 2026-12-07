@@ -80,6 +80,10 @@ test('an owned chapter progresses from preview through approval to a verified MP
   const importedClipUrl = withVideo.scenes[0].videoClipUrl;
   assert.equal(withVideo.scenes[0].videoClipStatus, 'ready');
   assert.match(withVideo.scenes[0].originalVideoUrl, /-source\.mp4$/);
+  await assert.rejects(
+    () => uploadCartoonSceneVideo(chapter.id, 2, payload('source.mp4', 'video/mp4')),
+    /same MP4 as Scene 1/i,
+  );
   const withImage = await uploadCartoonSceneImage(chapter.id, 2, payload('scene-1.png', 'image/png'));
   const uploadedImageUrl = withImage.scenes[1].storyImageUrl;
   const images = await preparePlannedCartoonMedia(chapter.id, 6, voiceWithCloudDisabled);
@@ -104,12 +108,26 @@ test('an owned chapter progresses from preview through approval to a verified MP
 
   const verified = getVerifiedRenderMp4Path(chapter.id);
   assert.ok(verified);
-  const { streams } = JSON.parse(execFileSync('ffprobe', [
-    '-v', 'error', '-show_streams', '-of', 'json', verified.filePath,
+  const probe = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error',
+    '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,duration',
+    '-of', 'json', verified.filePath,
   ], { encoding: 'utf8', timeout: 20_000 }));
-  assert.ok(streams.some(stream => stream.codec_name === 'h264'));
-  assert.ok(streams.some(stream => stream.codec_name === 'aac'));
-  assert.ok(streams.some(stream => stream.codec_name === 'mov_text'));
+  const video = probe.streams.find(stream => stream.codec_type === 'video');
+  const audio = probe.streams.find(stream => stream.codec_type === 'audio');
+  const [baseWidth, baseHeight] = chapter.resolution === '1920x1080' ? [1920, 1080]
+    : chapter.resolution === '3840x2160' ? [3840, 2160] : [1280, 720];
+  const [expectedWidth, expectedHeight] = chapter.aspectRatio === '9:16'
+    ? [baseHeight, baseWidth] : [baseWidth, baseHeight];
+  assert.equal(video.codec_name, 'h264');
+  assert.equal(video.width, expectedWidth);
+  assert.equal(video.height, expectedHeight);
+  assert.equal(audio.codec_name, 'aac');
+  for (const duration of [Number(probe.format.duration), Number(video.duration), Number(audio.duration)]) {
+    assert.ok(Number.isFinite(duration));
+    assert.ok(Math.abs(duration - result.renderJob.durationSec) <= 0.5);
+  }
+  assert.ok(probe.streams.some(stream => stream.codec_name === 'mov_text'));
   const frame = time => execFileSync('ffmpeg', ['-v', 'error', '-ss', time, '-i', verified.filePath,
     '-map', '0:v:0', '-frames:v', '1', '-f', 'framemd5', '-'], { encoding: 'utf8' }).trim().split('\n').at(-1).split(',').at(-1);
   assert.notEqual(frame('1'), frame('2'), 'the imported scene must retain motion in the final MP4');

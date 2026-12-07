@@ -10,10 +10,12 @@ import {
   Video,
   Cpu,
   Trash2,
+  Youtube,
 } from 'lucide-react';
 import { FilmProject } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
 import { useStudioAi } from '../../context/StudioAiContext';
+import { auth } from '../../lib/firebase';
 
 interface ExportStudioProps {
   activeFilm: FilmProject;
@@ -98,6 +100,11 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
   const [renderedVideoUrl, setRenderedVideoUrl] = useState<string | null>(null);
   const [renderedExtension, setRenderedExtension] = useState<string>('mp4');
   const [renderMetaText, setRenderMetaText] = useState<string>('');
+  const [youtubeUploadStatus, setYoutubeUploadStatus] = useState<{
+    state: 'uploading' | 'published' | 'failed';
+    message?: string;
+    videoUrl?: string;
+  } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const selectedPreset = PRESETS.find((p) => p.id === selectedPresetId) || PRESETS[0];
@@ -119,11 +126,51 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
     return new Blob([new Uint8Array(byteNumbers)], { type: mime });
   };
 
-  const renderWithBrowserCanvas = async () => {
+  const autoUploadToYouTube = async (blob: Blob) => {
+    setYoutubeUploadStatus({ state: 'uploading' });
+    try {
+      if (!auth.currentUser) {
+        throw new Error('Sign in as the studio owner to auto-upload this render.');
+      }
+      const contentType = (blob.type || 'video/mp4').split(';')[0];
+      const title = `${activeFilm.title} — Official Film`.slice(0, 100);
+      const description = (
+        activeFilm.tagline || `Rendered with ${activeFilm.title} in Film & Video Studio.`
+      ).slice(0, 400);
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/social/youtube/upload', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': contentType,
+          'X-YouTube-Title': encodeURIComponent(title),
+          'X-YouTube-Description': encodeURIComponent(description),
+          'X-YouTube-Privacy': 'public',
+        },
+        body: blob,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Automatic YouTube upload failed.');
+      }
+      setYoutubeUploadStatus({
+        state: 'published',
+        videoUrl: data.job?.publishedUrl,
+        message: 'Published as Public',
+      });
+    } catch (error) {
+      setYoutubeUploadStatus({
+        state: 'failed',
+        message: error instanceof Error ? error.message : 'Automatic YouTube upload failed.',
+      });
+    }
+  };
+
+  const renderWithBrowserCanvas = async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return null;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
 
     const coverSrc = (activeFilm.coverImage || '/assets/images/cinema_sci_fi_scene_1794406566762.jpg').replace(
       '/src/assets/images/',
@@ -143,6 +190,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
     const chunks: BlobPart[] = [];
     let mimeType = 'video/webm';
     let stopAudioMix = () => {};
+    let renderedBlob: Blob | null = null;
 
     try {
       if (typeof canvas.captureStream === 'function' && typeof MediaRecorder !== 'undefined') {
@@ -237,6 +285,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       await new Promise<void>((resolve) => {
         recorder!.onstop = () => {
           const blob = new Blob(chunks, { type: mimeType });
+          renderedBlob = blob;
           const url = URL.createObjectURL(blob);
           setRenderedVideoUrl(url);
           setRenderMetaText(`Browser Stream (${(blob.size / 1024).toFixed(1)} KB)`);
@@ -246,6 +295,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       });
     }
     stopAudioMix();
+    return renderedBlob;
   };
 
   const handleStartRender = async () => {
@@ -256,6 +306,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
     }
     setRenderProgress(0);
     setRenderFinished(false);
+    setYoutubeUploadStatus(null);
     setIsRendering(true);
     setRenderMetaText('');
 
@@ -303,6 +354,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
             setIsRendering(false);
             setRenderFinished(true);
             soundFx.playCinematicImpact();
+            void autoUploadToYouTube(blob);
             // Check Blogger workflow preference: auto-draft if user enabled auto_draft_on_render
             try {
               const bRes = await fetch('/api/blogger/state');
@@ -336,10 +388,11 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       }
     }
 
-    await renderWithBrowserCanvas();
+    const renderedBlob = await renderWithBrowserCanvas();
     setIsRendering(false);
     setRenderFinished(true);
     soundFx.playCinematicImpact();
+    if (renderedBlob) void autoUploadToYouTube(renderedBlob);
   };
 
   const handleDeleteRenderedVideo = () => {
@@ -652,6 +705,33 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                     </button>
                   </div>
                 </div>
+                {youtubeUploadStatus && (
+                  <div
+                    role="status"
+                    className={`flex flex-wrap items-center gap-2 border-t pt-2 ${
+                      youtubeUploadStatus.state === 'failed'
+                        ? 'border-rose-500/20 text-rose-300'
+                        : 'border-emerald-500/20 text-slate-200'
+                    }`}
+                  >
+                    <Youtube className="w-4 h-4 text-rose-400" />
+                    <span>
+                      {youtubeUploadStatus.state === 'uploading'
+                        ? 'Automatically uploading to your connected YouTube channel…'
+                        : youtubeUploadStatus.message}
+                    </span>
+                    {youtubeUploadStatus.videoUrl && (
+                      <a
+                        href={youtubeUploadStatus.videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-cyan-300 underline underline-offset-2"
+                      >
+                        Open video
+                      </a>
+                    )}
+                  </div>
+                )}
                 {(onOpenSocialMedia || onOpenBlogger) && (
                   <div className="flex flex-wrap gap-2 pt-1.5 border-t border-emerald-500/20">
                     {onOpenSocialMedia && (

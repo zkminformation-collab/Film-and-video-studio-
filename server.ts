@@ -25,6 +25,7 @@ import {
   connectSandboxAccount,
   disconnectAccount,
   createPublishJobs,
+  uploadYouTubeVideo,
   retryUploadJob,
   createScheduledPost,
   dispatchScheduledPost,
@@ -2413,6 +2414,10 @@ app.post('/api/export/render-mp4', async (req, res) => {
 // SOCIAL MEDIA STUDIO & MULTI-PLATFORM PUBLISH API
 // ==========================================
 
+function isYouTubePrivacy(value: string): value is 'public' | 'unlisted' | 'private' {
+  return value === 'public' || value === 'unlisted' || value === 'private';
+}
+
 app.get('/api/social/state', (_req, res) => {
   res.json({ success: true, ...getSanitizedSocialState() });
 });
@@ -2489,6 +2494,49 @@ app.post('/api/social/disconnect/:platform', (req, res) => {
   }
   disconnectAccount(platform);
   res.json({ success: true, ...getSanitizedSocialState() });
+});
+
+app.post('/api/social/youtube/upload', async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    const identity = await readBillingIdentity(req.get('authorization'));
+    if (!identity) return res.status(401).json({ success: false, error: 'Sign in to upload to YouTube.' });
+    if (!identity.isAdmin) {
+      return res.status(403).json({ success: false, error: 'Only the studio owner can publish to its connected YouTube channel.' });
+    }
+
+    const contentType = String(req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const contentLength = Number(req.get('content-length'));
+    if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
+      return res.status(411).json({ success: false, error: 'A valid video content length is required.' });
+    }
+    let title: string;
+    let description: string;
+    try {
+      title = decodeURIComponent(String(req.get('x-youtube-title') || ''));
+      description = decodeURIComponent(String(req.get('x-youtube-description') || ''));
+    } catch {
+      return res.status(400).json({ success: false, error: 'Video metadata is not correctly encoded.' });
+    }
+    const privacy = String(req.get('x-youtube-privacy') || '').toLowerCase();
+    if (!isYouTubePrivacy(privacy)) {
+      return res.status(400).json({ success: false, error: 'Choose a valid YouTube visibility setting.' });
+    }
+
+    const result = await uploadYouTubeVideo({
+      videoStream: req,
+      contentType,
+      contentLength,
+      title,
+      description,
+      privacy,
+    });
+    res.status(201).json({ success: true, ...result });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'YouTube upload failed.';
+    console.error('YouTube upload failed:', message);
+    res.status(502).json({ success: false, error: message });
+  }
 });
 
 app.post('/api/social/publish', (req, res) => {
