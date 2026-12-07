@@ -107,6 +107,8 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
   } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderGenerationRef = useRef(0);
+  const renderedBlobRef = useRef<Blob | null>(null);
   const selectedPreset = PRESETS.find((p) => p.id === selectedPresetId) || PRESETS[0];
 
   useEffect(() => {
@@ -126,17 +128,22 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
     return new Blob([new Uint8Array(byteNumbers)], { type: mime });
   };
 
-  const autoUploadToYouTube = async (blob: Blob) => {
+  const uploadApprovedVideoToYouTube = async (
+    blob: Blob,
+    privacy: 'public' | 'unlisted' | 'private',
+    generation: number,
+  ) => {
+    if (generation !== renderGenerationRef.current) return;
     setYoutubeUploadStatus({ state: 'uploading' });
     try {
       if (!auth.currentUser) {
         throw new Error('Sign in as the studio owner to auto-upload this render.');
       }
       const contentType = (blob.type || 'video/mp4').split(';')[0];
-      const title = `${activeFilm.title} — Official Film`.slice(0, 100);
-      const description = (
+      const title = [...`${activeFilm.title} — Official Film`].slice(0, 100).join('');
+      const description = [...(
         activeFilm.tagline || `Rendered with ${activeFilm.title} in Film & Video Studio.`
-      ).slice(0, 400);
+      )].slice(0, 400).join('');
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/social/youtube/upload', {
         method: 'POST',
@@ -145,7 +152,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
           'Content-Type': contentType,
           'X-YouTube-Title': encodeURIComponent(title),
           'X-YouTube-Description': encodeURIComponent(description),
-          'X-YouTube-Privacy': 'public',
+          'X-YouTube-Privacy': privacy,
         },
         body: blob,
       });
@@ -153,15 +160,45 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
       if (!response.ok || !data.success) {
         throw new Error(data.error || 'Automatic YouTube upload failed.');
       }
+      if (generation !== renderGenerationRef.current) return;
       setYoutubeUploadStatus({
         state: 'published',
         videoUrl: data.job?.publishedUrl,
-        message: 'Published as Public',
+        message: `Published as ${privacy[0].toUpperCase()}${privacy.slice(1)}`,
       });
     } catch (error) {
+      if (generation !== renderGenerationRef.current) return;
       setYoutubeUploadStatus({
         state: 'failed',
         message: error instanceof Error ? error.message : 'Automatic YouTube upload failed.',
+      });
+    }
+  };
+
+  const handleApproveYouTubeUpload = async () => {
+    const generation = renderGenerationRef.current;
+    const blob = renderedBlobRef.current;
+    if (!blob) return;
+    try {
+      if (!auth.currentUser) throw new Error('Sign in as the studio owner to publish this render.');
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/social/state', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Could not read the saved YouTube privacy setting.');
+      const state = await response.json();
+      const privacy = state.platformSettings?.youtube?.defaultPrivacy;
+      if (!['public', 'unlisted', 'private'].includes(privacy)) {
+        throw new Error('Choose a valid YouTube visibility setting in Social Studio.');
+      }
+      const visibility: 'public' | 'unlisted' | 'private' = privacy;
+      if (!window.confirm(`Upload this rendered video to YouTube as ${visibility}?`)) return;
+      await uploadApprovedVideoToYouTube(blob, visibility, generation);
+    } catch (error) {
+      if (generation !== renderGenerationRef.current) return;
+      setYoutubeUploadStatus({
+        state: 'failed',
+        message: error instanceof Error ? error.message : 'YouTube upload approval failed.',
       });
     }
   };
@@ -300,6 +337,8 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
 
   const handleStartRender = async () => {
     soundFx.playSlateBeep();
+    renderGenerationRef.current += 1;
+    renderedBlobRef.current = null;
     if (renderedVideoUrl) {
       URL.revokeObjectURL(renderedVideoUrl);
       setRenderedVideoUrl(null);
@@ -337,6 +376,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
           const data = await res.json();
           if (data.videoBase64) {
             const blob = base64ToBlob(data.videoBase64, data.mimeType || 'video/mp4');
+            renderedBlobRef.current = blob;
             const url = URL.createObjectURL(blob);
             setRenderedVideoUrl(url);
             setRenderedExtension(data.extension || 'mp4');
@@ -354,7 +394,6 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
             setIsRendering(false);
             setRenderFinished(true);
             soundFx.playCinematicImpact();
-            void autoUploadToYouTube(blob);
             // Check Blogger workflow preference: auto-draft if user enabled auto_draft_on_render
             try {
               const bRes = await fetch('/api/blogger/state');
@@ -389,14 +428,17 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
     }
 
     const renderedBlob = await renderWithBrowserCanvas();
+    renderedBlobRef.current = renderedBlob;
     setIsRendering(false);
     setRenderFinished(true);
     soundFx.playCinematicImpact();
-    if (renderedBlob) void autoUploadToYouTube(renderedBlob);
   };
 
   const handleDeleteRenderedVideo = () => {
     soundFx.playWhoosh();
+    renderGenerationRef.current += 1;
+    renderedBlobRef.current = null;
+    setYoutubeUploadStatus(null);
     if (renderedVideoUrl) {
       URL.revokeObjectURL(renderedVideoUrl);
     }
@@ -705,6 +747,17 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                     </button>
                   </div>
                 </div>
+                {renderFinished && renderedVideoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => void handleApproveYouTubeUpload()}
+                    disabled={isRendering || youtubeUploadStatus?.state === 'uploading'}
+                    className="self-start flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded disabled:opacity-50"
+                  >
+                    <Youtube className="w-4 h-4" />
+                    {youtubeUploadStatus?.state === 'uploading' ? 'Uploading to YouTube…' : 'Approve & Upload to YouTube'}
+                  </button>
+                )}
                 {youtubeUploadStatus && (
                   <div
                     role="status"
@@ -717,7 +770,7 @@ export const ExportStudio: React.FC<ExportStudioProps> = ({
                     <Youtube className="w-4 h-4 text-rose-400" />
                     <span>
                       {youtubeUploadStatus.state === 'uploading'
-                        ? 'Automatically uploading to your connected YouTube channel…'
+                        ? 'Uploading to your connected YouTube channel…'
                         : youtubeUploadStatus.message}
                     </span>
                     {youtubeUploadStatus.videoUrl && (

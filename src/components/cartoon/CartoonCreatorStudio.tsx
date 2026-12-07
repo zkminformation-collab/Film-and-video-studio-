@@ -163,8 +163,15 @@ interface CartoonFilmProject {
     fileName?: string;
     fileSizeBytes?: number;
     durationSec?: number;
+    resolution?: string;
+    aspectRatio?: '16:9' | '9:16';
     errorMessage?: string;
     renderedAt?: string;
+  };
+  lastRenderAttempt?: {
+    status: 'rendering' | 'completed' | 'failed';
+    attemptedAt: string;
+    errorMessage?: string;
   };
   stepStates: StepStateEntry[];
   movieTitle?: string;
@@ -1072,7 +1079,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
         method: 'POST',
       });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Final MP4 render failed');
+      if (!res.ok || !data.success) {
+        if (data.project) replaceProjectInState(data.project);
+        throw new Error(data.error || 'Final MP4 render failed');
+      }
       replaceProjectInState(data.project);
       setActiveStepNumber(17);
       soundFx.playCinematicImpact();
@@ -2961,6 +2971,12 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   )} KB · ${activeProject.renderJob.durationSec}s)`
                                 : 'Encodes H.264/AAC MP4 on server and verifies streams before enabling download.'}
                             </div>
+                            {activeProject.lastRenderAttempt?.status === 'failed' && (
+                              <div className="text-rose-600 dark:text-rose-400 mt-1">
+                                Latest rerender failed: {activeProject.lastRenderAttempt.errorMessage}
+                                {activeProject.renderJob.verified && ' The previous verified MP4 is still available; it is replaced only after a new render passes verification.'}
+                              </div>
+                            )}
                           </div>
                           <button
                             type="button"

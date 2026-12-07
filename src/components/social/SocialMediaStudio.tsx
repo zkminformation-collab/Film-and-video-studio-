@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { FilmProject } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
+import { auth } from '../../lib/firebase';
 
 interface SocialMediaStudioProps {
   activeFilm: FilmProject;
@@ -67,7 +68,8 @@ interface UploadJob {
   thumbnailName: string;
   videoFileName: string;
   progress: number;
-  status: 'Queued' | 'Uploading' | 'Processing' | 'Published' | 'Failed';
+  status: 'Queued' | 'Uploading' | 'Processing' | 'Published' | 'Failed' | 'NeedsManualUpload';
+  uploadKind?: 'simulated' | 'live' | 'manual';
   errorMessage?: string;
   publishedUrl?: string;
   retryCount: number;
@@ -183,9 +185,15 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
     if (typeof data.tokenVaultCount === 'number') setTokenVaultCount(data.tokenVaultCount);
   };
 
+  const socialFetch = async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    if (auth.currentUser) headers.set('Authorization', `Bearer ${await auth.currentUser.getIdToken()}`);
+    return fetch(input, { ...init, headers });
+  };
+
   const fetchSocialState = async () => {
     try {
-      const res = await fetch('/api/social/state');
+      const res = await socialFetch('/api/social/state');
       if (res.ok) {
         const data = await res.json();
         applyServerState(data);
@@ -199,8 +207,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
     fetchSocialState();
 
     const onMessage = (event: MessageEvent) => {
-      const origin = event.origin || '';
-      if (!origin.endsWith('.run.app') && !origin.includes('localhost')) return;
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
         soundFx.playCinematicImpact();
         showNotice(`Authorized ${String(event.data.platform).toUpperCase()} account via official OAuth 2.0.`);
@@ -226,8 +233,9 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
   const handleConnectPlatform = async (platform: SocialPlatform) => {
     soundFx.playScannerBeep();
     try {
-      const res = await fetch(`/api/social/oauth/${platform}/url`);
+      const res = await socialFetch(`/api/social/oauth/${platform}/url`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not initiate social authorization.');
 
       if (data.mode === 'live_oauth' && data.url) {
         const authWin = window.open(data.url, `${platform}_oauth_popup`, 'width=600,height=720');
@@ -240,7 +248,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
       }
 
       // Live OAuth client secrets not yet configured — connect via encrypted Sandbox OAuth session
-      const sbRes = await fetch('/api/social/connect/sandbox', {
+      const sbRes = await socialFetch('/api/social/connect/sandbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -265,7 +273,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
 
   const handleDisconnect = async (platform: SocialPlatform) => {
     soundFx.playWhoosh();
-    const res = await fetch(`/api/social/disconnect/${platform}`, { method: 'POST' });
+    const res = await socialFetch(`/api/social/disconnect/${platform}`, { method: 'POST' });
     if (res.ok) {
       const data = await res.json();
       applyServerState(data);
@@ -280,7 +288,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
     }
     soundFx.playCinematicImpact();
 
-    const res = await fetch('/api/social/publish', {
+    const res = await socialFetch('/api/social/publish', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -311,7 +319,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
 
   const handleRetryJob = async (jobId: string) => {
     soundFx.playScannerBeep();
-    const res = await fetch(`/api/social/jobs/${jobId}/retry`, { method: 'POST' });
+    const res = await socialFetch(`/api/social/jobs/${jobId}/retry`, { method: 'POST' });
     if (res.ok) {
       const data = await res.json();
       applyServerState(data);
@@ -325,7 +333,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
       return;
     }
     soundFx.playShutterSound();
-    const res = await fetch('/api/social/schedule', {
+    const res = await socialFetch('/api/social/schedule', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -348,7 +356,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
 
   const handleDispatchScheduled = async (id: string) => {
     soundFx.playCinematicImpact();
-    const res = await fetch(`/api/social/schedule/${id}/dispatch`, { method: 'POST' });
+    const res = await socialFetch(`/api/social/schedule/${id}/dispatch`, { method: 'POST' });
     if (res.ok) {
       const data = await res.json();
       applyServerState(data);
@@ -358,7 +366,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
   };
 
   const handleCancelScheduled = async (id: string) => {
-    const res = await fetch(`/api/social/schedule/${id}`, { method: 'DELETE' });
+    const res = await socialFetch(`/api/social/schedule/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       applyServerState(data);
@@ -368,7 +376,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
 
   const handleSavePlatformSetting = async (platform: SocialPlatform, updates: any) => {
     soundFx.playScannerBeep();
-    const res = await fetch(`/api/social/settings/${platform}`, {
+    const res = await socialFetch(`/api/social/settings/${platform}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates),
@@ -1180,6 +1188,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
                         className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                           job.status === 'Published'
                             ? 'bg-emerald-500/20 text-emerald-300'
+                            : job.status === 'NeedsManualUpload'
+                            ? 'bg-amber-500/20 text-amber-300'
                             : job.status === 'Failed'
                             ? 'bg-rose-500/20 text-rose-300'
                             : 'bg-cyan-500/20 text-cyan-300'
@@ -1187,7 +1197,7 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
                       >
                         {job.status} ({job.progress}%)
                       </span>
-                      {job.status === 'Failed' && (
+                      {job.status === 'Failed' && job.uploadKind === 'simulated' && (
                         <button
                           onClick={() => handleRetryJob(job.id)}
                           className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center gap-1"
@@ -1204,6 +1214,8 @@ export const SocialMediaStudio: React.FC<SocialMediaStudioProps> = ({ activeFilm
                       className={`h-full transition-all duration-300 ${
                         job.status === 'Published'
                           ? 'bg-emerald-500'
+                          : job.status === 'NeedsManualUpload'
+                          ? 'bg-amber-500'
                           : job.status === 'Failed'
                           ? 'bg-rose-500'
                           : 'bg-gradient-to-r from-purple-500 to-cyan-400'

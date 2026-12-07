@@ -44,7 +44,8 @@ export interface SocialUploadJob {
   thumbnailName: string;
   videoFileName: string;
   progress: number;
-  status: 'Queued' | 'Uploading' | 'Processing' | 'Published' | 'Failed';
+  status: 'Queued' | 'Uploading' | 'Processing' | 'Published' | 'Failed' | 'NeedsManualUpload';
+  uploadKind?: 'simulated' | 'live' | 'manual';
   errorMessage?: string;
   publishedUrl?: string;
   retryCount: number;
@@ -108,6 +109,7 @@ interface SocialMediaDatabase {
   social_publish_history: SocialPublishHistoryItem[];
   scheduled_posts: ScheduledPostItem[];
   platform_settings: PlatformSettingsMap;
+  pending_oauth_states: Record<string, { platform: SocialPlatform; ownerUserId: string; expiresAt: number }>;
 }
 
 function resolveDataDir(): string {
@@ -206,6 +208,7 @@ const DEFAULT_DB: SocialMediaDatabase = {
   social_upload_jobs: [],
   social_publish_history: [],
   scheduled_posts: [],
+  pending_oauth_states: {},
   platform_settings: {
     youtube: {
       defaultPrivacy: 'unlisted',
@@ -298,7 +301,31 @@ export function getOAuthCredentialsStatus() {
   };
 }
 
-export function buildOAuthAuthorizeUrl(platform: SocialPlatform) {
+function createOAuthState(platform: SocialPlatform, ownerUserId: string): string {
+  if (!ownerUserId) throw new Error('An authenticated owner is required to connect a social account.');
+  const now = Date.now();
+  for (const [state, record] of Object.entries(db.pending_oauth_states)) {
+    if (record.expiresAt <= now) delete db.pending_oauth_states[state];
+  }
+  const state = crypto.randomBytes(32).toString('base64url');
+  db.pending_oauth_states[state] = { platform, ownerUserId, expiresAt: now + 10 * 60 * 1000 };
+  saveDb();
+  return state;
+}
+
+export function consumeOAuthState(platform: SocialPlatform, state: string): string {
+  const pending = db.pending_oauth_states[state];
+  if (pending) {
+    delete db.pending_oauth_states[state];
+    saveDb();
+  }
+  if (!pending || pending.platform !== platform || pending.expiresAt <= Date.now()) {
+    throw new Error('OAuth state is invalid or expired. Start account authorization again.');
+  }
+  return pending.ownerUserId;
+}
+
+export function buildOAuthAuthorizeUrl(platform: SocialPlatform, ownerUserId: string) {
   const redirectUri = getRedirectUri(platform);
   if (platform === 'youtube') {
     const clientId = process.env.YOUTUBE_CLIENT_ID;
@@ -311,6 +338,7 @@ export function buildOAuthAuthorizeUrl(platform: SocialPlatform) {
         missingCredentials: ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET'],
       };
     }
+    const state = createOAuthState(platform, ownerUserId);
     const params = new URLSearchParams({
       client_id: clientId.trim(),
       redirect_uri: redirectUri,
@@ -318,12 +346,13 @@ export function buildOAuthAuthorizeUrl(platform: SocialPlatform) {
       access_type: 'offline',
       prompt: 'consent',
       scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
-      state: `yt_${Date.now()}`,
+      state,
     });
     return {
       mode: 'live_oauth' as const,
       url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
       redirectUri,
+      state,
     };
   }
 
@@ -342,17 +371,19 @@ export function buildOAuthAuthorizeUrl(platform: SocialPlatform) {
       ? 'instagram_basic,instagram_content_publish,pages_show_list'
       : 'pages_show_list,pages_read_engagement,pages_manage_posts';
 
+  const state = createOAuthState(platform, ownerUserId);
   const params = new URLSearchParams({
     client_id: metaAppId,
     redirect_uri: redirectUri,
     response_type: 'code',
     scope,
-    state: `${platform}_${Date.now()}`,
+    state,
   });
   return {
     mode: 'live_oauth' as const,
     url: `https://www.facebook.com/v21.0/dialog/oauth?${params.toString()}`,
     redirectUri,
+    state,
   };
 }
 
@@ -496,6 +527,7 @@ function storeEncryptedToken(accountId: string, platform: SocialPlatform, tokenO
 
 async function getYouTubeAccessToken(accountId: string): Promise<string> {
   const tokenRecord = db.social_access_tokens.find((token) => token.accountId === accountId);
+  const accountAtStart = db.social_accounts.find((item) => item.id === accountId);
   const tokens = tokenRecord ? decryptTokenPayload(tokenRecord) : null;
   if (!tokens || tokens.sandbox) {
     throw new Error('Connect a live YouTube account with OAuth before uploading.');
@@ -532,6 +564,11 @@ async function getYouTubeAccessToken(accountId: string): Promise<string> {
     refresh_token: refreshed.refresh_token || tokens.refresh_token,
     expiresAtMs: Date.now() + Number(refreshed.expires_in || 0) * 1000,
   };
+  const currentTokenRecord = db.social_access_tokens.find((token) => token.accountId === accountId);
+  const currentAccount = db.social_accounts.find((item) => item.id === accountId);
+  if (currentTokenRecord !== tokenRecord || currentAccount !== accountAtStart) {
+    throw new Error('The connected YouTube account changed while refreshing credentials. Start the upload again.');
+  }
   storeEncryptedToken(accountId, 'youtube', updatedTokens);
   return String(updatedTokens.access_token);
 }
@@ -544,6 +581,23 @@ function putYouTubeVideoStream(
   accessToken: string,
 ): Promise<Record<string, any>> {
   return new Promise((resolve, reject) => {
+    let requestFinished = false;
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    const complete = (payload: Record<string, any>) => {
+      if (settled) return;
+      settled = true;
+      resolve(payload);
+    };
+    const responseEndedEarly = () => {
+      fail(new Error(requestFinished
+        ? 'YouTube closed its upload response before completion; the remote upload outcome is unknown. Check YouTube Studio before uploading again.'
+        : 'YouTube closed its upload response before completion.'));
+    };
     const request = https.request(uploadUrl, {
       method: 'PUT',
       headers: {
@@ -557,26 +611,34 @@ function putYouTubeVideoStream(
       response.on('data', (chunk: string) => {
         responseBody += chunk;
       });
+      response.on('aborted', responseEndedEarly);
+      response.on('error', responseEndedEarly);
+      response.on('close', () => {
+        if (!response.complete) responseEndedEarly();
+      });
       response.on('end', () => {
         let payload: Record<string, any>;
         try {
           payload = JSON.parse(responseBody || '{}');
         } catch {
-          reject(new Error('YouTube returned an invalid upload response.'));
+          fail(new Error(requestFinished
+            ? 'YouTube returned an incomplete upload response; the remote upload outcome is unknown. Check YouTube Studio before uploading again.'
+            : 'YouTube returned an invalid upload response.'));
           return;
         }
         if ((response.statusCode || 500) < 200 || (response.statusCode || 500) >= 300) {
-          reject(new Error(payload.error?.message || `YouTube upload failed (${response.statusCode}).`));
+          fail(new Error(payload.error?.message || `YouTube upload failed (${response.statusCode}).`));
           return;
         }
-        resolve(payload);
+        complete(payload);
       });
     });
 
     request.setTimeout(15 * 60 * 1000, () => {
       request.destroy(new Error('YouTube upload timed out.'));
     });
-    request.on('error', reject);
+    request.once('finish', () => { requestFinished = true; });
+    request.on('error', fail);
     videoStream.once('error', (error) => request.destroy(error));
     videoStream.pipe(request);
   });
@@ -620,6 +682,7 @@ export async function uploadYouTubeVideo(params: {
     videoFileName: `${title.replace(/[^\w-]+/g, '_')}.${params.contentType === 'video/mp4' ? 'mp4' : 'webm'}`,
     progress: 5,
     status: 'Uploading',
+    uploadKind: 'live',
     retryCount: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -798,10 +861,11 @@ function advanceJobProgress(jobId: string) {
   const job = db.social_upload_jobs.find((item) => item.id === jobId);
   const account = db.social_accounts.find((item) => item.platform === job?.platform);
   if (job?.platform === 'youtube' && account?.connectionMode === 'live_oauth') {
-    job.status = 'Failed';
+    job.status = 'NeedsManualUpload';
+    job.uploadKind = 'manual';
     job.progress = 0;
     job.publishedUrl = undefined;
-    job.errorMessage = 'This publishing job has no video data attached. Render a video for automatic upload or upload the verified MP4 in YouTube Studio.';
+    job.errorMessage = 'This job has no video data attached. Render a video for automatic upload or upload the verified MP4 in YouTube Studio.';
     job.updatedAt = new Date().toISOString();
     saveDb();
     return;
@@ -816,7 +880,7 @@ function advanceJobProgress(jobId: string) {
   steps.forEach((step) => {
     setTimeout(() => {
       const target = db.social_upload_jobs.find((j) => j.id === jobId);
-      if (!target || target.status === 'Failed' || target.status === 'Published') return;
+      if (!target || target.status === 'Failed' || target.status === 'NeedsManualUpload' || target.status === 'Published') return;
 
       target.progress = step.progress;
       target.status = step.status;
@@ -880,6 +944,7 @@ export function createPublishJobs(params: {
         videoFileName: params.videoFileName || 'Studio_Master.mp4',
         progress: 0,
         status: 'Failed',
+        uploadKind: 'simulated',
         errorMessage: `${platform.toUpperCase()} account is not connected. Authorize account before publishing.`,
         retryCount: 0,
         createdAt: now,
@@ -893,6 +958,7 @@ export function createPublishJobs(params: {
     const tokenRecord = db.social_access_tokens.find((t) => t.accountId === acc.id);
     const decrypted = tokenRecord ? decryptTokenPayload(tokenRecord) : null;
     const isSimulatedFailure = params.simulateFailurePlatform === platform;
+    const needsManualUpload = platform === 'youtube' && acc.connectionMode === 'live_oauth';
 
     const job: SocialUploadJob = {
       id: `job-${platform}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -910,9 +976,12 @@ export function createPublishJobs(params: {
       privacy: params.privacy || 'Public',
       thumbnailName: params.thumbnailName || 'film_thumbnail.png',
       videoFileName: params.videoFileName || 'Studio_Master.mp4',
-      progress: isSimulatedFailure ? 42 : 8,
-      status: isSimulatedFailure ? 'Failed' : 'Uploading',
-      errorMessage: isSimulatedFailure
+      progress: needsManualUpload ? 0 : isSimulatedFailure ? 42 : 8,
+      status: needsManualUpload ? 'NeedsManualUpload' : isSimulatedFailure ? 'Failed' : 'Uploading',
+      uploadKind: needsManualUpload ? 'manual' : 'simulated',
+      errorMessage: needsManualUpload
+        ? 'This job has no video data attached. Render a video for automatic upload or upload the verified MP4 in YouTube Studio.'
+        : isSimulatedFailure
         ? 'Simulated chunk timeout during upload. Click Retry Upload to resume cleanly.'
         : decrypted
         ? undefined
@@ -925,7 +994,7 @@ export function createPublishJobs(params: {
     db.social_upload_jobs.unshift(job);
     created.push(job);
 
-    if (!isSimulatedFailure && decrypted) {
+    if (!needsManualUpload && !isSimulatedFailure && decrypted) {
       advanceJobProgress(job.id);
     }
   });
@@ -937,11 +1006,24 @@ export function createPublishJobs(params: {
 export function retryUploadJob(jobId: string): SocialUploadJob | null {
   const job = db.social_upload_jobs.find((j) => j.id === jobId);
   if (!job) return null;
+  if (job.uploadKind === 'live' || job.uploadKind === 'manual' ||
+      (job.platform === 'youtube' && !job.uploadKind)) {
+    throw new Error('This YouTube job has no reusable video data. Render and upload the verified video again.');
+  }
 
   const acc = db.social_accounts.find((a) => a.platform === job.platform);
   if (!acc || !acc.connected) {
     job.status = 'Failed';
     job.errorMessage = `Connect your ${job.platform} account first before retrying.`;
+    job.updatedAt = new Date().toISOString();
+    saveDb();
+    return job;
+  }
+  if (job.platform === 'youtube' && acc.connectionMode === 'live_oauth') {
+    job.status = 'NeedsManualUpload';
+    job.progress = 0;
+    job.publishedUrl = undefined;
+    job.errorMessage = 'This job has no video data attached. Render a video for automatic upload or upload the verified MP4 in YouTube Studio.';
     job.updatedAt = new Date().toISOString();
     saveDb();
     return job;
@@ -957,18 +1039,28 @@ export function retryUploadJob(jobId: string): SocialUploadJob | null {
   return job;
 }
 
-export function reprocessAllPendingSocialJobs(): number {
-  let count = 0;
+export function reprocessAllPendingSocialJobs(): {
+  reprocessedCount: number;
+  manualUploadRequiredCount: number;
+} {
+  let reprocessedCount = 0;
   db.social_upload_jobs.forEach((job) => {
-    if (job.status === 'Queued' || job.status === 'Failed') {
+    if ((job.status === 'Queued' || job.status === 'Failed')
+        && job.uploadKind !== 'live'
+        && job.uploadKind !== 'manual'
+        && !(job.platform === 'youtube' && !job.uploadKind)) {
       const acc = db.social_accounts.find((a) => a.platform === job.platform);
       if (acc && acc.connected) {
-        retryUploadJob(job.id);
-        count += 1;
+        const retriedJob = retryUploadJob(job.id);
+        if (retriedJob && retriedJob.status !== 'NeedsManualUpload') reprocessedCount += 1;
       }
     }
   });
-  return count;
+  saveDb();
+  return {
+    reprocessedCount,
+    manualUploadRequiredCount: db.social_upload_jobs.filter((job) => job.status === 'NeedsManualUpload').length,
+  };
 }
 
 export function createScheduledPost(params: {

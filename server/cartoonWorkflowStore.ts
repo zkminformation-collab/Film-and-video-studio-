@@ -98,6 +98,7 @@ export interface CartoonSceneItem {
   originalImageUrl?: string;
   imageProvider?: string;
   originalVideoUrl?: string;
+  originalVideoSha256?: string;
   videoClipUrl?: string;
   dialogueAudioUrl?: string;
   soundtrackUrl?: string;
@@ -131,8 +132,16 @@ export interface RenderJobState {
   fileName?: string;
   fileSizeBytes?: number;
   durationSec?: number;
+  resolution?: string;
+  aspectRatio?: '16:9' | '9:16';
   errorMessage?: string;
   renderedAt?: string;
+}
+
+export interface RenderAttemptState {
+  status: 'rendering' | 'completed' | 'failed';
+  attemptedAt: string;
+  errorMessage?: string;
 }
 
 export interface ReferenceImageAsset {
@@ -215,6 +224,7 @@ export interface CartoonFilmProject {
   qualityIssues: QualityIssueItem[];
   lastQualityCheckAt?: string;
   renderJob: RenderJobState;
+  lastRenderAttempt?: RenderAttemptState;
   stepStates: StepStateEntry[];
   azSteps?: AzStepState[];
   azProgress?: number;
@@ -1664,12 +1674,23 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
     throw new Error('Upload an MP4 clip up to 10 MB.');
   }
   const incomingDigest = createHash('sha256').update(file.bytes).digest('hex');
-  for (const other of project.scenes) {
-    if (other.id === scene.id) continue;
+  let digestCacheUpdated = false;
+  const scenesWithDigests = project.scenes.map((other) => {
+    if (other.id === scene.id || !other.originalVideoUrl || other.originalVideoSha256) return other;
     const otherPath = plannedAssetPath(other.originalVideoUrl, '.mp4');
-    if (otherPath && createHash('sha256').update(fs.readFileSync(otherPath)).digest('hex') === incomingDigest) {
-      throw new Error(`Scene ${scene.sceneNumber} uses the same MP4 as Scene ${other.sceneNumber}. Upload a different clip for this scene.`);
-    }
+    if (!otherPath) return other;
+    digestCacheUpdated = true;
+    return {
+      ...other,
+      originalVideoSha256: createHash('sha256').update(fs.readFileSync(otherPath)).digest('hex'),
+    };
+  });
+  const duplicateScene = scenesWithDigests.find((other) =>
+    other.id !== scene.id && other.originalVideoSha256 === incomingDigest,
+  );
+  if (digestCacheUpdated) saveSingleProject({ ...project, scenes: scenesWithDigests });
+  if (duplicateScene) {
+    throw new Error(`Scene ${scene.sceneNumber} uses the same MP4 as Scene ${duplicateScene.sceneNumber}. Upload a different clip for this scene.`);
   }
 
   ensureDirs();
@@ -1693,7 +1714,8 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
       scenes: latest.scenes.map(item => item.id === scene.id ? {
         ...item, imageStatus: 'ready', storyImageUrl: '/api/cartoon-assets/' + frameName,
         imageProvider: UPLOADED_SCENE_CLIP, originalImageUrl: undefined,
-        originalVideoUrl: '/api/cartoon-assets/' + originalName, videoClipUrl: '/api/cartoon-assets/' + clipName,
+        originalVideoUrl: '/api/cartoon-assets/' + originalName, originalVideoSha256: incomingDigest,
+        videoClipUrl: '/api/cartoon-assets/' + clipName,
         videoClipStatus: 'ready', vfxStatus: 'ready', syncStatus: 'pending', lastError: undefined,
       } : item),
     }));
@@ -2296,6 +2318,10 @@ export async function renderAndVerifyCartoonMp4(
   const tempMp4Path = path.join(tempDir, 'film.mp4');
   activeCartoonRenders.add(projectId);
   try {
+    saveSingleProject({
+      ...existing,
+      lastRenderAttempt: { status: 'rendering', attemptedAt: new Date().toISOString() },
+    });
     const scenes = [...existing.scenes].sort((a, b) => a.orderIndex - b.orderIndex);
     const [landscapeWidth, landscapeHeight] = existing.resolution === '1920x1080' ? [1920, 1080]
       : existing.resolution === '3840x2160' ? [3840, 2160] : [1280, 720];
@@ -2448,20 +2474,32 @@ export async function renderAndVerifyCartoonMp4(
         fileName: (existing.movieTitle || existing.name).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_') + '.mp4',
         fileSizeBytes: stats.size,
         durationSec: Math.round(verifiedDuration * 10) / 10,
+        resolution: `${width}x${height}`,
+        aspectRatio: existing.aspectRatio,
         renderedAt: new Date().toISOString(),
       },
+      lastRenderAttempt: { status: 'completed', attemptedAt: new Date().toISOString() },
     };
     return saveSingleProject(p);
   } catch (err: any) {
     const latest = getCartoonProject(projectId);
     if (!latest) throw err;
+    const errorMessage = err?.message || 'FFmpeg render verification failed.';
+    const previousRenderIsVerified = latest.renderJob?.verified
+      && latest.renderJob.status === 'completed'
+      && fs.existsSync(outMp4Path);
     const failedProject: CartoonFilmProject = {
       ...latest,
-      renderJob: {
+      renderJob: previousRenderIsVerified ? latest.renderJob : {
+          status: 'failed',
+          progress: 0,
+          verified: false,
+          errorMessage,
+        },
+      lastRenderAttempt: {
         status: 'failed',
-        progress: 0,
-        verified: false,
-        errorMessage: err?.message || 'FFmpeg render verification failed.',
+        attemptedAt: new Date().toISOString(),
+        errorMessage,
       },
     };
     return saveSingleProject(failedProject);

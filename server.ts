@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -21,7 +21,9 @@ import { renderProductionVariant } from './server/productionAssetVariants';
 import type { SocialPlatform } from './server/socialMediaStore.ts';
 import {
   buildOAuthAuthorizeUrl,
+  consumeOAuthState,
   completeLiveOAuthCallback,
+  getAppBaseUrl,
   connectSandboxAccount,
   disconnectAccount,
   createPublishJobs,
@@ -2245,17 +2247,18 @@ app.post('/api/providers/reprocess-all', (_req, res) => {
     proj.updatedAt = 'Reprocessed just now';
   });
 
-  const reprocessedSocialJobs = reprocessAllPendingSocialJobs();
-  const totalReprocessed = reprocessedScenes + reprocessedStages + reprocessedSocialJobs;
+  const socialReprocessSummary = reprocessAllPendingSocialJobs();
+  const totalReprocessed = reprocessedScenes + reprocessedStages + socialReprocessSummary.reprocessedCount;
 
   res.json({
     success: true,
     reprocessedCount: totalReprocessed,
     reprocessedScenes,
     reprocessedStages,
-    reprocessedSocialJobs,
+    reprocessedSocialJobs: socialReprocessSummary.reprocessedCount,
+    manualSocialUploadsRequired: socialReprocessSummary.manualUploadRequiredCount,
     projectsVerified: Object.keys(filmProjectsDb).length,
-    message: `Reprocessed all pending items across ${Object.keys(filmProjectsDb).length} project(s): ${reprocessedScenes} scenes, ${reprocessedStages} pipeline stages, and ${reprocessedSocialJobs} social upload job(s) completed.`,
+    message: `Reprocessed all pending items across ${Object.keys(filmProjectsDb).length} project(s): ${reprocessedScenes} scenes, ${reprocessedStages} pipeline stages, ${socialReprocessSummary.reprocessedCount} social upload job(s) restarted; ${socialReprocessSummary.manualUploadRequiredCount} YouTube job(s) require manual upload.`,
     timestamp: new Date().toISOString()
   });
 });
@@ -2418,17 +2421,58 @@ function isYouTubePrivacy(value: string): value is 'public' | 'unlisted' | 'priv
   return value === 'public' || value === 'unlisted' || value === 'private';
 }
 
-app.get('/api/social/state', (_req, res) => {
-  res.json({ success: true, ...getSanitizedSocialState() });
-});
+async function sendSocialState(
+  req: Request,
+  res: Response,
+  extra: Record<string, unknown> = {},
+) {
+  try {
+    const identity = await readBillingIdentity(req.get('authorization'));
+    if (identity?.isAdmin) {
+      return res.json({ success: true, ...extra, ...getSanitizedSocialState() });
+    }
+  } catch (error) {
+    console.error(
+      'Could not verify access to social publishing data:',
+      error instanceof Error ? error.message : error,
+    );
+    return res.status(503).json({ success: false, error: 'Could not verify access to social publishing data.' });
+  }
+  const accounts = getSanitizedSocialState().accounts
+    .filter((account) => account.platform === 'youtube' && account.channelUrl)
+    .map((account) => ({ platform: account.platform, channelUrl: account.channelUrl }));
+  return res.json({ success: true, ...extra, accounts });
+}
 
-app.get('/api/social/oauth/:platform/url', (req, res) => {
+app.get('/api/social/state', async (req, res) => sendSocialState(req, res));
+
+app.get('/api/social/oauth/:platform/url', async (req, res) => {
   const platform = req.params.platform as SocialPlatform;
   if (!['youtube', 'instagram', 'facebook'].includes(platform)) {
     return res.status(400).json({ error: 'Unsupported social platform' });
   }
-  const result = buildOAuthAuthorizeUrl(platform);
-  res.json({ success: true, platform, ...result });
+  try {
+    const identity = await readBillingIdentity(req.get('authorization'));
+    if (!identity) return res.status(401).json({ success: false, error: 'Sign in to connect a social account.' });
+    if (!identity.isAdmin) return res.status(403).json({ success: false, error: 'Only the studio owner can connect its social accounts.' });
+    const result = buildOAuthAuthorizeUrl(platform, identity.userId);
+    if (result.mode === 'live_oauth' && result.state) {
+      const cookiePath = `/auth/${platform}/callback`;
+      res.cookie(`social_oauth_state_${platform}`, result.state, {
+        httpOnly: true,
+        secure: new URL(getAppBaseUrl()).protocol === 'https:',
+        sameSite: 'lax',
+        maxAge: 10 * 60 * 1000,
+        path: cookiePath,
+      });
+    }
+    res.json({ success: true, platform, ...result });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Could not start social account authorization.',
+    });
+  }
 });
 
 app.get(['/auth/:platform/callback', '/auth/:platform/callback/'], async (req, res, next) => {
@@ -2438,26 +2482,46 @@ app.get(['/auth/:platform/callback', '/auth/:platform/callback/'], async (req, r
   }
   const platform = platformParam as SocialPlatform;
   const code = String(req.query.code || '');
+  const state = String(req.query.state || '');
   const errorParam = req.query.error ? String(req.query.error) : '';
+  const cookieName = `social_oauth_state_${platform}`;
+  const cookieValue = (req.get('cookie') || '').split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${cookieName}=`))
+    ?.slice(cookieName.length + 1);
+  const cookiePath = `/auth/${platform}/callback`;
+  const cookieOptions = {
+    httpOnly: true,
+    secure: new URL(getAppBaseUrl()).protocol === 'https:',
+    sameSite: 'lax' as const,
+    path: cookiePath,
+  };
+  const messageOrigin = new URL(getAppBaseUrl()).origin;
 
-  if (errorParam || !code) {
-    return res.send(`<!DOCTYPE html><html><body style="font-family:sans-serif;background:#090b11;color:#f8fafc;padding:24px;">
+  if (!state || !cookieValue || cookieValue !== state) {
+    return res.status(400).send(`<!DOCTYPE html><html><body style="font-family:sans-serif;background:#090b11;color:#f8fafc;padding:24px;">
       <script>
         if (window.opener) {
-          window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', platform: ${JSON.stringify(platform)}, error: ${JSON.stringify(errorParam || 'Missing authorization code')} }, '*');
+          window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', platform: ${JSON.stringify(platform)}, error: 'OAuth state validation failed. Start authorization again.' }, ${JSON.stringify(messageOrigin)});
           window.close();
         }
       </script>
-      <p>Authorization cancelled or failed (${errorParam || 'no code'}). You may close this window.</p>
+      <p>OAuth state validation failed. Start authorization again.</p>
     </body></html>`);
   }
 
+  res.clearCookie(cookieName, cookieOptions);
   try {
+    const ownerUserId = consumeOAuthState(platform, state);
+    if (!ownerUserId) throw new Error('OAuth state is not bound to an owner session.');
+    if (errorParam || !code) {
+      throw new Error('Authorization was cancelled or failed. Start authorization again.');
+    }
     await completeLiveOAuthCallback(platform, code);
     res.send(`<!DOCTYPE html><html><body style="font-family:sans-serif;background:#090b11;color:#f8fafc;padding:24px;">
       <script>
         if (window.opener) {
-          window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', platform: ${JSON.stringify(platform)} }, '*');
+          window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', platform: ${JSON.stringify(platform)} }, ${JSON.stringify(messageOrigin)});
           window.close();
         } else {
           window.location.href = '/';
@@ -2469,31 +2533,31 @@ app.get(['/auth/:platform/callback', '/auth/:platform/callback/'], async (req, r
     res.send(`<!DOCTYPE html><html><body style="font-family:sans-serif;background:#090b11;color:#fca5a5;padding:24px;">
       <script>
         if (window.opener) {
-          window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', platform: ${JSON.stringify(platform)}, error: ${JSON.stringify(err?.message || 'OAuth exchange failed')} }, '*');
+          window.opener.postMessage({ type: 'OAUTH_AUTH_ERROR', platform: ${JSON.stringify(platform)}, error: 'OAuth authorization failed. Start again if needed.' }, ${JSON.stringify(messageOrigin)});
           window.close();
         }
       </script>
-      <p>Token exchange error: ${err?.message || 'OAuth failed'}</p>
+      <p>OAuth authorization failed. Start again if needed.</p>
     </body></html>`);
   }
 });
 
-app.post('/api/social/connect/sandbox', (req, res) => {
+app.post('/api/social/connect/sandbox', async (req, res) => {
   const { platform, accountName, handleOrId } = req.body || {};
   if (!['youtube', 'instagram', 'facebook'].includes(platform)) {
     return res.status(400).json({ error: 'Invalid platform' });
   }
   const account = connectSandboxAccount(platform, accountName, handleOrId);
-  res.json({ success: true, account, ...getSanitizedSocialState() });
+  await sendSocialState(req, res, { account });
 });
 
-app.post('/api/social/disconnect/:platform', (req, res) => {
+app.post('/api/social/disconnect/:platform', async (req, res) => {
   const platform = req.params.platform as SocialPlatform;
   if (!['youtube', 'instagram', 'facebook'].includes(platform)) {
     return res.status(400).json({ error: 'Invalid platform' });
   }
   disconnectAccount(platform);
-  res.json({ success: true, ...getSanitizedSocialState() });
+  await sendSocialState(req, res);
 });
 
 app.post('/api/social/youtube/upload', async (req, res) => {
@@ -2539,7 +2603,7 @@ app.post('/api/social/youtube/upload', async (req, res) => {
   }
 });
 
-app.post('/api/social/publish', (req, res) => {
+app.post('/api/social/publish', async (req, res) => {
   const {
     filmTitle = 'THE CHRONOS GATE',
     platforms = [],
@@ -2571,16 +2635,23 @@ app.post('/api/social/publish', (req, res) => {
     simulateFailurePlatform,
   });
 
-  res.json({ success: true, createdJobs: jobs, ...getSanitizedSocialState() });
+  await sendSocialState(req, res, { createdJobs: jobs });
 });
 
-app.post('/api/social/jobs/:jobId/retry', (req, res) => {
-  const job = retryUploadJob(req.params.jobId);
-  if (!job) return res.status(404).json({ error: 'Upload job not found' });
-  res.json({ success: true, job, ...getSanitizedSocialState() });
+app.post('/api/social/jobs/:jobId/retry', async (req, res) => {
+  try {
+    const job = retryUploadJob(req.params.jobId);
+    if (!job) return res.status(404).json({ error: 'Upload job not found' });
+    await sendSocialState(req, res, { job });
+  } catch (error) {
+    res.status(409).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'This upload cannot be retried.',
+    });
+  }
 });
 
-app.post('/api/social/schedule', (req, res) => {
+app.post('/api/social/schedule', async (req, res) => {
   const {
     filmTitle = 'THE CHRONOS GATE',
     title,
@@ -2607,28 +2678,28 @@ app.post('/api/social/schedule', (req, res) => {
     thumbnailName,
   });
 
-  res.json({ success: true, scheduled: item, ...getSanitizedSocialState() });
+  await sendSocialState(req, res, { scheduled: item });
 });
 
-app.post('/api/social/schedule/:id/dispatch', (req, res) => {
+app.post('/api/social/schedule/:id/dispatch', async (req, res) => {
   const item = dispatchScheduledPost(req.params.id);
   if (!item) return res.status(404).json({ error: 'Scheduled post not found or already dispatched' });
-  res.json({ success: true, scheduled: item, ...getSanitizedSocialState() });
+  await sendSocialState(req, res, { scheduled: item });
 });
 
-app.delete('/api/social/schedule/:id', (req, res) => {
+app.delete('/api/social/schedule/:id', async (req, res) => {
   const ok = cancelScheduledPost(req.params.id);
   if (!ok) return res.status(404).json({ error: 'Scheduled post not found' });
-  res.json({ success: true, ...getSanitizedSocialState() });
+  await sendSocialState(req, res);
 });
 
-app.put('/api/social/settings/:platform', (req, res) => {
+app.put('/api/social/settings/:platform', async (req, res) => {
   const platform = req.params.platform as SocialPlatform;
   if (!['youtube', 'instagram', 'facebook'].includes(platform)) {
     return res.status(400).json({ error: 'Invalid platform' });
   }
   updatePlatformSettings(platform, req.body || {});
-  res.json({ success: true, ...getSanitizedSocialState() });
+  await sendSocialState(req, res);
 });
 
 // ==========================================
@@ -3427,8 +3498,12 @@ cartoonProjectsRouter.post('/:id/az-step', async (req, res) => {
       if (rendered.renderJob?.verified) {
         syncCartoonProjectAssetsToLibrary(rendered);
       }
-      if (rendered.renderJob?.status === 'failed') {
-        return res.status(500).json({ success: false, project: rendered, error: rendered.renderJob.errorMessage });
+      if (rendered.lastRenderAttempt?.status === 'failed') {
+        return res.status(500).json({
+          success: false,
+          project: rendered,
+          error: rendered.lastRenderAttempt.errorMessage || 'MP4 render failed.',
+        });
       }
       return res.json({ success: true, project: rendered });
     }
@@ -3644,10 +3719,10 @@ cartoonProjectsRouter.post('/:id/approve', (req, res) => {
 cartoonProjectsRouter.post('/:id/render', async (req, res) => {
   try {
     const project = await renderAndVerifyCartoonMp4(req.params.id, synthesizeCartoonDialogue);
-    if (project.renderJob?.status === 'failed') {
+    if (project.lastRenderAttempt?.status === 'failed') {
       return res.status(500).json({
         success: false,
-        error: project.renderJob.errorMessage || 'MP4 render failed.',
+        error: project.lastRenderAttempt.errorMessage || 'MP4 render failed.',
         project,
       });
     }

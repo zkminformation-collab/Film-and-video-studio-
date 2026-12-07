@@ -214,11 +214,20 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
         : undefined;
       if (active) setYoutubeChannelUrl(channel?.channelUrl || '');
     };
-    void fetchYouTubeChannel().catch((error) => {
-      console.error('Could not load the YouTube channel link:', error);
-    });
+    const loadYouTubeChannel = () => {
+      void fetchYouTubeChannel().catch((error) => {
+        console.error('Could not load the YouTube channel link:', error);
+      });
+    };
+    loadYouTubeChannel();
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'OAUTH_AUTH_SUCCESS' && event.data?.platform === 'youtube') loadYouTubeChannel();
+    };
+    window.addEventListener('message', onMessage);
     return () => {
       active = false;
+      window.removeEventListener('message', onMessage);
     };
   }, []);
 

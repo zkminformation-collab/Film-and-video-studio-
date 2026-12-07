@@ -80,10 +80,16 @@ test('an owned chapter progresses from preview through approval to a verified MP
   const importedClipUrl = withVideo.scenes[0].videoClipUrl;
   assert.equal(withVideo.scenes[0].videoClipStatus, 'ready');
   assert.match(withVideo.scenes[0].originalVideoUrl, /-source\.mp4$/);
+  assert.match(withVideo.scenes[0].originalVideoSha256, /^[a-f0-9]{64}$/);
+  const uploadedSource = path.join(directory, '.data', 'cartoon-assets', path.basename(withVideo.scenes[0].originalVideoUrl));
+  const sourceBackup = uploadedSource + '.backup';
+  fs.copyFileSync(uploadedSource, sourceBackup);
+  fs.unlinkSync(uploadedSource);
   await assert.rejects(
     () => uploadCartoonSceneVideo(chapter.id, 2, payload('source.mp4', 'video/mp4')),
     /same MP4 as Scene 1/i,
   );
+  fs.renameSync(sourceBackup, uploadedSource);
   const withImage = await uploadCartoonSceneImage(chapter.id, 2, payload('scene-1.png', 'image/png'));
   const uploadedImageUrl = withImage.scenes[1].storyImageUrl;
   const images = await preparePlannedCartoonMedia(chapter.id, 6, voiceWithCloudDisabled);
@@ -131,4 +137,12 @@ test('an owned chapter progresses from preview through approval to a verified MP
   const frame = time => execFileSync('ffmpeg', ['-v', 'error', '-ss', time, '-i', verified.filePath,
     '-map', '0:v:0', '-frames:v', '1', '-f', 'framemd5', '-'], { encoding: 'utf8' }).trim().split('\n').at(-1).split(',').at(-1);
   assert.notEqual(frame('1'), frame('2'), 'the imported scene must retain motion in the final MP4');
+
+  const removedImage = path.join(directory, '.data', 'cartoon-assets', path.basename(result.scenes[1].storyImageUrl));
+  fs.unlinkSync(removedImage);
+  const failedRerender = await renderAndVerifyCartoonMp4(chapter.id, voiceWithCloudDisabled);
+  assert.equal(failedRerender.lastRenderAttempt.status, 'failed');
+  assert.equal(failedRerender.renderJob.verified, true);
+  assert.equal(failedRerender.renderJob.fileName, result.renderJob.fileName);
+  assert.ok(getVerifiedRenderMp4Path(chapter.id), 'the previous verified MP4 remains available after a failed rerender');
 });
