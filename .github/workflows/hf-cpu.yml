@@ -1,0 +1,31 @@
+name: Deploy ZKMAP CPU Space
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install huggingface_hub==0.36.0
+      - name: Create private CPU Space and upload preview app
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          repo = api.whoami()["name"] + "/zkmap-cpu-preview"
+          api.create_repo(repo, repo_type="space", space_sdk="gradio", private=True, exist_ok=True)
+          info = api.space_info(repo)
+          runtime = api.get_space_runtime(repo)
+          if not info.private or any(h and h != "cpu-basic" for h in (runtime.hardware, runtime.requested_hardware)):
+              raise RuntimeError("Expected a private CPU Basic Space")
+          api.upload_folder(repo_id=repo, repo_type="space", folder_path="hf-space")
+          print("https://huggingface.co/spaces/" + repo)
+          PY
