@@ -9,11 +9,12 @@ import {
   Sun, 
   Zap, 
   SplitSquareVertical,
-  Check
+  Upload,
 } from 'lucide-react';
 import { FilmProject } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
 import { BuiltinProductionLibrary } from '../media/BuiltinProductionLibrary';
+import { applyGreenScreenKey } from '../../utils/chromaKey';
 import sciFiPlate from '../../assets/images/cinema_sci_fi_scene_1794406566762.jpg';
 
 interface VfxStudioProps {
@@ -30,9 +31,69 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
   const [chromaticAberration, setChromaticAberration] = useState<number>(20);
   const [splitView, setSplitView] = useState<boolean>(false);
   const [splitPos, setSplitPos] = useState<number>(50); // percentage
+  const [foregroundUrl, setForegroundUrl] = useState<string>(sciFiPlate);
+  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
+  const [backgroundPrompt, setBackgroundPrompt] = useState(
+    `Cinematic background for ${activeFilm.title}: a dramatic science-fiction landscape`
+  );
+  const [isGeneratingBackground, setIsGeneratingBackground] = useState(false);
+  const [backgroundError, setBackgroundError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
+  const foregroundInputRef = useRef<HTMLInputElement>(null);
+
+  const handleForegroundUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) {
+      setBackgroundError('Choose an image file for the VFX foreground plate.');
+      return;
+    }
+    setBackgroundError(null);
+    setForegroundUrl(URL.createObjectURL(file));
+  };
+
+  const handleGenerateBackground = async () => {
+    if (!backgroundPrompt.trim()) {
+      setBackgroundError('Enter a prompt for the VFX background.');
+      return;
+    }
+
+    setIsGeneratingBackground(true);
+    setBackgroundError(null);
+    try {
+      const response = await fetch('/api/images/background', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: backgroundPrompt.trim(),
+          locationType: activeFilm.genre,
+          style: activeFilm.animationStyle || 'Cinematic',
+          aspectRatio: '16:9',
+          resolution: '1024px',
+          projectId: activeFilm.id,
+          projectName: activeFilm.title,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success || !data.image?.url) {
+        throw new Error(data.error || 'VFX background generation failed.');
+      }
+      setBackgroundUrl(data.image.url);
+      soundFx.playCinematicImpact();
+    } catch (error) {
+      setBackgroundError(error instanceof Error ? error.message : 'VFX background generation failed.');
+    } finally {
+      setIsGeneratingBackground(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!foregroundUrl.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(foregroundUrl);
+  }, [foregroundUrl]);
 
   // Render VFX Pipeline on Canvas
   useEffect(() => {
@@ -41,16 +102,24 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const img = new Image();
-    img.src = sciFiPlate;
+    const foreground = new Image();
+    const backgroundSrc = backgroundUrl;
+    const background = backgroundSrc ? new Image() : null;
+    const plate = document.createElement('canvas');
+    plate.width = canvas.width;
+    plate.height = canvas.height;
+    const plateCtx = plate.getContext('2d', { willReadFrequently: true });
 
     let gradedWidth = 0;
+    let plateReady = false;
+    let frameScheduled = false;
 
     const render = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw background plate (if Chroma Key is active, render space backdrop behind actor)
-      if (chromaKeyActive) {
+      if (background?.complete && background.naturalWidth > 0) {
+        ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
+      } else {
         const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         bgGrad.addColorStop(0, '#020617');
         bgGrad.addColorStop(0.5, '#0f172a');
@@ -67,9 +136,8 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
         }
       }
 
-      // Draw main plate image
-      if (img.naturalWidth > 0) {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (plateReady) {
+        ctx.drawImage(plate, 0, 0, canvas.width, canvas.height);
       }
 
       // If Split View is active, draw divider
@@ -157,25 +225,108 @@ export const VfxStudio: React.FC<VfxStudioProps> = ({ activeFilm }) => {
         ctx.fillText('RAW SENSOR', effectiveWidth + 10, 20);
       }
 
-      if (filmGrain > 0) animRef.current = requestAnimationFrame(render);
+      if (filmGrain > 0 && !frameScheduled) {
+        frameScheduled = true;
+        animRef.current = requestAnimationFrame(() => {
+          frameScheduled = false;
+          render();
+        });
+      }
     };
 
-    img.onload = render;
-    if (img.complete && img.naturalWidth > 0) {
-      img.onload = null;
+    const prepareForeground = () => {
+      if (!plateCtx || foreground.naturalWidth === 0) return;
+      plateCtx.clearRect(0, 0, plate.width, plate.height);
+      plateCtx.drawImage(foreground, 0, 0, plate.width, plate.height);
+      if (chromaKeyActive) {
+        const pixels = plateCtx.getImageData(0, 0, plate.width, plate.height);
+        applyGreenScreenKey(pixels.data, chromaTolerance);
+        plateCtx.putImageData(pixels, 0, 0);
+      }
+      plateReady = true;
+      render();
+    };
+
+    foreground.onload = prepareForeground;
+    foreground.onerror = () => setBackgroundError('Could not load the VFX foreground image.');
+    if (background && backgroundSrc) {
+      background.onload = render;
+      background.onerror = () => setBackgroundError('Could not load the generated VFX background image.');
+      background.src = backgroundSrc;
+    }
+    foreground.src = foregroundUrl;
+    if (foreground.complete && foreground.naturalWidth > 0) {
+      foreground.onload = null;
+      prepareForeground();
+    } else {
       render();
     }
 
     return () => {
-      img.onload = null;
+      foreground.onload = null;
+      foreground.onerror = null;
+      if (background) {
+        background.onload = null;
+        background.onerror = null;
+      }
       cancelAnimationFrame(animRef.current);
     };
-  }, [activeLut, chromaKeyActive, chromaTolerance, filmGrain, lensFlare, flareIntensity, splitView, splitPos]);
+  }, [foregroundUrl, backgroundUrl, activeLut, chromaKeyActive, chromaTolerance, filmGrain, lensFlare, flareIntensity, splitView, splitPos]);
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-slate-950 text-slate-100">
       {/* Main VFX Compositor Viewport */}
       <div className="flex-1 flex flex-col items-center gap-4 overflow-y-auto p-6 bg-slate-950">
+        <div className="w-full max-w-3xl rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={foregroundInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleForegroundUpload}
+              className="hidden"
+              aria-label="Upload VFX foreground image"
+            />
+            <button
+              type="button"
+              onClick={() => foregroundInputRef.current?.click()}
+              className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 hover:bg-slate-800 text-xs flex items-center gap-2"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Upload Green-Screen Foreground
+            </button>
+            <span className="text-[11px] text-slate-400">
+              Chroma key removes dominant green pixels using the tolerance control.
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={backgroundPrompt}
+              onChange={(event) => setBackgroundPrompt(event.target.value)}
+              aria-label="VFX background prompt"
+              className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            />
+            <button
+              type="button"
+              disabled={isGeneratingBackground}
+              onClick={handleGenerateBackground}
+              className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold flex items-center gap-2"
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${isGeneratingBackground ? 'animate-pulse' : ''}`} />
+              {isGeneratingBackground ? 'Generating...' : 'Generate Background'}
+            </button>
+            {backgroundUrl && (
+              <button
+                type="button"
+                onClick={() => setBackgroundUrl(null)}
+                className="px-3 py-2 rounded-lg border border-slate-700 text-xs hover:bg-slate-800"
+              >
+                Clear Background
+              </button>
+            )}
+          </div>
+          {backgroundError && <p role="alert" className="text-xs text-rose-300">{backgroundError}</p>}
+        </div>
         <BuiltinProductionLibrary title="VFX overlay library" folders={['VFX']} />
         {/* Canvas Display */}
         <div className="relative border-2 border-slate-800 rounded-xl overflow-hidden shadow-2xl bg-black">
