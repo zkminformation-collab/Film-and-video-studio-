@@ -16,6 +16,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { generateGeminiTtsContent } from './server/geminiTts.ts';
 import { generateFreeScreenplay, ScreenplayProviderError } from './server/openRouterScreenplay.ts';
 import { createCartoonStoryPlan, readCartoonStoryRequest } from './server/cartoonStoryPlan.ts';
 import { canAccessCartoonProject, createCartoonProjectAccessRouter } from './server/cartoonProjectAccess.ts';
@@ -962,29 +963,10 @@ async function synthesizeSpeechAudio(params: {
         .filter(Boolean)
         .join(', ');
 
-      const ttsResponse = await ai.models.generateContent({
-        model: 'gemini-3.8-flash-lite-tts',
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: params.cleanText,
-                speechMetadata: {
-                  style: styleHints || 'Clear natural voice actor dialogue',
-                },
-              },
-            ],
-          },
-        ],
-        config: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: geminiVoice },
-            },
-          },
-        },
+      const ttsResponse = await generateGeminiTtsContent(ai, {
+        text: params.cleanText,
+        style: styleHints || 'Clear natural voice actor dialogue',
+        voiceName: geminiVoice,
       });
 
       const inlineAudio = ttsResponse.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData;
