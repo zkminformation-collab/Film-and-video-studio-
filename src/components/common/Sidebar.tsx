@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutGrid,
+  Play,
   Mic2,
   AudioLines,
   GitBranch,
@@ -57,6 +58,7 @@ const PRIMARY_ITEMS: Array<{
   icon: React.ElementType;
 }> = [
   { id: 'dashboard', label: 'Home & Flows', icon: GitBranch },
+  { id: 'ott_portal', label: 'Watch & OTT Portal', icon: Play },
   { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
   { id: 'ai_wizard', label: 'Film Maker', icon: Sparkles },
   { id: 'ai_video', label: 'Video Generator', icon: Film },
