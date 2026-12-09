@@ -2,6 +2,7 @@ import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
 import { applySecurityHeaders, createApiRateLimiter } from './server/securityMiddleware.ts';
+import { createHumanLoopStudioRouter } from './server/humanLoopStudioRouter.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -3353,6 +3354,7 @@ app.use('/api/cartoon-projects', cartoonProjectsRouter);
 app.use('/api/scene-pipeline', createScenePipelineRouter(readBillingIdentity));
 
 app.use('/api/ott', createOttCatalogRouter(readBillingIdentity));
+app.use('/api/human-loop-studio', createHumanLoopStudioRouter(readBillingIdentity));
 
 cartoonProjectsRouter.get('/', (_req, res) => {
   const projects = listCartoonProjects().filter(project =>
