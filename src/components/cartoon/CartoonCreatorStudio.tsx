@@ -2423,7 +2423,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               </div>
 
                               {sc.videoClipUrl && activeStepNumber === 7 ? (
-                                <video src={sc.videoClipUrl} controls playsInline preload="metadata"
+                                <video src={sc.videoClipUrl} poster={sc.storyImageUrl || undefined} controls playsInline preload="metadata"
                                   className="w-full h-36 rounded-lg bg-black object-contain" />
                               ) : sc.storyImageUrl ? (
                               <img
@@ -2680,7 +2680,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                       <div className="rounded-2xl overflow-hidden border border-neutral-800 bg-black text-white">
                         <div className="relative h-72 sm:h-80 flex items-center justify-center">
                           {previewScene?.videoClipUrl ? (
-                            <video key={previewScene.videoClipUrl + String(isPreviewPlaying)} src={previewScene.videoClipUrl}
+                            <video key={previewScene.videoClipUrl + String(isPreviewPlaying)} src={previewScene.videoClipUrl} poster={previewScene.storyImageUrl || undefined}
                               autoPlay={isPreviewPlaying} muted playsInline preload="metadata" className="w-full h-full object-contain" />
                           ) : (
                           <img
