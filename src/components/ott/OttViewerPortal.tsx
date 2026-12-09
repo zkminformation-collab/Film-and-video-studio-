@@ -13,6 +13,7 @@ import {
 import { StudioTheme } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { HlsVideoPlayer, PlayerSubtitleTrack } from './HlsVideoPlayer';
+import { LegalPagesModal, LegalDocTab } from '../legal/LegalPagesModal';
 
 interface OttCategory {
   id: string;
@@ -80,6 +81,7 @@ export const OttViewerPortal: React.FC<{ theme: StudioTheme }> = ({ theme }) => 
   const [reportReason, setReportReason] = useState<'playback_error' | 'inappropriate' | 'copyright' | 'other'>('playback_error');
   const [reportDetails, setReportDetails] = useState<string>('');
   const [reportStatus, setReportStatus] = useState<string>('');
+  const [legalTab, setLegalTab] = useState<LegalDocTab | null>(null);
 
   useEffect(() => {
     fetch('/api/ott/categories')
@@ -492,6 +494,23 @@ export const OttViewerPortal: React.FC<{ theme: StudioTheme }> = ({ theme }) => 
           </form>
         </div>
       )}
+
+      <footer className="pt-6 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500">
+        <span>ZKMAP Film &amp; Cartoon Platform</span>
+        <div className="flex flex-wrap items-center gap-4">
+          <button type="button" onClick={() => setLegalTab('privacy')} className="hover:underline">Privacy Policy</button>
+          <button type="button" onClick={() => setLegalTab('terms')} className="hover:underline">Terms of Service</button>
+          <button type="button" onClick={() => setLegalTab('dmca')} className="hover:underline">DMCA / Copyright</button>
+          <button type="button" onClick={() => setLegalTab('coppa')} className="hover:underline">COPPA Kids Safety</button>
+        </div>
+      </footer>
+
+      <LegalPagesModal
+        activeTab={legalTab}
+        onSelectTab={setLegalTab}
+        onClose={() => setLegalTab(null)}
+        isLight={isLight}
+      />
     </div>
   );
 };
