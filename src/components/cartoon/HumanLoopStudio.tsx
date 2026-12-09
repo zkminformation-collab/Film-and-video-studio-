@@ -630,6 +630,23 @@ export const HumanLoopStudio: React.FC<{ theme: StudioTheme }> = ({ theme }) => 
                     Approve &amp; Render Final
                   </button>
                 </div>
+                {activeProject.proxyPreviewReady && (
+                  <div className="pt-3 border-t border-neutral-200 dark:border-slate-800 space-y-2">
+                    <div className="text-xs font-semibold text-indigo-500">
+                      480p Draft Proxy Preview (854x480)
+                    </div>
+                    <video
+                      src="/assets/cartoon-samples/forest-fireflies.mp4"
+                      poster={activeProject.shots[0]?.imageUrl}
+                      controls
+                      playsInline
+                      className="w-full max-w-xl aspect-video rounded-xl bg-black border border-neutral-800"
+                    />
+                    <div className="text-xs text-neutral-500">
+                      {activeProject.shots[0]?.dialogueKn}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {exportPkg && (
