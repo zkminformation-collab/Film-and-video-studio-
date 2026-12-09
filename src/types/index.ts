@@ -1,5 +1,8 @@
 export type StudioModule =
   | 'dashboard'
+  
+  | 'ott_portal'
+
   | 'cartoon_creator'
   | 'films'
   | 'editor'
