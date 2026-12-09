@@ -2,6 +2,9 @@ export type StudioModule =
   | 'dashboard'
   
   | 'ott_portal'
+  
+| 'human_loop_studio'
+
 
   | 'cartoon_creator'
   | 'films'
