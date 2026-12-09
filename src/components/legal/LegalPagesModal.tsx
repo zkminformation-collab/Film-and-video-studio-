@@ -58,7 +58,7 @@ export const LegalPagesModal: React.FC<LegalPagesModalProps> = ({
   const content = LEGAL_COPY[activeTab];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Legal and Compliance" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <div
         className={`w-full max-w-2xl rounded-2xl border p-6 space-y-4 shadow-2xl ${
           isLight ? 'bg-white border-neutral-200 text-neutral-900' : 'bg-slate-900 border-slate-700 text-slate-100'
