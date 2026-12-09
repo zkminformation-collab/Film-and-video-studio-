@@ -74,7 +74,7 @@ const SEED_TITLES: OttTitle[] = [
     language: 'Kannada',
     isKids: true,
     description: 'A gentle Kannada animated fable set in the Western Ghats about curiosity and friendship.',
-    posterUrl: '/assets/images/cinema_sci_fi_scene_1794406566762.jpg',
+    posterUrl: '/assets/images/cartoon_forest_bg_1794980040735.jpg',
     createdAt: '2026-01-01T00:00:00.000Z',
     episodes: [
       {
@@ -112,7 +112,7 @@ const SEED_TITLES: OttTitle[] = [
     language: 'Kannada',
     isKids: true,
     description: 'Kids adventure across floating islands aboard a hand-painted hot air balloon.',
-    posterUrl: '/assets/images/cinema_cyberpunk_alley_1794406568416.jpg',
+    posterUrl: '/assets/images/cartoon_adventure_thumb_1794924309261.jpg',
     createdAt: '2026-01-02T00:00:00.000Z',
     episodes: [
       {
@@ -164,7 +164,7 @@ const SEED_TITLES: OttTitle[] = [
     language: 'Kannada',
     isKids: false,
     description: 'An indie animated short film celebrating dawn over rural Karnataka hills.',
-    posterUrl: '/assets/images/cinema_sci_fi_scene_1794406566762.jpg',
+    posterUrl: '/assets/images/cartoon_short_city_1794924309971.jpg',
     createdAt: '2026-01-04T00:00:00.000Z',
     episodes: [
       {
@@ -360,7 +360,7 @@ export async function createOttTitle(input: {
     language: input.language,
     isKids: input.isKids,
     description: input.description,
-    posterUrl: input.posterUrl || '/assets/images/cinema_sci_fi_scene_1794406566762.jpg',
+    posterUrl: input.posterUrl || '/assets/images/cartoon_character_hero_1794924310265.jpg',
     createdAt: new Date().toISOString(),
     episodes: [],
   };
