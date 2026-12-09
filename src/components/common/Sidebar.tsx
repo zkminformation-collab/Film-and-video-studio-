@@ -28,6 +28,9 @@ import {
   Lock,
   Coins,
   CreditCard,
+  
+ShieldCheck,
+
 } from 'lucide-react';
 import { StudioModule, StudioTheme } from '../../types';
 import { soundFx } from '../../utils/audioSynth';
@@ -59,6 +62,9 @@ const PRIMARY_ITEMS: Array<{
 }> = [
   { id: 'dashboard', label: 'Home & Flows', icon: GitBranch },
   { id: 'ott_portal', label: 'Watch & OTT Portal', icon: Play },
+  
+{ id: 'human_loop_studio', label: '5-Stage QA Studio', icon: ShieldCheck },
+
   { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
   { id: 'ai_wizard', label: 'Film Maker', icon: Sparkles },
   { id: 'ai_video', label: 'Video Generator', icon: Film },
