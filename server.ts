@@ -1,6 +1,7 @@
 import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
+import { applySecurityHeaders, createApiRateLimiter } from './server/securityMiddleware.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -246,6 +247,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
+app.use(applySecurityHeaders());
+app.use('/api', createApiRateLimiter({ windowMs: 60_000, maxRequests: 240 }));
 app.use('/api/cartoon-effect', cartoonEffectRouter);
 app.use('/api/ai/production-storyboard', createProductionStoryboardRouter(readBillingIdentity));
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
