@@ -128,8 +128,8 @@ function buildInitialShots(premise: string, count = 6): HumanLoopShot[] {
       imagePrompt: `Kannada cartoon film shot ${i}, ${premise.slice(0, 60)}`,
       imageUrl:
         i % 2 === 0
-          ? '/assets/images/cinema_cyberpunk_alley_1794406568416.jpg'
-          : '/assets/images/cinema_sci_fi_scene_1794406566762.jpg',
+          ? '/assets/images/cartoon_forest_bg_1794980040735.jpg'
+          : '/assets/images/cartoon_adventure_thumb_1794924309261.jpg',
       imageReady: true,
       voiceProfile: i === 1 ? 'narrator' : i % 2 === 0 ? 'child' : 'hero',
       bgmMood: i % 2 === 0 ? 'Mystery Gentle Strings' : 'Cheerful Folk Flute',
@@ -235,9 +235,12 @@ export function regenerateHumanLoopShotImage(project: HumanLoopProject, shotId: 
   const shot = project.shots.find((s) => s.id === shotId);
   if (!shot) return null;
   const variants = [
-    '/assets/images/cinema_sci_fi_scene_1794406566762.jpg',
-    '/assets/images/cinema_cyberpunk_alley_1794406568416.jpg',
-    '/assets/images/cinema_soundstage_set_1794406569758.jpg',
+    '/assets/images/cartoon_forest_bg_1794980040735.jpg',
+    '/assets/images/cartoon_adventure_thumb_1794924309261.jpg',
+    '/assets/images/cartoon_character_hero_1794924310265.jpg',
+    
+'/assets/images/cartoon_short_city_1794924309971.jpg',
+
   ];
   const nextIndex = (variants.indexOf(shot.imageUrl) + 1) % variants.length;
   shot.imageUrl = variants[nextIndex];
