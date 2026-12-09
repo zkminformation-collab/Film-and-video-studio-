@@ -3,7 +3,7 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -18,6 +18,10 @@
 
 .font-cinzel {
   font-family: 'Cinzel', serif;
+}
+
+.font-kannada {
+  font-family: 'Noto Sans Kannada', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 /* Subtle scrollbar matching editorial studio aesthetic */
