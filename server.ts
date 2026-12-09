@@ -1,5 +1,6 @@
 import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
+import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -3346,6 +3347,8 @@ app.get('/api/payments/invoice/:invoiceId', async (req, res) => {
 const cartoonProjectsRouter = createCartoonProjectAccessRouter(readBillingIdentity, getCartoonProject);
 app.use('/api/cartoon-projects', cartoonProjectsRouter);
 app.use('/api/scene-pipeline', createScenePipelineRouter(readBillingIdentity));
+
+app.use('/api/ott', createOttCatalogRouter(readBillingIdentity));
 
 cartoonProjectsRouter.get('/', (_req, res) => {
   const projects = listCartoonProjects().filter(project =>
