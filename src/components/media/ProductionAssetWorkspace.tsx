@@ -1,3 +1,4 @@
+import { ScenePictureLibrary } from './ScenePictureLibrary';
 import { useMemo, useState } from 'react';
 import { builtinProductionAssets, type ProductionAssetFolder } from '../../data/builtinProductionAssets';
 import { productionAssetVariants } from '../../data/productionAssetVariants';
@@ -43,6 +44,7 @@ export function ProductionAssetWorkspace() {
           </label>
         </div>
       </div>
+      <ScenePictureLibrary />
       <p className="mt-3 text-sm text-slate-400" role="status">
         {matches.length.toLocaleString('en-IN')} matching assets{matches.length ? ' · Page ' + (page + 1) + ' of ' + pages : ''}
       </p>
