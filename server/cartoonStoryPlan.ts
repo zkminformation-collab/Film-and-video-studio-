@@ -46,6 +46,8 @@ export function readCartoonStoryRequest(input: Record<string, unknown>) {
 type StoryRequest = ReturnType<typeof readCartoonStoryRequest>;
 type StorySettings = { language: string; style: string; aspect: string };
 
+const settingContinuity = 'Use the location described for this moment in the story. In a village establishing shot, show the houses specified for that village, matching any stated count, roof material and layout. Keep those buildings consistent on return visits. A closer shot can show part of the village. Follow changes of location and keep details of different villages separate.';
+
 function makeDraftUnits(request: StoryRequest, settings: StorySettings): CartoonStoryUnit[] {
   const isKannada = /kannada|^kn(?:-|$)|ಕನ್ನಡ/i.test(settings.language);
   const beats = isKannada ? kannadaBeats : englishBeats;
@@ -76,7 +78,7 @@ function makeDraftUnits(request: StoryRequest, settings: StorySettings): Cartoon
       location: locations[sceneIndex],
       action: actions[sceneIndex],
       framing: (['Establishing', 'Medium Shot', 'Close-up'] as const)[sceneIndex],
-      imagePrompt: [settings.style, request.title, unitTitle, ...(sceneIndex === 0 ? [] : [premise]), locations[sceneIndex], actions[sceneIndex], 'Consistent character design, clean readable silhouettes, no text, ' + settings.aspect].join('. '),
+      imagePrompt: [settings.style, request.title, unitTitle, ...(sceneIndex === 0 ? [] : [premise]), locations[sceneIndex], actions[sceneIndex], ...(/ಹಳ್ಳಿ|ಹಳ್ಳಿಯ|ಗ್ರಾಮ|village/i.test(premise + ' ' + unitTitle) ? [settingContinuity] : []), 'Consistent character design, clean readable silhouettes, no text, ' + settings.aspect].join('. '),
       dialogue: dialogue[sceneIndex],
       audioDirection: sfx[sceneIndex],
       effectsDirection: vfx[sceneIndex],
@@ -135,6 +137,8 @@ export async function createCartoonStoryPlan(
         'Use exactly the requested count and 3 scenes per unit. Preserve any supplied unit titles. Give each unit a distinct plot and a bridge to the next one. Resolve the main conflict in the last unit.',
         'Plan each scene as a shot that can be generated and edited. In action, describe the opening frame, one visible change, and the frame to cut on. Use the previous ending to motivate the next opening.',
         'In location name the story-specific setting and describe the set layout within 350 characters. Identify a foreground landmark, the background, where the subject starts, and the route or movement direction. Keep landmarks and screen direction consistent across cuts within the same setting.',
+        settingContinuity,
+        'Put each relevant setting detail directly in that scene’s location and imagePrompt. For example, when the story moves from a village of ten tiled houses to another village of twenty mud houses, use only the current village in its establishing shot. Preserve quantities written in Kannada words or digits.',
         'In imagePrompt describe the opening frame only. Include foreground, midground, background, the light source and time of day, a short color palette, and the placement of key props. Repeat the recurring characters’ distinctive appearance, clothing and props in every image prompt where they appear. Include framing, lighting and the requested aspect ratio.',
         'In effectsDirection provide timestamped camera movement and visual effects within seconds. In audioDirection give ambience, the timing of key sound effects, and music level under dialogue.',
         'Write the story, dialogue and subtitles in the requested language. Use short dialogue that fits 3 to 20 seconds.',
