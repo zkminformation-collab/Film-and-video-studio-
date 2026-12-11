@@ -38,6 +38,12 @@ The optional [Modal](https://modal.com/docs) worker runs the official [Wan 2.2 T
 
 The worker generates 121 frames at 24 FPS. Studio normalizes the output to the project aspect ratio and holds the last frame if the scene is longer. A successful run reports worker runtime, measured inside the GPU function. Use Modal's billing dashboard to measure billed compute, including startup and other resources. A Studio restart interrupts local job tracking, so check the scene and the Modal job before retrying.
 
+## GPU cost controls
+
+The Wan GPU worker already uses `min_containers=0`, `max_containers=1`, `scaledown_window=10`, and a 720-second execution timeout. Keep these settings to avoid reserving idle GPU capacity. The ten-second scale-down window is not an immediate shutdown guarantee. GPU startup, shutdown, CPU API, image builds and storage may incur separate charges.
+
+Target monthly GPU spending: INR 1,200, including a safety margin for taxes and exchange rates. This is an operational budget target, not an enforced billing cap. Before deploying or starting GPU jobs, configure provider-side spending controls where available and review actual usage in the Modal billing dashboard. Stop submitting jobs if the budget cannot cover additional runs. Do not enable always-on GPU workers or purchase additional capacity automatically. Studio's reported worker runtime is not a billing meter.
+
 ## Video-to-cartoon sample dataset
 
 [Browse the 21 upstream sample clips](https://github.com/zkminformation-collab/video-to-cartoon/tree/8df4a15a87c52c083141a5a36ffeb028f5fe1a4d/dataset). This reference points to the version linked by the Studio's `engines/video-to-cartoon` submodule.
