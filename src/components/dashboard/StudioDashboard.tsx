@@ -320,7 +320,7 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                 isLight ? 'text-neutral-950' : 'text-white'
               }`}
             >
-              Create your best content from start to finish on an AI canvas
+              <span lang="kn">ಯಾವ ಕಥೆಯನ್ನು ವಿಡಿಯೋ ಮಾಡಬೇಕು?</span>
             </h1>
           </div>
 
@@ -332,7 +332,12 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                 : 'bg-[#0d111c] border-slate-700 shadow-2xl focus-within:border-slate-500'
             }`}
           >
+            <label lang="kn" htmlFor="studio-brief" className="block text-sm font-medium">
+              {composerTarget === 'ai_voice' ? 'ಧ್ವನಿ ನೀಡಬೇಕಾದ ಪಠ್ಯ' : 'ಕಥೆಯ ಸಂಕ್ಷಿಪ್ತ ವಿವರ'}
+            </label>
             <textarea
+              id="studio-brief"
+              lang="kn"
               rows={2}
               maxLength={3800}
               value={promptText}
@@ -343,13 +348,27 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
                   handleLaunchFlow();
                 }
               }}
-              placeholder="Describe the film, video, or cartoon you want to create..."
+              placeholder={composerTarget === 'ai_voice'
+                ? 'ಉದಾಹರಣೆಗೆ, “ಆ ಸಂಜೆ ಊರಿನ ಹಳೆಯ ಗಡಿಯಾರ ಮತ್ತೆ ಸದ್ದು ಮಾಡಿತು.”'
+                : 'ಉದಾಹರಣೆಗೆ, ಹಳೆಯ ಗಡಿಯಾರದ ರಹಸ್ಯ ಹುಡುಕುವ ಹುಡುಗನ ಕಥೆ. ಕನ್ನಡ ಧ್ವನಿ, 30 ಸೆಕೆಂಡಿನ ಕಾರ್ಟೂನ್.'}
               className={`w-full bg-transparent text-sm sm:text-base outline-none resize-none leading-relaxed ${
                 isLight
                   ? 'text-neutral-950 placeholder:text-neutral-400'
                   : 'text-white placeholder:text-slate-500'
               }`}
             />
+
+            {composerTarget === 'cartoon_creator' && (
+              <details lang="kn" className="text-sm leading-relaxed">
+                <summary className="cursor-pointer font-medium">ಕಾರ್ಟೂನ್‌ನಿಂದ MP4 ಪಡೆಯುವುದು ಹೇಗೆ?</summary>
+                <ol className="mt-2 list-decimal space-y-1 pl-5">
+                  <li>ಕಥೆ ಬರೆದು ಮೇಲಿನ ಬಾಣದ ಬಟನ್ ಒತ್ತಿ. ದೃಶ್ಯಗಳಿಗೆ ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿ ಸಿದ್ಧಪಡಿಸಿ.</li>
+                  <li>ಹಂತ 12ರಲ್ಲಿ ಪೂರ್ವವೀಕ್ಷಣೆ ತಯಾರಿಸಿ. ಹಂತ 13ರಲ್ಲಿ ದೃಶ್ಯಗಳನ್ನು ಟೈಮ್‌ಲೈನ್‌ಗೆ ಸೇರಿಸಿ.</li>
+                  <li>ಹಂತ 14ರಲ್ಲಿ ಗುಣಮಟ್ಟ ಪರಿಶೀಲಿಸಿ. ಹಂತ 15ರಲ್ಲಿ ಅಂತಿಮ ಪೂರ್ವವೀಕ್ಷಣೆ ನೋಡಿ ಅನುಮೋದಿಸಿ.</li>
+                  <li>ಹಂತ 16ರಲ್ಲಿ ರೆಂಡರ್ ಮಾಡಿ. ಅದು ಪೂರ್ಣಗೊಂಡ ನಂತರ ಹಂತ 17ರಲ್ಲಿ MP4 ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.</li>
+                </ol>
+              </details>
+            )}
 
             {dictationNotice && (
               <div className="text-xs font-medium text-blue-600">{dictationNotice}</div>
