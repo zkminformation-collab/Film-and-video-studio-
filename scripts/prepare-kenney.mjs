@@ -41,6 +41,32 @@ for(const [dir,category] of Object.entries({'2d':'Sprites','3d':'Models',fbx:'FB
   groups[category].push(row)
  }
 }
+const extra='asset-packs/extended'
+for(const file of readdirSync(extra).filter(x=>x.endsWith('.tar.xz')).sort())
+ execFileSync('tar',['-xJf',extra+'/'+file,'-C',root])
+groups.Packs=[]
+groups.Motion=[]
+for(const [pack,path,seconds] of json(extra+'/files.json')){
+ const row=[path.slice(6),'/studio-media/'+path.split('/').map(encodeURIComponent).join('/')]
+ if(path.endsWith('.ogg')){
+  if(!(seconds>0))throw Error(path)
+  groups.Audio.push([...row,seconds])
+ } else if(/\.(glb|gltf)$/i.test(path)) groups.Models.push(row)
+ else if(path.endsWith('.svg')) groups.Vector.push(row)
+ else groups.Packs.push(row)
+}
+for(const row of groups.Models){
+ const path=decodeURIComponent(row[1].replace('/studio-media/',root+'/'))
+ const data=readFileSync(path)
+ const model=path.endsWith('.glb') ? JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12))) : JSON.parse(data)
+ for(const {uri} of [...(model.buffers||[]),...(model.images||[])]){
+  if(!uri||uri.startsWith('data:'))continue
+  const target=path.slice(0,path.lastIndexOf('/')+1)+decodeURIComponent(uri)
+  if(!existsSync(target)) throw Error('Missing model resource '+target)
+ }
+ if(model.animations?.some(a=>!/targeting pose/i.test(a.name || '')))groups.Motion.push(row)
+}
+groups.Motion.sort(([a],[b])=>Number(!a.endsWith('/walk.glb'))-Number(!b.endsWith('/walk.glb'))||a.localeCompare(b))
 for(const [group,rows] of Object.entries(groups)){
  if(!rows.length)throw Error(group)
  for(const [,url] of rows)if(!existsSync(decodeURIComponent(url.replace('/studio-media/',root+'/').replace(/^\/assets\//,'public/assets/')))) throw Error(url)

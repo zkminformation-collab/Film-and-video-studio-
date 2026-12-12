@@ -1,0 +1,1119 @@
+{
+ "2D assets/1-Bit Pack": {
+  ".png": 14
+ },
+ "2D assets/1-Bit Platformer Pack": {
+  ".png": 6,
+  "existing": 800
+ },
+ "2D assets/Abstract Platformer": {
+  "existing": 371,
+  ".png": 10,
+  ".svg": 2
+ },
+ "2D assets/Alien UFO Pack": {
+  "existing": 46,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Animal Pack": {
+  "existing": 80,
+  ".png": 9,
+  ".svg": 8
+ },
+ "2D assets/Animal Pack Remastered": {
+  "existing": 240,
+  ".png": 9,
+  ".svg": 8
+ },
+ "2D assets/Axonometric Blocks": {
+  "existing": 135,
+  ".png": 10,
+  ".svg": 1
+ },
+ "2D assets/Background Elements": {
+  "existing": 110,
+  ".png": 15,
+  ".svg": 2
+ },
+ "2D assets/Background Elements Remastered": {
+  "existing": 158,
+  ".png": 4,
+  ".svg": 2
+ },
+ "2D assets/Block Pack": {
+  "existing": 200,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/Block Pack (Pixel)": {
+  ".png": 5,
+  "existing": 100
+ },
+ "2D assets/Boardgame Pack": {
+  "existing": 523,
+  ".png": 16,
+  ".svg": 12
+ },
+ "2D assets/Brick Pack": {
+  "existing": 472,
+  ".png": 3,
+  ".svg": 183
+ },
+ "2D assets/Cartography Pack": {
+  "existing": 166,
+  ".png": 9,
+  ".svg": 1
+ },
+ "2D assets/Character Pack": {
+  "existing": 429,
+  ".png": 8,
+  ".svg": 6
+ },
+ "2D assets/Character Pack Facial Hair": {
+  "existing": 128,
+  ".png": 2,
+  ".svg": 1
+ },
+ "2D assets/Crosshair Pack": {
+  ".png": 1609,
+  ".svg": 400
+ },
+ "2D assets/Desert Shooter Pack": {
+  ".png": 13,
+  "existing": 504,
+  ".ogg": 40
+ },
+ "2D assets/Development Essentials": {
+  "existing": 18,
+  ".png": 1
+ },
+ "2D assets/Domino Pack": {
+  ".png": 151,
+  ".svg": 145
+ },
+ "2D assets/Donuts": {
+  "existing": 22,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Emote Pack": {
+  "existing": 240,
+  ".png": 273,
+  ".svg": 1
+ },
+ "2D assets/Explosion Pack": {
+  "existing": 62,
+  ".png": 7,
+  ".svg": 1
+ },
+ "2D assets/Fish Pack": {
+  "existing": 252,
+  ".png": 4,
+  ".svg": 126
+ },
+ "2D assets/Flag Pack": {
+  "existing": 466,
+  ".png": 1,
+  ".svg": 230
+ },
+ "2D assets/Foliage Pack": {
+  "existing": 213,
+  ".png": 6
+ },
+ "2D assets/Foliage Sprites": {
+  "existing": 100,
+  ".png": 2,
+  ".svg": 2
+ },
+ "2D assets/Generic Items": {
+  "existing": 326,
+  ".png": 3,
+  ".svg": 2
+ },
+ "2D assets/Googly Eyes": {
+  "existing": 8,
+  ".png": 1
+ },
+ "2D assets/Hexagon Base Pack": {
+  "existing": 93,
+  ".png": 8,
+  ".svg": 1
+ },
+ "2D assets/Hexagon Buildings Pack": {
+  "existing": 84,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Hexagon Pack": {
+  "existing": 312,
+  ".png": 6,
+  ".svg": 2
+ },
+ "2D assets/Holiday Pack 2016": {
+  "existing": 241,
+  ".png": 15,
+  ".svg": 5
+ },
+ "2D assets/Isometric Blocks": {
+  "existing": 135,
+  ".png": 8,
+  ".svg": 1
+ },
+ "2D assets/Isometric Medieval Town": {
+  "existing": 268,
+  ".png": 1
+ },
+ "2D assets/Isometric Miniature Bases": {
+  "existing": 321,
+  ".png": 2
+ },
+ "2D assets/Isometric Miniature Dungeon": {
+  ".png": 2
+ },
+ "2D assets/Isometric Miniature Farm": {
+  ".png": 2
+ },
+ "2D assets/Isometric Miniature Library": {
+  ".png": 2
+ },
+ "2D assets/Isometric Miniature Overworld": {
+  ".png": 1
+ },
+ "2D assets/Isometric Miniature Prototype": {
+  ".png": 2
+ },
+ "2D assets/Isometric Minigolf": {
+  "existing": 192,
+  ".png": 2
+ },
+ "2D assets/Isometric Modular Buildings": {
+  "existing": 404,
+  ".png": 1
+ },
+ "2D assets/Isometric Modular Roads": {
+  "existing": 1208,
+  ".png": 1
+ },
+ "2D assets/Isometric Nature": {
+  "existing": 752,
+  ".png": 1
+ },
+ "2D assets/Isometric Space Interior": {
+  "existing": 320,
+  ".png": 1
+ },
+ "2D assets/Isometric Tiles Base": {
+  "existing": 128,
+  ".png": 2
+ },
+ "2D assets/Isometric Tiles Buildings": {
+  "existing": 129,
+  ".png": 3
+ },
+ "2D assets/Isometric Tiles City": {
+  "existing": 139,
+  ".png": 3
+ },
+ "2D assets/Isometric Tiles Vehicles": {
+  "existing": 544,
+  ".png": 9
+ },
+ "2D assets/Isometric Tower Defense": {
+  "existing": 472,
+  ".png": 1
+ },
+ "2D assets/Isometric Vector Buildings": {
+  ".png": 613,
+  "existing": 45,
+  ".svg": 5
+ },
+ "2D assets/Isometric Vector Roads Base": {
+  ".png": 97,
+  ".svg": 1
+ },
+ "2D assets/Isometric Vector Roads Water": {
+  ".png": 43,
+  ".svg": 1
+ },
+ "2D assets/Isometric Watercraft": {
+  "existing": 232,
+  ".png": 30
+ },
+ "2D assets/Jumper Pack": {
+  "existing": 121,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Letter Tiles": {
+  "existing": 216,
+  ".png": 10,
+  ".svg": 1
+ },
+ "2D assets/Letter Tiles Redux": {
+  "existing": 600,
+  ".png": 11,
+  ".svg": 1
+ },
+ "2D assets/Light Masks": {
+  "existing": 456,
+  ".png": 1
+ },
+ "2D assets/Map Pack": {
+  "existing": 188,
+  ".png": 5,
+  ".svg": 1
+ },
+ "2D assets/Medals": {
+  "existing": 27,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Micro Roguelike": {
+  ".png": 6,
+  "existing": 320
+ },
+ "2D assets/Minimap Pack": {
+  ".png": 14,
+  "existing": 150
+ },
+ "2D assets/Monochrome Pirates": {
+  ".png": 9,
+  "existing": 408
+ },
+ "2D assets/Monochrome RPG Tileset": {
+  ".png": 8,
+  "existing": 419
+ },
+ "2D assets/Monster Builder Pack": {
+  "existing": 356,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/New Platformer Pack": {
+  ".png": 13,
+  ".ogg": 10,
+  "existing": 1299
+ },
+ "2D assets/Particle Pack": {
+  "existing": 192,
+  ".png": 1
+ },
+ "2D assets/Pattern Pack": {
+  "existing": 168,
+  ".png": 3,
+  ".svg": 84
+ },
+ "2D assets/Pattern Pack Extra": {
+  ".png": 167,
+  "existing": 5,
+  ".svg": 83
+ },
+ "2D assets/Pattern Pack Lines": {
+  "existing": 120,
+  ".png": 5,
+  ".svg": 60
+ },
+ "2D assets/Pattern Pack Pixel": {
+  ".png": 5,
+  "existing": 128
+ },
+ "2D assets/Physics Assets": {
+  "existing": 334,
+  ".png": 11,
+  ".svg": 7
+ },
+ "2D assets/Pico-8 City": {
+  ".png": 4,
+  "existing": 360
+ },
+ "2D assets/Pico-8 Platformer": {
+  ".png": 6,
+  "existing": 300
+ },
+ "2D assets/Pirate Pack": {
+  "existing": 396,
+  ".png": 6,
+  ".svg": 2
+ },
+ "2D assets/Pixel Line Platformer": {
+  ".png": 4,
+  "existing": 60
+ },
+ "2D assets/Pixel Platformer": {
+  ".png": 9,
+  "existing": 231
+ },
+ "2D assets/Pixel Platformer Blocks": {
+  ".png": 10,
+  "existing": 324
+ },
+ "2D assets/Pixel Platformer Farm Expansion": {
+  ".png": 4,
+  "existing": 112
+ },
+ "2D assets/Pixel Platformer Food Expansion": {
+  ".png": 4,
+  "existing": 112
+ },
+ "2D assets/Pixel Platformer Industrial Expansion": {
+  ".png": 4,
+  "existing": 112
+ },
+ "2D assets/Pixel Shmup": {
+  ".png": 6,
+  "existing": 144
+ },
+ "2D assets/Pixel Vehicle Pack": {
+  "existing": 75,
+  ".png": 5
+ },
+ "2D assets/Planets": {
+  "existing": 52,
+  ".png": 2
+ },
+ "2D assets/Platformer Assets Base": {
+  "existing": 332,
+  ".png": 7,
+  ".svg": 3
+ },
+ "2D assets/Platformer Assets Buildings": {
+  "existing": 98,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Candy": {
+  "existing": 95,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Extra Animations & Enemies": {
+  "existing": 165,
+  ".png": 9,
+  ".svg": 2
+ },
+ "2D assets/Platformer Assets Holiday": {
+  "existing": 74,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Ice": {
+  "existing": 96,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Mushroom": {
+  "existing": 51,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Pixel": {
+  "existing": 862,
+  ".png": 4
+ },
+ "2D assets/Platformer Assets Requests": {
+  "existing": 98,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Platformer Assets Tile Extensions": {
+  ".png": 12,
+  "existing": 363,
+  ".svg": 2
+ },
+ "2D assets/Platformer Bricks": {
+  "existing": 152,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Platformer Characters 1": {
+  "existing": 165,
+  ".png": 6,
+  ".svg": 5
+ },
+ "2D assets/Platformer Pack Industrial": {
+  "existing": 224,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/Platformer Pack Medieval": {
+  "existing": 269,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Platformer Pack Nautical": {
+  "existing": 241,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Platformer Pack Remastered": {
+  "existing": 420,
+  ".png": 11,
+  ".svg": 4
+ },
+ "2D assets/Playing Cards Pack": {
+  "existing": 276,
+  ".png": 9
+ },
+ "2D assets/Prototype Textures": {
+  "existing": 78,
+  ".png": 2,
+  ".svg": 13
+ },
+ "2D assets/Puzzle Pack 1": {
+  "existing": 172,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Puzzle Pack 2": {
+  "existing": 795,
+  ".png": 19,
+  ".svg": 15
+ },
+ "2D assets/RPG Tiles Vector": {
+  ".png": 233,
+  ".svg": 1
+ },
+ "2D assets/RPG Urban Pack": {
+  ".png": 6,
+  "existing": 576
+ },
+ "2D assets/RTS Medieval": {
+  "existing": 252,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/RTS Medieval (Pixel)": {
+  ".png": 4,
+  "existing": 207
+ },
+ "2D assets/RTS Sci-fi": {
+  "existing": 252,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/Racing Pack": {
+  "existing": 423,
+  ".png": 6,
+  ".svg": 3
+ },
+ "2D assets/Ranks Pack": {
+  "existing": 624,
+  ".png": 9,
+  ".svg": 4
+ },
+ "2D assets/Retro Textures Fantasy": {
+  "existing": 117,
+  ".png": 2
+ },
+ "2D assets/Retro Textures Liminal": {
+  ".png": 103,
+  "existing": 1
+ },
+ "2D assets/Road Textures": {
+  "existing": 192,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Road Textures (Classic)": {
+  "existing": 79,
+  ".png": 2,
+  ".svg": 1
+ },
+ "2D assets/Robot Pack": {
+  "existing": 52,
+  ".png": 4,
+  ".svg": 2
+ },
+ "2D assets/Roguelike Base Pack": {
+  ".png": 5
+ },
+ "2D assets/Roguelike Characters Pack": {
+  ".png": 4
+ },
+ "2D assets/Roguelike City Pack": {
+  ".png": 4,
+  "existing": 1036
+ },
+ "2D assets/Roguelike Dungeon Pack": {
+  ".png": 4
+ },
+ "2D assets/Roguelike Interior Pack": {
+  ".png": 4
+ },
+ "2D assets/Rolling Ball Assets": {
+  "existing": 118,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Rune Pack": {
+  "existing": 648,
+  ".png": 19,
+  ".svg": 3
+ },
+ "2D assets/Scribble Dungeons": {
+  "existing": 272,
+  ".png": 4,
+  ".svg": 2
+ },
+ "2D assets/Scribble Planes": {
+  ".png": 226,
+  "existing": 2,
+  ".svg": 111
+ },
+ "2D assets/Scribble Platformer": {
+  "existing": 208,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Scribble Platformer Expansion": {
+  ".png": 138,
+  "existing": 2,
+  ".svg": 68
+ },
+ "2D assets/Shape Characters": {
+  "existing": 208,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Shooting Gallery": {
+  "existing": 110,
+  ".png": 5,
+  ".svg": 1
+ },
+ "2D assets/Simple Space": {
+  "existing": 96,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/Simplified Platformer Pack": {
+  "existing": 91,
+  ".png": 5,
+  ".svg": 2
+ },
+ "2D assets/Sketch Desert": {
+  ".png": 2,
+  "existing": 244
+ },
+ "2D assets/Sketch Town": {
+  ".png": 2,
+  "existing": 348
+ },
+ "2D assets/Sketch Town Expansion": {
+  ".png": 2,
+  "existing": 236
+ },
+ "2D assets/Skyboxes": {
+  ".png": 3,
+  "existing": 5
+ },
+ "2D assets/Skyboxes Space": {
+  ".png": 8
+ },
+ "2D assets/Smilies": {
+  "existing": 26,
+  ".png": 2
+ },
+ "2D assets/Smoke Particles": {
+  "existing": 77,
+  ".png": 2
+ },
+ "2D assets/Sokoban Pack": {
+  "existing": 204,
+  ".png": 6,
+  ".svg": 1
+ },
+ "2D assets/Space Shooter Extension": {
+  "existing": 556,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Space Shooter Remastered": {
+  "existing": 298,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Splat Pack": {
+  "existing": 72,
+  ".png": 1,
+  ".svg": 37
+ },
+ "2D assets/Sports Pack": {
+  "existing": 187,
+  ".png": 19,
+  ".svg": 14
+ },
+ "2D assets/Tank Pack": {
+  "existing": 176,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Tappy Plane": {
+  "existing": 79,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Tiny Battle": {
+  ".png": 4,
+  "existing": 198
+ },
+ "2D assets/Tiny City": {
+  ".png": 131,
+  "existing": 5
+ },
+ "2D assets/Tiny Dungeon": {
+  ".png": 4,
+  "existing": 132
+ },
+ "2D assets/Tiny Factory": {
+  ".png": 136
+ },
+ "2D assets/Tiny Farm": {
+  ".png": 4,
+  "existing": 132
+ },
+ "2D assets/Tiny Ski": {
+  ".png": 4,
+  "existing": 132
+ },
+ "2D assets/Tiny Town": {
+  ".png": 4,
+  "existing": 132
+ },
+ "2D assets/Toon Characters": {
+  "existing": 664,
+  ".png": 13,
+  ".svg": 6
+ },
+ "2D assets/Topdown Shooter": {
+  "existing": 623,
+  ".png": 6,
+  ".svg": 2
+ },
+ "2D assets/Topdown Shooter (Pixel)": {
+  ".png": 4
+ },
+ "2D assets/Topdown Tanks": {
+  "existing": 86,
+  ".png": 3,
+  ".svg": 1
+ },
+ "2D assets/Topdown Tanks Remastered": {
+  "existing": 374,
+  ".png": 8,
+  ".svg": 1
+ },
+ "2D assets/Tower Defense": {
+  "existing": 598,
+  ".png": 4,
+  ".svg": 1
+ },
+ "2D assets/Voxel Expansion Pack": {
+  "existing": 130,
+  ".png": 5,
+  ".svg": 1
+ },
+ "2D assets/Voxel Pack": {
+  "existing": 190,
+  ".png": 7,
+  ".svg": 3
+ },
+ "2D assets/Yellow Paint Pack": {
+  "existing": 26,
+  ".png": 1,
+  ".svg": 13
+ },
+ "3D assets/Animated Characters Bundle": {
+  ".glb": 62,
+  ".png": 78,
+  ".svg": 73
+ },
+ "3D assets/Animated Characters Protanogists": {
+  "existing": 15,
+  ".png": 6,
+  ".svg": 5
+ },
+ "3D assets/Animated Characters Retro": {
+  "existing": 15,
+  ".png": 6
+ },
+ "3D assets/Animated Characters Survivors": {
+  "existing": 20,
+  ".png": 6
+ },
+ "3D assets/Blaster Kit": {
+  ".png": 46,
+  "existing": 40
+ },
+ "3D assets/Blocky Characters": {
+  ".png": 73,
+  "existing": 18
+ },
+ "3D assets/Brick Kit": {
+  ".png": 295,
+  "existing": 302
+ },
+ "3D assets/Building Kit": {
+  ".png": 86,
+  "existing": 79
+ },
+ "3D assets/Car Kit": {
+  ".png": 54,
+  "existing": 50
+ },
+ "3D assets/Castle Kit": {
+  ".png": 88,
+  "existing": 76
+ },
+ "3D assets/City Kit - Commercial": {
+  ".png": 50,
+  "existing": 41
+ },
+ "3D assets/City Kit - Industrial": {
+  ".png": 48,
+  ".glb": 37
+ },
+ "3D assets/City Kit - Roads": {
+  ".png": 102,
+  ".glb": 95
+ },
+ "3D assets/City Kit - Suburban": {
+  ".png": 51,
+  "existing": 40
+ },
+ "3D assets/Coaster Kit": {
+  ".png": 189,
+  "existing": 187
+ },
+ "3D assets/Cube Pets": {
+  ".png": 28,
+  "existing": 24
+ },
+ "3D assets/Factory Kit": {
+  ".png": 150,
+  "existing": 143
+ },
+ "3D assets/Fantasy Town Kit": {
+  ".png": 174,
+  "existing": 167
+ },
+ "3D assets/Food Kit": {
+  ".png": 204,
+  "existing": 200
+ },
+ "3D assets/Furniture Kit": {
+  ".png": 562,
+  "existing": 140
+ },
+ "3D assets/Graveyard Kit": {
+  ".png": 96,
+  "existing": 91
+ },
+ "3D assets/Hexagon Kit": {
+  ".png": 81,
+  "existing": 72
+ },
+ "3D assets/Holiday Kit": {
+  ".png": 104,
+  "existing": 99
+ },
+ "3D assets/Marble Kit": {
+  ".png": 173,
+  "existing": 162
+ },
+ "3D assets/Mini Arcade": {
+  ".png": 29,
+  "existing": 20
+ },
+ "3D assets/Mini Arena": {
+  ".png": 27,
+  "existing": 22
+ },
+ "3D assets/Mini Characters": {
+  ".png": 47,
+  ".glb": 43
+ },
+ "3D assets/Mini Dungeon": {
+  ".png": 37,
+  ".glb": 29,
+  "existing": 1
+ },
+ "3D assets/Mini Forest": {
+  ".png": 27,
+  "existing": 22
+ },
+ "3D assets/Mini Shop": {
+  ".png": 41,
+  ".glb": 30
+ },
+ "3D assets/Mini Skate": {
+  ".png": 49,
+  ".glb": 42
+ },
+ "3D assets/Minigolf Kit": {
+  ".png": 135,
+  "existing": 128
+ },
+ "3D assets/Modular Buildings": {
+  ".png": 117,
+  "existing": 108
+ },
+ "3D assets/Modular Cave Kit": {
+  ".png": 49,
+  "existing": 40
+ },
+ "3D assets/Modular Dungeon Kit": {
+  ".png": 48,
+  "existing": 39
+ },
+ "3D assets/Modular Space Kit": {
+  ".png": 49,
+  "existing": 40
+ },
+ "3D assets/Nature Kit": {
+  "existing": 329,
+  ".png": 2
+ },
+ "3D assets/Nature Kit (Classic)": {
+  ".bin": 232,
+  ".gltf": 232,
+  ".png": 2
+ },
+ "3D assets/Pirate Kit": {
+  ".png": 77,
+  "existing": 72
+ },
+ "3D assets/Platformer Kit": {
+  ".png": 160,
+  "existing": 153
+ },
+ "3D assets/Prototype Kit": {
+  ".png": 155,
+  "existing": 145
+ },
+ "3D assets/Racing Kit": {
+  ".png": 11,
+  "existing": 112
+ },
+ "3D assets/Retro Fantasy Kit": {
+  ".png": 144,
+  "existing": 105,
+  ".glb": 55
+ },
+ "3D assets/Retro Urban Kit": {
+  ".png": 192,
+  "existing": 124
+ },
+ "3D assets/Road Block Kit": {
+  ".png": 324,
+  ".glb": 317,
+  "existing": 2
+ },
+ "3D assets/Space Kit": {
+  "existing": 153,
+  ".png": 2
+ },
+ "3D assets/Space Station Kit": {
+  ".png": 104,
+  "existing": 97,
+  ".glb": 80
+ },
+ "3D assets/Survival Kit": {
+  ".png": 87,
+  "existing": 80
+ },
+ "3D assets/Tower Defense (Classic)": {
+  "existing": 119,
+  ".png": 2
+ },
+ "3D assets/Tower Defense Kit": {
+  ".png": 166,
+  "existing": 160
+ },
+ "3D assets/Toy Car Kit": {
+  ".png": 169,
+  "existing": 159
+ },
+ "3D assets/Train Kit": {
+  ".png": 110,
+  "existing": 103
+ },
+ "3D assets/Watercraft Pack": {
+  ".png": 50,
+  "existing": 46
+ },
+ "3D assets/Weapon Pack": {
+  "existing": 37,
+  ".png": 63,
+  ".svg": 1
+ },
+ "Audio/Casino Audio": {
+  "existing": 54,
+  ".ogg": 1,
+  ".png": 1
+ },
+ "Audio/Digital Audio": {
+  ".ogg": 62,
+  ".png": 1
+ },
+ "Audio/Foley Sounds": {
+  ".ogg": 85,
+  ".png": 1
+ },
+ "Audio/Impact Sounds": {
+  ".ogg": 128,
+  "existing": 3
+ },
+ "Audio/Interface Sounds": {
+  ".ogg": 100,
+  ".png": 1
+ },
+ "Audio/Music Jingles": {
+  ".ogg": 85,
+  ".png": 1
+ },
+ "Audio/Music Loops": {
+  ".ogg": 29,
+  ".png": 1
+ },
+ "Audio/RPG Audio": {
+  ".ogg": 51,
+  ".png": 1
+ },
+ "Audio/Retro Sounds 1": {
+  ".ogg": 34,
+  ".png": 1
+ },
+ "Audio/Retro Sounds 2": {
+  ".ogg": 65,
+  ".png": 1
+ },
+ "Audio/Sci-Fi Sounds": {
+  ".ogg": 73,
+  ".png": 1
+ },
+ "Audio/Synth Voice 1": {
+  ".ogg": 100,
+  ".png": 1
+ },
+ "Audio/Synth Voice 2": {
+  ".ogg": 225,
+  "existing": 1
+ },
+ "Audio/UI Audio": {
+  ".ogg": 51,
+  ".png": 1
+ },
+ "Audio/Voiceover Pack": {
+  ".ogg": 94,
+  ".png": 1
+ },
+ "Audio/Voiceover Pack Fighter": {
+  ".ogg": 47,
+  ".png": 1
+ },
+ "Goodies/Wallpapers": {
+  ".jpg": 6
+ },
+ "Icons/Board Game Icons": {
+  "existing": 513,
+  ".png": 3,
+  ".svg": 253
+ },
+ "Icons/Board Game Info": {
+  "existing": 576,
+  ".png": 1,
+  ".svg": 288
+ },
+ "Icons/Game Icons": {
+  "existing": 420,
+  ".png": 5,
+  ".svg": 2
+ },
+ "Icons/Game Icons Expansion": {
+  "existing": 358,
+  ".png": 7,
+  ".svg": 2
+ },
+ "Icons/Game Icons Fighter Expansion": {
+  "existing": 154,
+  ".png": 7,
+  ".svg": 2
+ },
+ "Icons/Input Prompts": {
+  "existing": 3511,
+  ".otf": 17,
+  ".ttf": 17,
+  ".svg": 1035,
+  ".png": 14
+ },
+ "Icons/Input Prompts Pixel": {
+  ".png": 3,
+  "existing": 816
+ },
+ "Icons/Input Prompts Pixel 1-Bit": {
+  ".png": 5,
+  "existing": 1632
+ },
+ "Other/Construct samples 1": {
+  ".png": 1
+ },
+ "Other/Construct samples 2": {
+  ".png": 2
+ },
+ "Other/Fonts": {
+  ".ttf": 16,
+  ".png": 1
+ },
+ "Other/Miniguides": {
+  ".png": 14,
+  ".svg": 4
+ },
+ "UI assets/Cursor Pack": {
+  "existing": 728,
+  ".png": 1,
+  ".svg": 364
+ },
+ "UI assets/Cursor Pixel Pack": {
+  ".png": 3,
+  "existing": 220
+ },
+ "UI assets/Fantasy UI Borders": {
+  "existing": 280,
+  ".png": 2,
+  ".svg": 1
+ },
+ "UI assets/Mobile Controls": {
+  ".png": 24,
+  "existing": 939,
+  ".svg": 447
+ },
+ "UI assets/UI Adventure Pack": {
+  "existing": 87,
+  ".png": 3,
+  ".svg": 1
+ },
+ "UI assets/UI Pack": {
+  "existing": 1304,
+  ".png": 7,
+  ".ogg": 6
+ },
+ "UI assets/UI Pack - Adventure": {
+  "existing": 256,
+  ".png": 4,
+  ".svg": 128
+ },
+ "UI assets/UI Pack - Pixel Adventure": {
+  ".png": 10,
+  "existing": 504
+ },
+ "UI assets/UI Pack - Sci-fi": {
+  "existing": 837,
+  ".ttf": 2,
+  ".png": 3,
+  ".svg": 355
+ },
+ "UI assets/UI Pixel Pack": {
+  ".png": 3
+ }
+}

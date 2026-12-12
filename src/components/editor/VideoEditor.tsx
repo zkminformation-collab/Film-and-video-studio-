@@ -46,7 +46,7 @@ import { KenneyPanel } from './KenneyPanel';
 
 const isPlayableMedia = (clip?: TimelineClip) => {
   const url = clip?.assetUrl ?? '';
-  return url.startsWith('/studio-media/audio/') || url.startsWith('/assets/production-pack/') || (url.startsWith('/api/production-pack/') && url.endsWith('.wav')) ||
+  return url.startsWith('data:video/mp4;') || (url.startsWith('/studio-media/') && url.endsWith('.ogg')) || url.startsWith('/assets/production-pack/') || (url.startsWith('/api/production-pack/') && url.endsWith('.wav')) ||
     (url.startsWith('/api/cartoon-assets/') && /\.(?:mp4|wav)$/i.test(url));
 };
 
@@ -470,7 +470,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({ activeFilm, storyTimel
     currentTime >= clip.start && currentTime < clip.start + clip.duration);
 
   function addLibraryItem(name: string, assetUrl: string, seconds?: number) {
-    const audio = seconds !== undefined;
+    const audio = seconds !== undefined && !assetUrl.startsWith('data:video/mp4;');
     const trackId = audio ? 'a2' : 'v1';
     const start = clips.filter(c => c.trackId === trackId).reduce((end,c)=>Math.max(end,c.start+c.duration),currentTime);
     const clip: TimelineClip = {

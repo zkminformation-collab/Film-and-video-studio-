@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 const ModelStill = lazy(()=>import('./ModelStill'));
 type Item = [string,string,number?];
-const groups = ['Studio','Sprites','Icons','UI','Vector','Audio','Models','FBX'];
+const groups = ['Studio','Sprites','Icons','UI','Vector','Audio','Motion','Models','FBX','Packs'];
 
 export function KenneyPanel({add}: {add:(name:string,url:string,duration?:number)=>void}) {
   const [group,setGroup]=useState('Studio');
@@ -22,7 +22,7 @@ export function KenneyPanel({add}: {add:(name:string,url:string,duration?:number
     const words=query.toLowerCase().trim().split(/\s+/);
     return rows.filter(([title])=>words.every(word=>title.toLowerCase().includes(word)));
   },[rows,query]);
-  const model=group==='Models'||group==='FBX';
+  const model=group==='Motion'||group==='Models'||group==='FBX';
   return <section className="bg-black/25 p-3 rounded-lg border border-white/10 space-y-3 text-xs">
     <h3 className="font-semibold text-cyan-200">Studio &amp; Kenney · ಮಾಧ್ಯಮ</h3>
     <select aria-label="Asset category" className="w-full p-2 bg-slate-900 rounded" value={group} onChange={e=>{
@@ -39,7 +39,7 @@ export function KenneyPanel({add}: {add:(name:string,url:string,duration?:number
       </div>}
     {selected && <div className="rounded bg-white/5 p-2 break-all">
       {selected[0]}
-      {model ? <Suspense fallback="Loading…"><ModelStill key={selected[1]} url={selected[1]} add={img=>add(selected[0],img)}/></Suspense>
+      {model ? <Suspense fallback="Loading…"><ModelStill key={selected[1]} url={selected[1]} add={(img,duration)=>add(selected[0],img,duration)}/></Suspense>
         : <>{selected[2] ? <audio className="w-full" controls src={selected[1]}/> : <img className="h-32 mx-auto object-contain" src={selected[1]} alt={selected[0]}/>}
           <button className="py-2 text-cyan-300" onClick={()=>add(...selected)}>+ ಟೈಮ್‌ಲೈನ್‌ಗೆ ಸೇರಿಸಿ</button></>}
       <a className="block text-slate-300 underline" href={selected[1]} download>Download</a>
