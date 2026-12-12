@@ -6,4 +6,6 @@ The numbered archives share a root. Extract them together. inventory.json counts
 
 This is a media subset. Archive and Early access folders, alternative 3D formats, source project files and some auxiliary formats are not part of this mirror/import. Folder coverage does not establish completeness against the live Kenney website.
 
-Coverage check, 12 December 2026. All 16 titles visible on the [official first page](https://kenney.nl/assets) match folders in inventory.json, allowing for City Kit title punctuation. See tests/kenney-motion.test.mjs for the exact comparison. Pages 2–14 were unavailable for independent verification. A title match only indicates representation, not a byte-for-byte copy of every pack format.
+## Official directory reconciliation
+
+On 12 December 2026 the live [Kenney directory](https://kenney.nl/assets) listed 219 titles across 14 pages. The ordered links, archive checksums and matching inventory paths are in public/assets/kenney/official/index.json. The previous cached first-page check has been superseded by this full list. Of the 219 entries, 37 are verified direct CC0 downloads, including the 36 titles without an exact normalized folder match and Road Block Kit. The other 182 map to media in this collection. A folder match indicates pack coverage, not an identical copy of every upstream file or version. The editor directory links to the official source for each pack and provides the original ZIP when available.

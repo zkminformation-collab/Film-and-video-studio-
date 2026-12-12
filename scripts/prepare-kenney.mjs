@@ -55,6 +55,40 @@ for(const [pack,path,seconds] of json(extra+'/files.json')){
  else if(path.endsWith('.svg')) groups.Vector.push(row)
  else groups.Packs.push(row)
 }
+const catalog='public/assets/kenney/official'
+const packs=json(catalog+'/index.json')
+const inventory=json('asset-packs/extended/inventory.json')
+const mediaURL=path=>'/studio-media/'+path.split('/').map(encodeURIComponent).join('/')
+const index=[]
+
+for(const pack of packs){
+ const {slug,source,zip,inventoryFolder}=pack
+ const search=inventoryFolder||'official/'+slug
+ if(zip){
+  const bytes=readFileSync(catalog+'/'+zip)
+  if(createHash('sha256').update(bytes).digest('hex')!==pack.sha256)throw Error(zip)
+  const hashes=new Set()
+  const archive=await JSZip.loadAsync(bytes)
+  for(const entry of Object.values(archive.files)){
+   if(entry.dir||!entry.name.match(/\.(png|jpg|glb|svg)$/i))continue
+   const path=search+'/'+entry.name
+   if(path.includes('\\')||path.split('/').includes('..'))throw Error(path)
+   const content=await entry.async('nodebuffer')
+   if(/\.svg$/i.test(path)&&/<script|<foreignObject|\son\w+\s*=|javascript:/i.test(content.toString()))continue
+   const hash=createHash('sha256').update(content).digest('hex')
+   mkdirSync(root+'/'+path.slice(0,path.lastIndexOf('/')),{recursive:true})
+   writeFileSync(root+'/'+path,content)
+   if(hashes.has(hash))continue
+   hashes.add(hash)
+   const category=/\.glb$/i.test(path)?'Models':/\.svg$/i.test(path)?'Vector':'Packs'
+   groups[category].push([path,mediaURL(path)])
+  }
+ }else if(!inventory[inventoryFolder])throw Error(slug)
+ const types=Object.keys(groups).filter(key=>groups[key].some(([name])=>name.startsWith(search+'/')))
+ if(!types.length&&!zip)throw Error('No indexed media for '+slug)
+ index.push({slug,source,zip,search,types})
+}
+
 for(const row of groups.Models){
  const path=decodeURIComponent(row[1].replace('/studio-media/',root+'/'))
  const data=readFileSync(path)
@@ -66,6 +100,8 @@ for(const row of groups.Models){
  }
  if(model.animations?.some(a=>!/targeting pose/i.test(a.name || '')))groups.Motion.push(row)
 }
+for(const item of index)if(groups.Motion.some(([name])=>name.startsWith(item.search+'/')))item.types.unshift('Motion')
+writeFileSync(root+'/Directory.json',JSON.stringify(index))
 groups.Motion.sort(([a],[b])=>Number(!a.endsWith('/walk.glb'))-Number(!b.endsWith('/walk.glb'))||a.localeCompare(b))
 for(const [group,rows] of Object.entries(groups)){
  if(!rows.length)throw Error(group)
