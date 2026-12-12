@@ -1,0 +1,77 @@
+{
+ "license": "CC0-1.0",
+ "author": "Kenney",
+ "mirror": "https://github.com/bill2432/kenney-2d-mirror",
+ "packs": [
+  {
+   "file": "tiny-town.zip",
+   "source": "https://kenney.nl/assets/tiny-town",
+   "png": 136,
+   "optimized": 0,
+   "bytes": 177202
+  },
+  {
+   "file": "roguelike-rpg-pack.zip",
+   "source": "https://kenney.nl/assets/roguelike-rpg-pack",
+   "png": 5,
+   "optimized": 1,
+   "bytes": 712354
+  },
+  {
+   "file": "rpg-urban-pack.zip",
+   "source": "https://kenney.nl/assets/rpg-urban-pack",
+   "png": 490,
+   "optimized": 0,
+   "bytes": 288821
+  },
+  {
+   "file": "new-platformer-pack.zip",
+   "source": "https://kenney.nl/assets/new-platformer-pack",
+   "png": 879,
+   "optimized": 0,
+   "bytes": 3232568
+  },
+  {
+   "file": "pixel-platformer.zip",
+   "source": "https://kenney.nl/assets/pixel-platformer",
+   "png": 240,
+   "optimized": 0,
+   "bytes": 251149
+  },
+  {
+   "file": "tiny-dungeon.zip",
+   "source": "https://kenney.nl/assets/tiny-dungeon",
+   "png": 136,
+   "optimized": 0,
+   "bytes": 93317
+  },
+  {
+   "file": "foliage-pack.zip",
+   "source": "https://kenney.nl/assets/foliage-pack",
+   "png": 219,
+   "optimized": 2,
+   "bytes": 2222475
+  },
+  {
+   "file": "1-bit-pack.zip",
+   "source": "https://kenney.nl/assets/1-bit-pack",
+   "png": 14,
+   "optimized": 0,
+   "bytes": 657098
+  },
+  {
+   "file": "micro-roguelike.zip",
+   "source": "https://kenney.nl/assets/micro-roguelike",
+   "png": 326,
+   "optimized": 0,
+   "bytes": 169447
+  },
+  {
+   "file": "ui-pack.zip",
+   "source": "https://kenney.nl/assets/ui-pack",
+   "png": 870,
+   "optimized": 15,
+   "bytes": 1182487
+  }
+ ]
+}
