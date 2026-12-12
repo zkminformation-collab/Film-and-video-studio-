@@ -19,6 +19,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { generateGeminiTtsContent } from './server/geminiTts.ts';
 import { generateFreeScreenplay, ScreenplayProviderError } from './server/openRouterScreenplay.ts';
 import { createCartoonStoryPlan, readCartoonStoryRequest } from './server/cartoonStoryPlan.ts';
 import { canAccessCartoonProject, createCartoonProjectAccessRouter } from './server/cartoonProjectAccess.ts';
@@ -968,26 +969,10 @@ async function synthesizeSpeechAudio(params: {
         .filter(Boolean)
         .join(', ');
 
-      const ttsResponse = await ai.models.generateContent({
-        model: 'gemini-3.8-flash-lite-tts',
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: `Speak the following dialogue with ${styleHints}. Read only the dialogue below.\n\n${params.cleanText}`,
-              },
-            ],
-          },
-        ],
-        config: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: geminiVoice },
-            },
-          },
-        },
+      const ttsResponse = await generateGeminiTtsContent(ai, {
+        text: params.cleanText,
+        style: styleHints || 'Clear natural voice actor dialogue',
+        voiceName: geminiVoice,
       });
 
       const inlineAudio = ttsResponse.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData;
@@ -4022,6 +4007,17 @@ app.post('/api/images/generate', async (req, res) => {
     const images = await generateStudioImages({
       ...input, ownerUserId: undefined, projectMedia: false,
     });
+    if (images.failures?.length) {
+      res.status(207).json({
+        success: true,
+        partial: true,
+        count: images.length,
+        images,
+        failures: images.failures,
+        providers: getImageProviderStatus(),
+      });
+      return;
+    }
     res.json({
       success: true,
       count: images.length,

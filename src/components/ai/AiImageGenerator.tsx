@@ -313,7 +313,10 @@ export const AiImageGenerator: React.FC<AiImageGeneratorProps> = ({
       setImages((prev) => [...created, ...prev]);
       if (created[0]) setSelectedImage(created[0]);
       if (data.providers) setProviders(data.providers);
-      showNotice(`Generated ${created.length} image(s) and auto-saved to Media Library.`);
+      const failedCount = Array.isArray(data.failures) ? data.failures.length : 0;
+      showNotice(failedCount
+        ? `Generated ${created.length} image(s); ${failedCount} image(s) failed. Saved images are in the Media Library.`
+        : `Generated ${created.length} image(s) and auto-saved to Media Library.`);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Image generation failed.');
     } finally {
