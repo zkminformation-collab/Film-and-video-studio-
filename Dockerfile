@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg curl unzip ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg curl xz-utils unzip ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
   && curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.5"
 

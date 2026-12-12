@@ -42,9 +42,11 @@ import { handleImageError } from '../../utils/imageUtils';
 import { BuiltinProductionLibrary } from '../media/BuiltinProductionLibrary';
 import { builtinProductionAssets, type BuiltinProductionAsset } from '../../data/builtinProductionAssets';
 
+import { KenneyPanel } from './KenneyPanel';
+
 const isPlayableMedia = (clip?: TimelineClip) => {
   const url = clip?.assetUrl ?? '';
-  return url.startsWith('/assets/production-pack/') || (url.startsWith('/api/production-pack/') && url.endsWith('.wav')) ||
+  return url.startsWith('/studio-media/audio/') || url.startsWith('/assets/production-pack/') || (url.startsWith('/api/production-pack/') && url.endsWith('.wav')) ||
     (url.startsWith('/api/cartoon-assets/') && /\.(?:mp4|wav)$/i.test(url));
 };
 
@@ -458,7 +460,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({ activeFilm, storyTimel
 
   // Active video frame to show in preview based on playhead
   const currentVideoClip = clips.find(
-    (c) => c.type === 'video' && currentTime >= c.start && currentTime <= c.start + c.duration
+    (c) => c.type === 'video' && currentTime >= c.start && currentTime < c.start + c.duration
   );
   const audibleOrVisible = (clip: TimelineClip) => {
     const track = tracks.find((item) => item.id === clip.trackId);
@@ -466,6 +468,23 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({ activeFilm, storyTimel
   };
   const activePlayableClips = clips.filter((clip) => isPlayableMedia(clip) && audibleOrVisible(clip) &&
     currentTime >= clip.start && currentTime < clip.start + clip.duration);
+
+  function addLibraryItem(name: string, assetUrl: string, seconds?: number) {
+    const audio = seconds !== undefined;
+    const trackId = audio ? 'a2' : 'v1';
+    const start = clips.filter(c => c.trackId === trackId).reduce((end,c)=>Math.max(end,c.start+c.duration),currentTime);
+    const clip: TimelineClip = {
+      id: crypto.randomUUID(), name, assetUrl, trackId, start,
+      type: audio ? 'audio' : 'video', duration: seconds ?? 5,
+      color: audio ? '#10b981' : '#0891b2', speed: 1, volume: 1,
+    };
+    setIsPlaying(false);
+    setClips(prev=>[...prev,clip]);
+    setSelectedClipId(clip.id);
+    setTotalDuration(prev=>Math.max(prev,start+clip.duration));
+    setCurrentTime(start);
+    setImportedFilmInfo('Added '+name);
+  }
 
   function addProductionAsset(asset: BuiltinProductionAsset) {
     if (!asset.durationSec) return;
@@ -959,6 +978,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({ activeFilm, storyTimel
           {/* TAB 3: EFFECTS & LUTS */}
           {activeTab === 'effects' && (
             <div className="space-y-4">
+              <KenneyPanel add={addLibraryItem} />
               <BuiltinProductionLibrary title="Video, VFX and audio clips" folders={['Video', 'VFX', 'Audio']} onAdd={addProductionAsset} />
               <div className="flex items-center justify-between border-b border-purple-500/20 pb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-purple-300 font-mono">

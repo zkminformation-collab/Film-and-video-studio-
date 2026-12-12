@@ -1,0 +1,1 @@
+Kenney CC0 sound effects, jingles and voice clips from the ten Kenney batches of https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055/audio . Original pack URLs and license details are in that revision's SOURCES.md and ATTRIBUTION.md. Original OGG streams are preserved. durations.json records seconds reported by ffprobe.

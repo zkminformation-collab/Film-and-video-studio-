@@ -270,6 +270,7 @@ app.use('/src/assets/images', express.static(path.resolve(__dirname, 'src/assets
 app.use('/assets/images', express.static(path.resolve(__dirname, 'public/assets/images')));
 app.use('/assets/images', express.static(path.resolve(__dirname, 'src/assets/images')));
 app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
+app.use('/studio-media', express.static(path.resolve(process.cwd(), '.data/kenney'), { fallthrough: false }));
 app.use('/assets', express.static(path.resolve(__dirname, 'public/assets')));
 function mediaAccess(req: express.Request) {
   return createStudioMediaAccess(studioMediaViewer(req), listCartoonProjects(), listLibraryUploadedAssets());
