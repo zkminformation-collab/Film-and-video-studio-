@@ -73,6 +73,19 @@ test('an owned chapter progresses from preview through approval to a verified MP
       assert.equal(scene.imageStatus, 'ready', scene.lastError);
       assert.equal(scene.imageProvider, 'Studio illustrated storyboard draft');
     }
+
+    const short = createCartoonProject({
+      name: 'Vertical short', storyPrompt: 'A bird searches for its nest.',
+      projectType: 'Short Cartoon Video', animationStyle: '3D Stylized Cartoon', aspectRatio: '9:16',
+    });
+    saveCartoonStoryPlan(short.id, plan);
+    const vertical = openCartoonStoryProduction(short.id, 1);
+    const drafted = await preparePlannedCartoonMedia(vertical.id, 6, voiceWithCloudDisabled, {
+      sceneNumber: 1, allowStoryboardDraft: true,
+    });
+    assert.equal(drafted.scenes[0].imageStatus, 'ready', drafted.scenes[0].lastError);
+    assert.equal(drafted.scenes[0].imageProvider, 'Studio illustrated storyboard draft');
+    assert.equal(drafted.scenes[0].videoClipStatus, 'pending');
   } finally {
     providerKeys.forEach((key, index) => {
       if (savedKeys[index] !== undefined) process.env[key] = savedKeys[index];

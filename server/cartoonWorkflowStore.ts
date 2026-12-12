@@ -1843,7 +1843,7 @@ export async function preparePlannedCartoonMedia(
                 ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
               });
             } catch (error) {
-              if (!options?.allowStoryboardDraft || requiresCharacterMotion(project) ||
+              if (!options?.allowStoryboardDraft ||
                   !(error instanceof Error) || !error.message.startsWith('Scene image generation is unavailable.')) throw error;
               await renderStoryboardDraft({
                 setting: scene.production.location, action: scene.production.action, framing: scene.framing,

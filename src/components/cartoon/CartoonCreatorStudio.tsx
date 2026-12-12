@@ -2380,7 +2380,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           } else if (!activeProject.storyProduction || !sc.production) {
                             wanUnavailableReason = 'Create a production plan for this scene to use Wan GPU.';
                           } else if (sc.imageStatus !== 'ready') {
-                            wanUnavailableReason = 'Generate or upload a storyboard image in Step 6 first.';
+                            wanUnavailableReason = 'Prepare or upload the scene image below before using Wan GPU.';
                           }
                           const wanReasonId = `wan-unavailable-${sc.sceneNumber}`;
                           return (
@@ -2489,7 +2489,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                 </label>
                                 </div>
                               )}
-                              {sc.production && activeStepNumber === 6 && (
+                              {sc.production && (activeStepNumber === 6 || sc.imageStatus !== 'ready') && (
                                 <label className="block text-xs font-semibold">Upload image for scene {sc.sceneNumber}
                                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={Boolean(busyAction)}
                                     className="mt-1 block w-full text-xs"
@@ -2505,7 +2505,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   type="button"
                                   disabled={Boolean(busyAction)}
                                   onClick={() =>
-                                    void handleRunStep(activeProject.id, 7, {
+                                    void handleRunStep(activeProject.id, sc.production && sc.imageStatus !== 'ready' ? 6 : 7, {
                                       sceneNumber: sc.sceneNumber,
                                     })
                                   }
@@ -2516,7 +2516,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   }`}
                                 >
                                   <RefreshCw className="w-3 h-3" />
-                                  <span>{hasClipFail ? 'Retry Scene Clip' : 'Regenerate Clip'}</span>
+                                  <span>{sc.production && sc.imageStatus !== 'ready' ? 'Prepare Scene Image' : hasClipFail ? 'Retry Scene Clip' : 'Regenerate Clip'}</span>
                                 </button>
                                 {activeStepNumber === 7 && (
                                   <div className="space-y-1">
