@@ -141,6 +141,7 @@ interface CartoonFilmProject {
   chapters?: string[];
   storyPlan?: CartoonStoryPlan;
   storyProduction?: CartoonStoryProduction;
+  castIds?: Partial<Record<'hero'|'heroine',string>>;
   referenceImages?: ReferenceImageAsset[];
   storyPrompt: string;
   fullStory: string;
@@ -593,6 +594,34 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const saveCast = async (project:CartoonFilmProject, role:'hero'|'heroine', assetId:string|null, file?:File) => {
+    if (busyAction) return;
+    if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>10*1024*1024)) {
+      showToast('error','JPG, PNG ಅಥವಾ WebP ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ. ಗರಿಷ್ಠ 10 MB.');
+      return;
+    }
+    if (project.storyProduction && project.scenes.some(s=>s.imageStatus==='ready') &&
+        !window.confirm('ಪಾತ್ರ ಬದಲಿಸಿದರೆ ಈ ಅಧ್ಯಾಯದ ಸ್ವಯಂ ನಿರ್ಮಿತ ಚಿತ್ರ ಮತ್ತು ಕ್ಲಿಪ್‌ಗಳನ್ನು ಮತ್ತೆ ತಯಾರಿಸಬೇಕು. ಮುಂದುವರಿಯಬೇಕೇ?')) return;
+    setBusyAction('cast-'+role);
+    try {
+      const dataUrl = file && await new Promise<string>((resolve,reject)=>{
+        const reader = new FileReader();
+        reader.onload=()=>resolve(String(reader.result));
+        reader.onerror=()=>reject(new Error('ಚಿತ್ರ ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'));
+        reader.readAsDataURL(file);
+      });
+      const response = await projectFetch('/api/cartoon-projects/'+encodeURIComponent(project.id)+'/cast',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({role,assetId,upload:file?{name:file.name,mimeType:file.type,dataUrl}:undefined}),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || 'Could not save character.');
+      replaceProjectInState(data.project);
+      showToast('success',project.storyProduction ? 'ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ. Step 6 ಮತ್ತು 7 ಮತ್ತೆ ಚಲಾಯಿಸಿ.' : 'ಪಾತ್ರದ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ.');
+    } catch(error) {showToast('error',error instanceof Error ? error.message : 'Upload failed');}
+    finally {setBusyAction(null);}
   };
 
   const handleUploadReferenceImages = async (projectId: string, fileList: FileList | null) => {
@@ -2009,6 +2038,40 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                     </div>
                   );
                 })()}
+
+                {activeStepNumber <= 7 && (
+                  <section className={`rounded-xl border p-4 space-y-3 ${mutedSurface}`}>
+                    <h3 className="text-sm font-semibold">ಮುಖ್ಯ ಪಾತ್ರಗಳ ಚಿತ್ರಗಳು · Hero &amp; Heroine</h3>
+                    <p className="text-xs leading-relaxed opacity-80">
+                      {activeProject.storyProduction ? 'ಈ ಅಧ್ಯಾಯದ ಸ್ವಯಂ ನಿರ್ಮಿತ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ನೇರವಾಗಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ದೃಶ್ಯಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.' : 'ಹೊಸ ಅಧ್ಯಾಯ ಅಥವಾ ಎಪಿಸೋಡ್ ತೆರೆಯುವ ಮೊದಲು ಚಿತ್ರ ಆರಿಸಿ. ಹಳೆಯ ಅಧ್ಯಾಯದಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಬದಲಿಸಿ.'}
+                      {' '}ಪಾರದರ್ಶಕ ಹಿನ್ನೆಲೆಯ PNG ಉತ್ತಮ. JPG, PNG, WebP · 10 MB
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {(['hero','heroine'] as const).map(role=>{
+                        const label = role==='hero' ? 'ಹೀರೋ · Hero' : 'ಹೀರೋಯಿನ್ · Heroine';
+                        const choices = (activeProject.referenceImages || []).filter(a=>a.sourceType==='upload');
+                        const selected = choices.find(a=>a.id===activeProject.castIds?.[role]);
+                        return <div key={role} className="min-w-0 space-y-2">
+                          <div className="text-sm font-semibold">{label}</div>
+                          <div className="flex h-36 items-center justify-center rounded-xl bg-slate-500/10">
+                            {selected ? <img src={selected.url} alt={label} className="h-full w-full object-contain"/> : <span className="text-xs opacity-70">ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</span>}
+                          </div>
+                          <select aria-label={label} value={selected?.id || ''} disabled={!!busyAction}
+                            className={`block w-full rounded-lg border p-2 text-xs ${inputCls}`}
+                            onChange={event=>void saveCast(activeProject,role,event.target.value || null)}>
+                            <option value="">{selected ? 'ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ' : 'ಪ್ರಾಜೆಕ್ಟ್‌ನ ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ'}</option>
+                            {choices.map((asset,i)=><option key={asset.id} value={asset.id}>{i+1}. {asset.name}</option>)}
+                          </select>
+                          <label className="block cursor-pointer rounded-lg bg-blue-700 py-2 text-center text-xs font-semibold text-white focus-within:ring-2">
+                            {busyAction==='cast-'+role?'ಉಳಿಸಲಾಗುತ್ತಿದೆ…':'+ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್'}
+                            <input type="file" aria-label={label+' upload'} className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={!!busyAction}
+                              onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file) void saveCast(activeProject,role,null,file);}}/>
+                          </label>
+                        </div>;
+                      })}
+                    </div>
+                  </section>
+                )}
 
                 {/* STEPS 1 - 2: Project Setup, Story Prompt & Reference Assets */}
                 {activeStepNumber <= 2 && (
