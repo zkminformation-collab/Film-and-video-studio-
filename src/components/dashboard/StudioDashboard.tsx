@@ -1,3 +1,4 @@
+import { RenderStorage } from './RenderStorage';
 import React, { useState } from 'react';
 import type { StoryVideoLaunch } from '../cartoon/CartoonCreatorStudio';
 import {
@@ -690,6 +691,8 @@ export const StudioDashboard: React.FC<StudioDashboardProps> = ({
               </div>
             </div>
           )}
+
+          {(activeTab === 'all' || activeTab === 'projects') && <RenderStorage light={isLight} />}
 
           {/* Active Film Slate & Recent Activity (Always reachable + dedicated in My projects) */}
           {(activeTab === 'all' || activeTab === 'projects') && (

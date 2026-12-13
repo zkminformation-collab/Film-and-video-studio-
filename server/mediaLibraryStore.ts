@@ -615,3 +615,10 @@ export function deleteUploadedLibraryAsset(id: string): boolean {
   }
   return true;
 }
+
+export function removeExpiredCartoonLinks(ids: Set<string>) {
+  const urls = new Set([...ids].map(id => '/api/cartoon-projects/' + id + '/download-mp4'));
+  const items = readDb();
+  const kept = items.filter(item => !urls.has(item.url));
+  if (kept.length !== items.length) writeDb(kept);
+}

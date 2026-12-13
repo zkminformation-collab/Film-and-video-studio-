@@ -138,7 +138,18 @@ test('an owned chapter progresses from preview through approval to a verified MP
     await uploadCartoonSceneAudio(chapter.id, scene.sceneNumber, payload('dialogue.wav', 'audio/wav'), 'dialogue');
   }
 
-  for (const step of [9, 10, 11, 12, 13, 14]) runCartoonWorkflowStep(chapter.id, step);
+  const scored = runCartoonWorkflowStep(chapter.id, 9);
+  for (const scene of scored.scenes) {
+    assert.equal(scene.musicSfxStatus, 'ready');
+    assert.ok(fs.statSync(path.join('.data/cartoon-assets', path.basename(scene.soundtrackUrl))).size > 44);
+  }
+  const clip = path.join('.data/cartoon-assets', path.basename(scored.scenes[0].videoClipUrl));
+  const original = fs.readFileSync(clip);
+  fs.writeFileSync(clip, Buffer.alloc(original.length));
+  assert.equal(runCartoonWorkflowStep(chapter.id, 10).scenes[0].vfxStatus, 'pending');
+  assert.throws(() => runCartoonWorkflowStep(chapter.id, 12), /missing scene clips/i);
+  fs.writeFileSync(clip, original);
+  for (const step of [10, 11, 12, 13, 14]) runCartoonWorkflowStep(chapter.id, step);
   assert.throws(() => confirmFinalProjectApproval(chapter.id, false), /watch the final preview/i);
   assert.equal(confirmFinalProjectApproval(chapter.id, true).finalApprovalConfirmed, true);
   assert.equal(getVerifiedRenderMp4Path(chapter.id), null);
@@ -161,4 +172,6 @@ test('an owned chapter progresses from preview through approval to a verified MP
   const frame = time => execFileSync('ffmpeg', ['-v', 'error', '-ss', time, '-i', verified.filePath,
     '-map', '0:v:0', '-frames:v', '1', '-f', 'framemd5', '-'], { encoding: 'utf8' }).trim().split('\n').at(-1).split(',').at(-1);
   assert.notEqual(frame('1'), frame('2'), 'the imported scene must retain motion in the final MP4');
+  fs.truncateSync(verified.filePath, 64);
+  assert.equal(getVerifiedRenderMp4Path(chapter.id), null);
 });
