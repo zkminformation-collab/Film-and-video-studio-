@@ -2008,7 +2008,7 @@ export async function preparePlannedCartoonMedia(
           const currentAudio = plannedAssetPath(scene.dialogueAudioUrl, '.wav');
           if (currentAudio && audioLength(scene.dialogueAudioUrl) && scene.dialogueAudioStatus === 'ready' && !options?.regenerateDialogue) continue;
           if (!text && project.quickFilm) {
-            const score = cartoonScore(index%4);
+            const score = cartoonScore(scene.production.cues?.musicVariant ?? index%4);
             fs.writeFileSync(output,score);
             patches.set(scene.id,{dialogueAudioUrl:url,dialogueAudioStatus:'ready',soundtrackUrl:url,syncStatus:'pending',lastError:undefined});
             continue;
@@ -2188,7 +2188,7 @@ export function runCartoonWorkflowStep(
     const scores = new Map<number, string>();
     for (const sc of p.scenes) {
       if (!sc.soundtrackUrl) {
-        const key = (sc.sceneNumber - 1) % 4;
+        const key = sc.production?.cues?.musicVariant ?? (sc.sceneNumber - 1) % 4;
         if (!scores.has(key)) {
           const name = 'score-' + randomUUID() + '.wav';
           fs.writeFileSync(path.join(ASSETS_DIR, name), cartoonScore(key));
@@ -2567,7 +2567,7 @@ export async function renderAndVerifyCartoonMp4(
         await execFileAsync('ffmpeg', [
           '-v', 'error', '-nostdin', '-y', '-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', voicePcm,
           '-stream_loop', '-1', '-protocol_whitelist', 'file', '-i', soundtrack,
-          '-filter_complex', '[1:a]volume=0.22[fx];[0:a][fx]amix=inputs=2:duration=first:normalize=0',
+          '-filter_complex', '[1:a]volume=' + (sc.production?.cues?.musicGain ?? 0.22) + '[fx];[0:a][fx]amix=inputs=2:duration=first:normalize=0',
           '-t', String(durationSec), '-f', 's16le', mixedPcm,
         ], { timeout: 30_000, signal });
         pcm = fs.readFileSync(mixedPcm).subarray(0, expectedBytes);
