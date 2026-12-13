@@ -122,7 +122,7 @@ import {
   renderManhwaExport,
 } from './server/manhwaEngine.ts';
 import {
-  listCartoonProjects,
+  listCartoonProjects, cartoonStorageReport, startRenderRetention,
   getCartoonProject,
   createCartoonProject,
   deleteCartoonProject,
@@ -149,7 +149,7 @@ import {
 import {
   CARTOON_LIBRARY_CATALOG,
   PRODUCTION_TECH_STACK,
-  listLibraryUploadedAssets,
+  listLibraryUploadedAssets, removeExpiredCartoonLinks,
   saveUploadedLibraryAsset,
   syncCartoonProjectAssetsToLibrary,
   deleteUploadedLibraryAsset,
@@ -3361,6 +3361,10 @@ cartoonProjectsRouter.get('/', (_req, res) => {
   const projects = listCartoonProjects().filter(project =>
     canAccessCartoonProject(res.locals.studioViewer, project),
   );
+  if (_req.query.view === 'retention') {
+    res.json(cartoonStorageReport(projects));
+    return;
+  }
   res.json({ success: true, projects });
 });
 
@@ -5195,6 +5199,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
+    startRenderRetention(removeExpiredCartoonLinks);
     console.log(`🎬 Film & Video Studio server running on port ${PORT}`);
     if (process.env.STUDIO_S3_COMPATIBILITY_CHECK === 'true') {
       const missing = ['STUDIO_S3_BUCKET', 'STUDIO_S3_ACCESS_KEY', 'STUDIO_S3_SECRET_KEY']
