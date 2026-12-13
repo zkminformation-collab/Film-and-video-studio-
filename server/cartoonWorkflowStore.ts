@@ -179,6 +179,7 @@ export interface RenderExportSettings {
 }
 
 export interface CartoonFilmProject {
+  quickFilm?: boolean;
   creationRequestId?: string;
   id: string;
   ownerUserId?: string;
@@ -433,7 +434,7 @@ export function runQualityInspection(project: CartoonFilmProject): QualityIssueI
     if (
       sc.dialogueAudioStatus === 'missing' ||
       (sc.videoClipStatus === 'ready' && sc.dialogueAudioStatus !== 'ready') ||
-      !sc.dialogueText.trim()
+      (!sc.dialogueText.trim() && !project.quickFilm)
     ) {
       pushIssue(
         'missing_audio',
@@ -456,7 +457,7 @@ export function runQualityInspection(project: CartoonFilmProject): QualityIssueI
     }
 
     // 8. Missing subtitles
-    if (sc.subtitleStatus === 'missing' || (sc.dialogueAudioStatus === 'ready' && !sc.subtitleText.trim())) {
+    if (sc.subtitleStatus === 'missing' || (sc.dialogueAudioStatus === 'ready' && !sc.subtitleText.trim() && !(project.quickFilm && !sc.dialogueText.trim()))) {
       pushIssue(
         'missing_subtitles',
         sc.sceneNumber,
@@ -597,7 +598,7 @@ export function recomputeProjectSteps(project: CartoonFilmProject): CartoonFilmP
         : 'Waiting for confirmation',
     },
     16: {
-      status: !project.finalApprovalConfirmed
+      status: !project.finalApprovalConfirmed && !project.quickFilm
         ? 'locked'
         : project.renderJob?.status === 'failed'
         ? 'failed'
@@ -606,7 +607,7 @@ export function recomputeProjectSteps(project: CartoonFilmProject): CartoonFilmP
         : project.renderJob?.status === 'rendering'
         ? 'in_progress'
         : 'pending',
-      note: !project.finalApprovalConfirmed
+      note: !project.finalApprovalConfirmed && !project.quickFilm
         ? 'Locked until Final Approval'
         : project.renderJob?.status === 'completed' && project.renderJob.verified
         ? `MP4 rendered & verified (${Math.round((project.renderJob.fileSizeBytes || 0) / 1024)} KB)`
@@ -616,11 +617,11 @@ export function recomputeProjectSteps(project: CartoonFilmProject): CartoonFilmP
     },
     17: {
       status:
-        project.finalApprovalConfirmed && project.renderJob?.status === 'completed' && project.renderJob.verified
+        (project.finalApprovalConfirmed || project.quickFilm) && project.renderJob?.status === 'completed' && project.renderJob.verified
           ? 'complete'
           : 'locked',
       note:
-        project.finalApprovalConfirmed && project.renderJob?.status === 'completed' && project.renderJob.verified
+        (project.finalApprovalConfirmed || project.quickFilm) && project.renderJob?.status === 'completed' && project.renderJob.verified
           ? 'Verified MP4 ready to download'
           : 'Locked until Final Render & Verification',
     },
@@ -722,7 +723,7 @@ function computeAz23Steps(
   const scenes = project.scenes || [];
   const subtitlesReady = scenes.length > 0 && scenes.every((s) => s.subtitleStatus === 'ready');
   const renderDone =
-    project.finalApprovalConfirmed &&
+    (project.finalApprovalConfirmed || project.quickFilm) &&
     project.renderJob?.status === 'completed' &&
     Boolean(project.renderJob?.verified);
   const readyForApproval =
@@ -753,7 +754,7 @@ function computeAz23Steps(
     { stepNumber: 19, module: 'Quality Checker', creates: 'Detect and fix mistakes', status: flags.criticalOpenErrorsCount > 0 ? 'failed' : project.editingCompleted ? 'complete' : 'pending', note: flags.criticalOpenErrorsCount > 0 ? `${flags.criticalOpenErrorsCount} error(s) require fixing` : 'All quality checks passed', mappedLegacyStep: 14 },
     { stepNumber: 20, module: 'Preview Studio', creates: 'Preview complete movie', status: project.previewGenerated ? 'complete' : 'pending', note: project.previewGenerated ? 'Preview Ready (does not auto-approve)' : 'Generate movie preview', mappedLegacyStep: 12 },
     { stepNumber: 21, module: 'Final Approval', creates: 'User confirms final movie', status: !readyForApproval ? 'locked' : project.finalApprovalConfirmed ? 'complete' : 'waiting_confirmation', note: project.finalApprovalConfirmed ? 'Confirmed by creator' : readyForApproval ? 'Waiting for creator confirmation' : 'Complete editing & quality check first', mappedLegacyStep: 15 },
-    { stepNumber: 22, module: 'Render Studio', creates: 'Render MP4', status: !project.finalApprovalConfirmed ? 'locked' : project.renderJob?.status === 'failed' ? 'failed' : renderDone ? 'complete' : project.renderJob?.status === 'rendering' ? 'in_progress' : 'pending', note: renderDone ? `${project.renderJob.fileName} verified` : !project.finalApprovalConfirmed ? 'Locked until Final Approval' : 'Ready to encode MP4', mappedLegacyStep: 16 },
+    { stepNumber: 22, module: 'Render Studio', creates: 'Render MP4', status: !project.finalApprovalConfirmed && !project.quickFilm ? 'locked' : project.renderJob?.status === 'failed' ? 'failed' : renderDone ? 'complete' : project.renderJob?.status === 'rendering' ? 'in_progress' : 'pending', note: renderDone ? `${project.renderJob.fileName} verified` : !project.finalApprovalConfirmed && !project.quickFilm ? 'Locked until Final Approval' : 'Ready to encode MP4', mappedLegacyStep: 16 },
     { stepNumber: 23, module: 'Export Studio', creates: 'Download completed movie', status: renderDone ? 'complete' : 'locked', note: renderDone ? 'MP4, subtitles & backup ready' : 'Locked until Render completes', mappedLegacyStep: 17 },
   ];
 }
@@ -1192,6 +1193,7 @@ export function getCartoonProject(id: string): CartoonFilmProject | null {
 }
 
 export function createCartoonProject(input: {
+  quickFilm?: boolean;
   creationRequestId?: string;
   name: string;
   ownerUserId?: string;
@@ -1254,6 +1256,7 @@ export function createCartoonProject(input: {
   const created = recomputeProjectSteps({
     id,
     creationRequestId: input.creationRequestId,
+    quickFilm: Boolean(input.quickFilm && production),
     ownerUserId: input.ownerUserId,
     name: cleanName,
     movieTitle: String(input.movieTitle || cleanName).trim().slice(0, 120),
@@ -1927,6 +1930,7 @@ export async function preparePlannedCartoonMedia(
           if (!original || !findSceneImage(original)) {
             let generated;
             try {
+              if (project.quickFilm) throw new Error('Scene image generation is unavailable. Local storyboard mode.');
               [generated] = await generateStudioImages({
                 prompt: `${hasCast ? 'Create an empty background plate without characters or people. Leave the foreground clear.' : castDirection(project)}\nSet layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
                 style: project.animationStyle, aspectRatio: project.aspectRatio,
@@ -2003,6 +2007,12 @@ export async function preparePlannedCartoonMedia(
           const text = scene.dialogueText.trim();
           const currentAudio = plannedAssetPath(scene.dialogueAudioUrl, '.wav');
           if (currentAudio && audioLength(scene.dialogueAudioUrl) && scene.dialogueAudioStatus === 'ready' && !options?.regenerateDialogue) continue;
+          if (!text && project.quickFilm) {
+            const score = cartoonScore(index%4);
+            fs.writeFileSync(output,score);
+            patches.set(scene.id,{dialogueAudioUrl:url,dialogueAudioStatus:'ready',soundtrackUrl:url,syncStatus:'pending',lastError:undefined});
+            continue;
+          }
           if (!text) throw new Error('Add dialogue before generating audio.');
           const speech = await synthesizeDialogue(text, project.language);
           if (!speech?.audioBuffer.length) throw new Error('Voice generation is unavailable. Upload recorded dialogue for this scene.');
@@ -2492,7 +2502,7 @@ export async function renderAndVerifyCartoonMp4(
 ): Promise<CartoonFilmProject & { renderCancelled?: boolean }> {
   const existing = getCartoonProject(projectId);
   if (!existing) throw new Error('Cartoon project not found.');
-  if (!existing.finalApprovalConfirmed) {
+  if (!existing.finalApprovalConfirmed && !(existing.quickFilm && quickJobs.get(projectId)?.phase==='encoding' && existing.editingCompleted && existing.timelineAdded && existing.previewGenerated)) {
     throw new Error('Render Final Video is locked until Final Preview & Approval is explicitly confirmed.');
   }
 
@@ -2544,6 +2554,7 @@ export async function renderAndVerifyCartoonMp4(
         if (!pcm.some((byte) => byte !== 0)) throw new Error(`Scene ${sc.sceneNumber}: the voice provider returned silent audio.`);
       }
       const sceneDuration = Math.max(2, Math.min(180, Number(sc.durationSec) || 3));
+      if (existing.quickFilm && pcm.length > sceneDuration*sampleRate*2) throw new Error('Shorten narration in scene '+sc.sceneNumber);
       const durationSec = Math.ceil(Math.max(sceneDuration, pcm.length / (sampleRate * 2)) * 25) / 25;
       const expectedBytes = Math.round(durationSec * sampleRate) * 2;
       const soundtrack = plannedAssetPath(sc.soundtrackUrl, '.wav');
@@ -2748,4 +2759,43 @@ export function startRenderRetention(removeLinks: (ids: Set<string>) => void) {
   };
   sweep();
   setInterval(sweep, 15 * 60_000).unref();
+}
+
+type QuickState = {phase:'images'|'clips'|'voice'|'checks'|'encoding'|'failed'|'ready'|'idle'; progress:number; error?:string};
+const quickJobs = new Map<string,QuickState>();
+export function quickStatus(id:string):QuickState {
+  return quickJobs.get(id) || (getVerifiedRenderMp4Path(id) ? {phase:'ready',progress:100} : {phase:'idle',progress:0});
+}
+export function quickRunning(id:string) {
+  const state=quickJobs.get(id);
+  return !!state && state.phase!=='failed';
+}
+export function startQuickFilm(id:string,speech:CartoonSpeech) {
+  const project=getCartoonProject(id);
+  if (!project?.quickFilm || !project.storyProduction) throw new Error('Open a quick film first.');
+  if (quickRunning(id) || getVerifiedRenderMp4Path(id)) return quickStatus(id);
+  if ([...quickJobs.values()].some(job=>job.phase!=='failed')) throw new Error('ಮತ್ತೊಂದು ವಿಡಿಯೋ ನಿರ್ಮಾಣದಲ್ಲಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.');
+  if (project.scenes.reduce((sum,sc)=>sum+sc.durationSec,0)!==Number(project.durationMinutes)*60)
+    throw new Error('Scene durations no longer match the requested length.');
+  const job:QuickState={phase:'images',progress:3};
+  quickJobs.set(id,job);
+  const run=async()=>{
+    for (const [step,phase,progress] of [[6,'images',3],[7,'clips',30],[8,'voice',60]] as const) {
+      Object.assign(job,{phase,progress});
+      const result=await preparePlannedCartoonMedia(id,step,speech,{allowStoryboardDraft:true,restartFailedOnly:true});
+      const failed=result.scenes.find(sc=>(step===6?sc.imageStatus:step===7?sc.videoClipStatus:sc.dialogueAudioStatus)!=='ready');
+      if(failed) throw new Error(failed.lastError || 'Scene '+failed.sceneNumber+' did not finish.');
+    }
+    Object.assign(job,{phase:'checks',progress:80});
+    for(const step of [9,10,11,12,13,14]) runCartoonWorkflowStep(id,step);
+    Object.assign(job,{phase:'encoding',progress:90});
+    const film=await renderAndVerifyCartoonMp4(id,speech);
+    if(!film.renderJob.verified) throw new Error(film.renderJob.errorMessage || 'Final video unavailable.');
+    quickJobs.delete(id);
+  };
+  void run().catch(error=>{
+    const message=error instanceof Error ? error.message : '';
+    Object.assign(job,{phase:'failed',error:message && !message.includes('Command failed') ? message.slice(0,240) : 'ವಿಡಿಯೋ ಪೂರ್ಣವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'});
+  });
+  return job;
 }
