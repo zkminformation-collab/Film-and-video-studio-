@@ -1,3 +1,4 @@
+import {OpenFilmReview} from './FilmReview';
 import {filmIdea} from '../../data/quickFilm';
 import {QuickFilmPanel} from './QuickFilmPanel';
 import { LongFilmPlanner } from './LongFilmPlanner';
@@ -1343,7 +1344,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     activeProject?.qualityIssues.filter((q) => q.status === 'fixed_verified') || [];
 
   if(activeProject?.quickFilm && workspaceView==='workflow' && !showNewForm){
-    return <QuickFilmPanel key={activeProject.id} id={activeProject.id} title={activeProject.name}
+    return <QuickFilmPanel film={activeProject} key={activeProject.id} id={activeProject.id} title={activeProject.name}
       description={activeProject.fullStory} minutes={activeProject.durationMinutes||1} aspect={activeProject.aspectRatio}
       request={projectFetch} busy={!!busyAction} back={()=>{setWorkspaceView('dashboard');void fetchProjects();}}>
         {castPanel(activeProject)}
@@ -3351,6 +3352,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             <button type="button" disabled={Boolean(busyAction)}
                               className="rounded-lg border px-4 py-2 font-semibold"
                               onClick={() => void downloadFinalSrt(activeProject)}>Download SRT</button>
+                            <OpenFilmReview key={activeProject.id} film={activeProject} request={projectFetch}/>
                             </div>
                           ) : (
                             <span className="inline-flex items-center gap-1 opacity-50 font-semibold">
