@@ -5,7 +5,8 @@ import { applySecurityHeaders, createApiRateLimiter } from './server/securityMid
 import { createHumanLoopStudioRouter } from './server/humanLoopStudioRouter.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
-import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
+import { timedFilm } from './server/quickFilm.ts';
+import { startQuickFilm, quickRunning, quickStatus, cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
 import { generateWanMotion, wanMotionConfigured } from './server/wanMotionProvider.ts';
 import { lookupManhwa } from './server/manhwaCatalog.ts';
 import { cartoonEffectRouter } from './server/cartoonEffectRouter.ts';
@@ -3377,19 +3378,42 @@ function synthesizeCartoonDialogue(text: string, language: string) {
   });
 }
 
+cartoonProjectsRouter.get('/:id/quick-film', (req,res)=>res.json(quickStatus(req.params.id)));
+cartoonProjectsRouter.post('/:id/quick-film', (req,res)=>{
+  try {
+    const state=startQuickFilm(req.params.id,async (line,language)=>{
+      const {stdout}=await execFileAsync(process.execPath,[path.join(__dirname,'scripts/kannada-voice.mjs'),
+        language==='English'?'en-us':'kn','155',line],{encoding:'buffer',timeout:12000,maxBuffer:4*1024*1024});
+      return {audioBuffer:stdout,mimeType:'audio/wav'};
+    });
+    res.status(202).json(state);
+  } catch(error) {res.status(400).json({error:error instanceof Error?error.message:'Video unavailable'});}
+});
+cartoonProjectsRouter.use('/:id',(req,res,next)=>{
+  if (req.method!=='GET' && quickRunning(req.params.id)) {
+    res.status(409).json({error:'Video production in progress.'});
+    return;
+  }
+  next();
+});
 cartoonProjectsRouter.post('/', (req, res) => {
   try {
     const { name, projectType, animationStyle, aspectRatio, language, storyPrompt } = req.body || {};
+    const quickFilm = req.body?.quickFilm===true;
+    const durationMinutes = req.body?.durationMinutes;
+    if (quickFilm && (typeof name!=='string' || !name.trim() || name.length>120 || !['Kannada','English'].includes(language))) throw new Error('Check title and language.');
+    const production = quickFilm ? timedFilm(name.trim(),String(storyPrompt||'').slice(0,3800),language,durationMinutes) : undefined;
     const project = createCartoonProject({
+      quickFilm, durationMinutes,
       creationRequestId: req.get('Idempotency-Key'),
       ownerUserId: res.locals.studioViewer.userId,
       name,
       projectType,
-      animationStyle,
+      animationStyle: quickFilm ? "2D Cel-Shaded Cartoon" : animationStyle,
       aspectRatio,
       language,
       storyPrompt,
-    });
+    }, production);
     res.json({ success: true, project });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed to create cartoon project.' });
