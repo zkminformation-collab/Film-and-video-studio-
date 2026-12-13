@@ -2669,6 +2669,7 @@ export function startRenderRetention(removeLinks: (ids: Set<string>) => void) {
           continue;
         }
         p.renderJob = {status:p.finalApprovalConfirmed ? 'pending' : 'locked', progress:0, verified:false};
+        Object.assign(p, recomputeProjectSteps(p));
       }
       saveProjectsDb(projects);
       removeLinks(pending);
