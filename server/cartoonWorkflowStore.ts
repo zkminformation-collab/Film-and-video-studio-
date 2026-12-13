@@ -1,3 +1,4 @@
+import {placeCast, type CastRole} from './cartoonCast.ts';
 import { expireRenders, renderReport } from './renderRetention.ts';
 import { backupStudioMedia, studioStorage } from './studioObjectStorage.ts';
 import fs from 'fs';
@@ -147,6 +148,7 @@ export interface ReferenceImageAsset {
   mimeType: string;
   sizeBytes: number;
   sourceType: 'upload' | 'manhwa_url';
+  castOnly?: boolean;
   addedAt: string;
 }
 
@@ -194,6 +196,7 @@ export interface CartoonFilmProject {
   chapters?: string[];
   storyPlan?: CartoonStoryPlan;
   storyProduction?: CartoonStoryProduction;
+  castIds?: Partial<Record<CastRole,string>>;
   referenceImages?: ReferenceImageAsset[];
   storyPrompt: string;
   fullStory: string;
@@ -1314,7 +1317,7 @@ export function openCartoonStoryProduction(projectId: string, unitNumber: number
     project.storyProduction.planId === plan.id &&
     project.storyProduction.unit.number === unitNumber);
   if (existing) return existing;
-  return createCartoonProject({
+  const child = createCartoonProject({
     ownerUserId: parent.ownerUserId,
     name: plan.title + ' · ' + unit.number + ' · ' + unit.title,
     movieTitle: unit.title,
@@ -1327,6 +1330,8 @@ export function openCartoonStoryProduction(projectId: string, unitNumber: number
     frameRate: parent.frameRate,
     durationMinutes: 1,
   }, { parentProjectId: projectId, planId: plan.id, storyTitle: plan.title, format: plan.format, unit });
+  if (!parent.castIds || !Object.values(parent.castIds).length) return child;
+  return saveSingleProject({...child, castIds:parent.castIds, referenceImages:parent.referenceImages?.filter(a=>Object.values(parent.castIds!).includes(a.id)).map(a=>({...a,castOnly:true}))});
 }
 
 export function deleteCartoonProject(id: string): CartoonFilmProject[] {
@@ -1490,6 +1495,59 @@ function saveSingleProject(project: CartoonFilmProject): CartoonFilmProject {
   return recomputed;
 }
 
+function sceneReferences(project: CartoonFilmProject) {
+  return (project.referenceImages || []).filter(asset=>!asset.castOnly && !Object.values(project.castIds || {}).includes(asset.id));
+}
+
+function castFiles(project: CartoonFilmProject) {
+  const files: Partial<Record<CastRole,string>> = {};
+  for (const role of ['hero','heroine'] as const) {
+    const id = project.castIds?.[role];
+    if (!id) continue;
+    const asset = project.referenceImages?.find(a=>a.id===id && a.sourceType==='upload');
+    const image = asset && findSceneImage(asset.url);
+    if (!image) throw new Error('Upload the missing ' + role + ' image again.');
+    files[role] = image.filePath;
+  }
+  return files;
+}
+
+export function setCartoonCast(projectId:string, role:unknown, assetId:unknown, upload?:{name:string;mimeType:string;dataUrl:string}) {
+  const project = getCartoonProject(projectId);
+  if (!project || (role !== 'hero' && role !== 'heroine')) throw new Error('Choose hero or heroine.');
+  if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) throw new Error('Wait for rendering to finish.');
+  const refs = project.referenceImages ||= [];
+  let id = assetId;
+  if (upload) {
+    if (typeof upload.dataUrl !== 'string') throw new Error('Missing image.');
+    const file = decodeLibraryUpload(String(upload.name),String(upload.mimeType),upload.dataUrl);
+    if (!['image/jpeg','image/png','image/webp'].includes(file.mime) || file.bytes.length>10*1024*1024) throw new Error('Select JPG, PNG or WebP up to 10 MB.');
+    const name = 'ref-'+randomUUID()+'.'+file.extension;
+    const key = 'ref-'+randomUUID();
+    fs.writeFileSync(path.join(ASSETS_DIR,name),file.bytes,{flag:'wx'});
+    refs.push({id:key,name:String(upload.name).slice(0,120),mimeType:file.mime,sizeBytes:file.bytes.length,
+      sourceType:'upload',castOnly:true,addedAt:new Date().toISOString(),url:'/api/cartoon-assets/'+name});
+    id = key;
+  }
+  const ids = project.castIds ||= {};
+  if (id === null) delete ids[role];
+  else {
+    const asset = refs.find(a=>a.id===id && a.sourceType==='upload');
+    if (!asset || !findSceneImage(asset.url)) throw new Error('Select an uploaded image from this project.');
+    if (ids[role]===asset.id) return project;
+    ids[role] = asset.id;
+  }
+  if (project.storyProduction) {
+    for (const sc of project.scenes) {
+      if ([UPLOADED_SCENE_IMAGE,UPLOADED_SCENE_CLIP].includes(sc.imageProvider || '')) continue;
+      Object.assign(sc,{storyImageUrl:'',imageProvider:undefined,originalImageUrl:undefined,originalVideoUrl:undefined,
+        videoClipUrl:undefined,clipCheck:undefined,imageStatus:'pending',videoClipStatus:'pending',vfxStatus:'pending',syncStatus:'pending',lastError:undefined});
+    }
+    return saveSingleProject(resetPlannedPreview(project));
+  }
+  return saveSingleProject(project);
+}
+
 export function addReferenceAssetsToProject(
   projectId: string,
   assets: Array<{
@@ -1546,7 +1604,7 @@ export function addReferenceAssetsToProject(
 
   p.referenceImages = currentAssets;
   if (!p.storyProduction && currentAssets.length > 0 && p.scenes.length > 0) {
-    p.scenes = assignUniqueSceneImages(p.scenes, currentAssets.map((asset) => asset.url));
+    p.scenes = assignUniqueSceneImages(p.scenes, sceneReferences(p).map((asset) => asset.url));
     p.thumbnailUrl = currentAssets[0].url;
   } else if (currentAssets.length > 0 && !p.thumbnailUrl) {
     p.thumbnailUrl = currentAssets[0].url;
@@ -1563,10 +1621,12 @@ export function removeReferenceAssetFromProject(
   if (!existing) throw new Error('Cartoon project not found.');
 
   const p: CartoonFilmProject = JSON.parse(JSON.stringify(existing));
+  if (Object.values(p.castIds || {}).includes(assetId)) throw new Error('Remove the role selection before deleting this image.');
   const target = (p.referenceImages || []).find((a) => a.id === assetId);
   p.referenceImages = (p.referenceImages || []).filter((a) => a.id !== assetId);
 
-  if (target && target.url.startsWith('/api/cartoon-assets/')) {
+  if (target && target.url.startsWith('/api/cartoon-assets/') &&
+      !loadProjectsDb().some(other=>other.id!==projectId && other.referenceImages?.some(a=>a.url===target.url))) {
     const fname = path.basename(target.url);
     const full = path.join(ASSETS_DIR, fname);
     if (fs.existsSync(full)) {
@@ -1626,6 +1686,10 @@ function audioLength(url?: string) {
 }
 
 function castDirection(project: CartoonFilmProject) {
+  if (project.castIds?.hero || project.castIds?.heroine) {
+    return 'Keep the exact faces, colors and costumes from the opening frame. ' +
+      (project.castIds.hero && project.castIds.heroine ? 'Hero on the left, heroine on the right.' : project.castIds.hero ? 'The lead is the hero.' : 'The lead is the heroine.');
+  }
   const cast = project.characters.map(c => c.name + ': ' + c.appearancePrompt).join('; ');
   return 'Keep recurring faces, proportions, colors and wardrobe identical across shots. Only depict characters in this action. ' +
     (cast || project.storyProduction?.unit.story || project.storyPrompt).slice(0, 800);
@@ -1854,7 +1918,9 @@ export async function preparePlannedCartoonMedia(
         if (step === 6) {
           if ([UPLOADED_SCENE_IMAGE, UPLOADED_SCENE_CLIP].includes(scene.imageProvider || '') &&
               plannedAssetPath(scene.storyImageUrl, '.png')) continue;
-          const reference = project.referenceImages?.[index]?.url;
+          const cast = castFiles(project);
+          const hasCast = Boolean(cast.hero || cast.heroine);
+          const reference = sceneReferences(project)[index]?.url;
           const existingSource = scene.imageProvider === 'Studio template preview' ? undefined : scene.originalImageUrl;
           let original = reference && findSceneImage(reference) ? reference : existingSource;
           let provider = original === reference && reference ? 'Uploaded reference' : scene.imageProvider;
@@ -1862,7 +1928,7 @@ export async function preparePlannedCartoonMedia(
             let generated;
             try {
               [generated] = await generateStudioImages({
-                prompt: `${castDirection(project)}\nSet layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+                prompt: `${hasCast ? 'Create an empty background plate without characters or people. Leave the foreground clear.' : castDirection(project)}\nSet layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
                 style: project.animationStyle, aspectRatio: project.aspectRatio,
                 resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
                 ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
@@ -1872,10 +1938,11 @@ export async function preparePlannedCartoonMedia(
                   !(error instanceof Error) || !error.message.startsWith('Scene image generation is unavailable.')) throw error;
               await renderStoryboardDraft({
                 setting: scene.production.location, action: scene.production.action, framing: scene.framing,
-                aspect: project.aspectRatio, sceneNumber: scene.sceneNumber, output,
+                aspect: project.aspectRatio, sceneNumber: scene.sceneNumber, output, backgroundOnly:hasCast,
               });
+              await placeCast(output,cast,project.aspectRatio,scene.sceneNumber);
               patches.set(scene.id, {
-                originalImageUrl: undefined, imageProvider: 'Studio illustrated storyboard draft',
+                originalImageUrl: undefined, imageProvider: hasCast ? 'Studio cast storyboard' : 'Studio illustrated storyboard draft',
                 storyImageUrl: url, imageStatus: 'ready', videoClipStatus: 'pending', videoClipUrl: undefined,
                 vfxStatus: 'pending', syncStatus: 'pending', lastError: undefined,
               });
@@ -1887,6 +1954,7 @@ export async function preparePlannedCartoonMedia(
           const image = original && findSceneImage(original);
           if (!original || !image) throw new Error('The source image was unavailable.');
           await cartoonizeSceneImage(image.filePath, output, requiresCharacterMotion(project));
+          await placeCast(output,cast,project.aspectRatio,scene.sceneNumber);
           patches.set(scene.id, {
             originalImageUrl: original, imageProvider: provider, storyImageUrl: url, imageStatus: 'ready',
             videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending',
@@ -2028,7 +2096,7 @@ export function runCartoonWorkflowStep(
   }
 
   const chapters = parseCartoonChapters(p.storyPrompt || '');
-  const refUrls = (p.referenceImages || []).map((a) => a.url).filter(Boolean);
+  const refUrls = sceneReferences(p).map((a) => a.url).filter(Boolean);
 
   if (!p.storyProduction && (targetStep === 5 || (!p.storyboardGenerated && targetStep > 5))) {
     const count = chapters.length || Math.max(3, Math.min(25, Number(options?.sceneCount || p.scenes.length || refUrls.length || 4)));
@@ -2314,7 +2382,7 @@ export function resolveCartoonQualityIssue(
         sc.characterSeedUsed = leadSeed;
         sc.imageStatus = 'ready';
       } else if (issue.category === 'missing_media' || issue.category === 'corrupted_video') {
-        p.scenes = assignUniqueSceneImages(p.scenes, (p.referenceImages || []).map((asset) => asset.url));
+        p.scenes = assignUniqueSceneImages(p.scenes, sceneReferences(p).map((asset) => asset.url));
         const repaired = p.scenes[scIdx];
         if (issue.category === 'corrupted_video') {
           repaired.videoClipStatus = repaired.imageStatus === 'ready' ? 'ready' : 'failed';
