@@ -60,7 +60,8 @@ export function createScenePipelineRouter(identify: Identity) {
       const workers = await db.query<{id: number}>("SELECT id FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
       const readiness = sceneWorkerReadiness(workers.rows.map(row => row.id));
       res.json({projects: rows, stages: sceneStages, workerOnline: readiness.online,
-        missingWorkerStages: readiness.missingStages.map(stage => sceneStages[stage])});
+        missingWorkerStages: readiness.missingStages.map(stage => sceneStages[stage]),
+        freeOnlyMotionBlocked: process.env.SCENE_FREE_ONLY === '1'});
     } catch (error) { next(error); }
   });
 

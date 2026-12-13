@@ -32,5 +32,5 @@ test('SQL claims and expired-lease handling are scoped to the worker role', () =
   assert.match(source, /AND stage=ANY\(\$1::int\[\]\)/);
   assert.match(source, /AND stage=ANY\(\$2::int\[\]\)/);
   assert.match(source, /FOR UPDATE SKIP LOCKED/);
-  assert.match(source, /\[lease,worker.stages\]/);
+  assert.match(source, /\[lease,worker.stages,freeOnly\]/);
 });

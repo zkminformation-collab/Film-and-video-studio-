@@ -26,3 +26,24 @@ audio remains pending while the audio worker is offline, and resuming the audio
 worker advances the same job ID. Confirm the final private MP4 has both streams
 and the subtitle file downloads. Do not start billable voice or motion jobs as
 part of the synthetic rehearsal.
+
+## Zero-paid-provider option (off by default)
+
+- In Production Sheet, set `STUDIO_STORYBOARD_FREE_ONLY=1` for OpenRouter's
+  fixed `openrouter/free` model, then Groq, then Gemini. Groq and Gemini are
+  only eligible with their separate `*_FREE_API_KEY` and explicit
+  `*_FREE_MODEL`. Use credentials for accounts with no paid billing enabled.
+  General paid-tier credentials, model overrides on OpenRouter, and Claude
+  are ignored in this mode. Quota errors skip to the next eligible provider;
+  the server honors Retry-After before reusing that provider.
+- Set `SCENE_FREE_ONLY=1` on the scene worker and app. Use a separate
+  `AZURE_SPEECH_FREE_KEY` and `AZURE_SPEECH_FREE_REGION` only from a verified F0
+  resource; on quota exhaustion or if no free credential is configured,
+  the same Kannada dialogue is synthesized offline with eSpeak.
+- All consumers of the same queue must use the same policy. Stop old consumers
+  before enabling the free-only mode. No verified free motion adapter is
+  configured by this change, so the motion stage stays queued and does not
+  submit Replicate jobs. The saved image and WAV stay attached to the same
+  job. The scene-pipeline status API exposes this block. Free-only switches
+  do not change separate Studio generators outside these two workflows, or
+  remove storage and compute provider charges.

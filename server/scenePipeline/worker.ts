@@ -14,14 +14,13 @@ import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 
 const exec = promisify(execFile);
 const worker = sceneWorkerConfig(process.env.SCENE_WORKER_ROLE);
+const freeOnly = process.env.SCENE_FREE_ONLY === '1';
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
   data: {motionStarted?: number}; description: string; dialogue: string; image: Buffer; mime: string };
 const objectKey = (job: Job, file: string) => 'scene-pipeline/' + job.id + '/' + file;
 
-async function azureVoice(text: string) {
-  const key = process.env.AZURE_SPEECH_KEY;
-  const region = process.env.AZURE_SPEECH_REGION;
+async function azureVoice(text: string, key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION) {
   if (!key || !region) throw new Error('AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are required.');
   if (!/^[a-z0-9]+$/.test(region)) throw new Error('AZURE_SPEECH_REGION is invalid.');
   const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -40,8 +39,19 @@ async function azureVoice(text: string) {
 
 async function sceneVoice(dialogue: string) {
   const provider = process.env.SCENE_AUDIO_PROVIDER ?? 'azure';
-  if (provider === 'azure') return azureVoice(dialogue);
-  if (provider !== 'local') throw new Error('SCENE_AUDIO_PROVIDER is invalid.');
+  if (freeOnly) {
+    const key = process.env.AZURE_SPEECH_FREE_KEY;
+    const region = process.env.AZURE_SPEECH_FREE_REGION;
+    if (provider !== 'local' && key && region) {
+      try { return await azureVoice(dialogue, key, region); }
+      catch (error) {
+        if (!(error instanceof Error) || !/^Azure Speech HTTP (402|429)$/.test(error.message)) throw error;
+      }
+    }
+  } else {
+    if (provider === 'azure') return azureVoice(dialogue);
+    if (provider !== 'local') throw new Error('SCENE_AUDIO_PROVIDER is invalid.');
+  }
   // Reuse the checked-in offline Kannada synthesizer, with no API billing.
   const {stdout: audio} = await exec(process.execPath, [
     fileURLToPath(new URL('../../scripts/kannada-voice.mjs', import.meta.url)),
@@ -131,13 +141,14 @@ for (;;) {
   const {rows} = await db.query<Job>(`
     WITH ready AS (
       SELECT id FROM studio_scene.jobs WHERE NOT pause_requested AND attempts < 3 AND stage=ANY($2::int[])
+      AND (NOT $3::boolean OR stage<>3)
       AND available_at <= now() AND (state='Pending' OR (state='Running' AND lease_until < now()))
       ORDER BY available_at, created_at LIMIT 1 FOR UPDATE SKIP LOCKED
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
     ) SELECT claimed.*,s.description,s.dialogue,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
-  `, [lease,worker.stages]);
+  `, [lease,worker.stages,freeOnly]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
   try {
