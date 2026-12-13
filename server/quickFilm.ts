@@ -1,8 +1,9 @@
+import {directScenes} from './sceneDirections.ts';
 import {randomUUID} from 'node:crypto';
 import {filmIdea,filmMinutes} from '../src/data/quickFilm.ts';
 import type {CartoonStoryProduction,CartoonStoryScene} from '../src/data/cartoonStoryPlan.ts';
 
-export function timedFilm(title:string, premise:string, language:string, minutes:unknown):CartoonStoryProduction {
+export function timedFilm(title:string, premise:string, language:string, minutes:unknown, aspect="16:9"):CartoonStoryProduction {
   const count = filmMinutes(minutes)*6;
   const kn = language !== 'English';
   const {place,idea} = filmIdea(title,language);
@@ -38,10 +39,10 @@ export function timedFilm(title:string, premise:string, language:string, minutes
     ];
     const dialogue=premise.trim() ? script.get(i) || "" : parts[i] || lines[i%6];
     const location=premise.trim() ? place+' '+parts[Math.floor(i*parts.length/count)] : i<parts.length?place:point;
-    return {title:title+' · '+(i+1),location,action:dialogue,framing:'Medium Shot',
+    return {title:title+' · '+(i+1),location,action:dialogue,framing:(['Establishing','Medium Shot','Close-up'] as const)[i%3],
       imagePrompt:[title,location,dialogue].join(' '),dialogue,subtitle:dialogue,seconds:10,
       audioDirection:'Quiet score',effectsDirection:'Gentle camera movement',effect:i%3===0?'fade':'zoom'};
   });
   return {parentProjectId:'quick-'+randomUUID(),planId:randomUUID(),storyTitle:title,format:'chapters',
-    unit:{number:1,title,story,scenes}};
+    unit:{number:1,title,story,scenes:directScenes(scenes,language,aspect)}};
 }
