@@ -7,7 +7,7 @@ import { promisify } from 'util';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../src/data/cartoonStoryPlan.ts';
 import { renderStoryboardDraft } from './cartoonStoryboardDraft.ts';
 import { generateCartoonCharacterMotion } from './cartoonCharacterMotion.ts';
-import { cartoonizeSceneImage, encodePlannedCartoonScene } from './cartoonPlannedMedia.ts';
+import { cartoonScore, voiceSeconds, cartoonizeSceneImage, encodePlannedCartoonScene } from './cartoonPlannedMedia.ts';
 import { generateStudioImages } from './aiImageStudioStore.ts';
 import { decodeLibraryUpload } from './libraryUploadFormat.ts';
 
@@ -102,6 +102,7 @@ export interface CartoonSceneItem {
   imageProvider?: string;
   originalVideoUrl?: string;
   videoClipUrl?: string;
+  clipCheck?: { seconds: number; digest: string };
   dialogueAudioUrl?: string;
   soundtrackUrl?: string;
 }
@@ -1607,6 +1608,28 @@ function plannedAssetPath(url: string | undefined, extension: string) {
   return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : undefined;
 }
 
+function checkClip(file: string, seconds: number) {
+  return { seconds, digest: createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
+}
+
+function verifiedClip(scene: CartoonSceneItem) {
+  const file = plannedAssetPath(scene.videoClipUrl, '.mp4');
+  const check = scene.clipCheck;
+  return file && check && Math.abs(scene.durationSec - check.seconds) < 0.1 &&
+    checkClip(file, check.seconds).digest === check.digest ? file : undefined;
+}
+
+function audioLength(url?: string) {
+  const file = plannedAssetPath(url, '.wav');
+  return file ? voiceSeconds(fs.readFileSync(file)) : 0;
+}
+
+function castDirection(project: CartoonFilmProject) {
+  const cast = project.characters.map(c => c.name + ': ' + c.appearancePrompt).join('; ');
+  return 'Keep recurring faces, proportions, colors and wardrobe identical across shots. Only depict characters in this action. ' +
+    (cast || project.storyProduction?.unit.story || project.storyPrompt).slice(0, 800);
+}
+
 async function normalizeDialogueAudio(source: Buffer, mime: string, output: string, enhanceVoice = false) {
   const temp = output + '.input';
   try {
@@ -1619,6 +1642,7 @@ async function normalizeDialogueAudio(source: Buffer, mime: string, output: stri
       ...(enhanceVoice ? ['-af', 'acompressor=threshold=0.075:ratio=3:attack=7:release=120:makeup=3,alimiter=limit=0.9:level=false:latency=true'] : []),
       '-c:a', 'pcm_s16le', output,
     ], { timeout: 30_000 });
+    if (!voiceSeconds(fs.readFileSync(output))) throw new Error('Missing or silent audio.');
   } finally {
     fs.rmSync(temp, { force: true });
   }
@@ -1688,7 +1712,7 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
   try {
     fs.writeFileSync(source, file.bytes);
     await cartoonizeSceneImage(source, frame);
-    await encodePlannedCartoonScene({ source, motion: true, output: clip,
+    const seconds = await encodePlannedCartoonScene({ source, motion: true, output: clip,
       duration: scene.durationSec, aspect: project.aspectRatio, effect: scene.production.effect });
     const latest = getCartoonProject(projectId);
     if (!latest) throw new Error('Episode or chapter production was removed.');
@@ -1698,7 +1722,7 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
         ...item, imageStatus: 'ready', storyImageUrl: '/api/cartoon-assets/' + frameName,
         imageProvider: UPLOADED_SCENE_CLIP, originalImageUrl: undefined,
         originalVideoUrl: '/api/cartoon-assets/' + originalName, videoClipUrl: '/api/cartoon-assets/' + clipName,
-        videoClipStatus: 'ready', vfxStatus: 'ready', syncStatus: 'pending', lastError: undefined,
+        clipCheck: checkClip(clip, seconds), videoClipStatus: 'ready', vfxStatus: 'ready', syncStatus: 'pending', lastError: undefined,
       } : item),
     }));
   } catch (error) {
@@ -1735,7 +1759,7 @@ export async function uploadCartoonSceneAudio(
     if (!latest) throw new Error('Episode or chapter production was removed.');
     const url = '/api/cartoon-assets/' + filename;
     const patch: Partial<CartoonSceneItem> = track === 'dialogue'
-      ? { dialogueAudioUrl: url, dialogueAudioStatus: 'ready', lastError: undefined }
+      ? { dialogueAudioUrl: url, dialogueAudioStatus: 'ready', syncStatus: 'pending', lastError: undefined }
       : { soundtrackUrl: url, musicSfxStatus: 'ready' };
     return saveSingleProject(resetPlannedPreview({
       ...latest,
@@ -1817,9 +1841,9 @@ export async function preparePlannedCartoonMedia(
       if (!scene.production || (options?.sceneNumber && options.sceneNumber !== scene.sceneNumber)) continue;
       if (options?.restartFailedOnly && (
         step === 6 ? scene.imageStatus === 'ready'
-        : step === 7 ? scene.videoClipStatus === 'ready' &&
+        : step === 7 ? scene.videoClipStatus === 'ready' && verifiedClip(scene) &&
           (!requiresCharacterMotion(project) || Boolean(plannedAssetPath(scene.originalVideoUrl, '.mp4')))
-        : scene.dialogueAudioStatus === 'ready'
+        : scene.dialogueAudioStatus === 'ready' && audioLength(scene.dialogueAudioUrl)
       )) continue;
       const filename = 'scene-' + randomUUID() + (step === 6 ? '.png' : step === 7 ? '.mp4' : '.wav');
       const output = path.join(ASSETS_DIR, filename);
@@ -1837,7 +1861,7 @@ export async function preparePlannedCartoonMedia(
             let generated;
             try {
               [generated] = await generateStudioImages({
-                prompt: `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+                prompt: `${castDirection(project)}\nSet layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
                 style: project.animationStyle, aspectRatio: project.aspectRatio,
                 resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
                 ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
@@ -1887,13 +1911,13 @@ export async function preparePlannedCartoonMedia(
                 options?.generateMotion
                   ? `Animate the opening frame. Keep the visual style, character identity, clothes, and location. Show clear body movement and expressions during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
                   : 'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
-                scene.production.location, scene.production.action, scene.production.effectsDirection,
+                castDirection(project), scene.production.location, scene.production.action, scene.production.effectsDirection,
               ].join('\n'),
             });
             motion = generatedMotion;
             sourceUrl = '/api/cartoon-assets/' + motionName;
           }
-          await encodePlannedCartoonScene({
+          const seconds = await encodePlannedCartoonScene({
             source: motion || image.filePath, motion: Boolean(motion), output, duration: scene.durationSec,
             aspect: project.aspectRatio, effect: scene.production.effect,
           });
@@ -1905,16 +1929,16 @@ export async function preparePlannedCartoonMedia(
               throw new Error('The scene changed during generation. Run Wan again with the updated scene.');
             }
           }
-          patches.set(scene.id, { originalVideoUrl: sourceUrl, videoClipUrl: url, videoClipStatus: 'ready', vfxStatus: 'ready', lastError: undefined });
+          patches.set(scene.id, { videoClipUrl: url, clipCheck: checkClip(output, seconds), syncStatus: 'pending', originalVideoUrl: sourceUrl, videoClipStatus: 'ready', vfxStatus: 'ready', lastError: undefined });
         } else {
           const text = scene.dialogueText.trim();
           const currentAudio = plannedAssetPath(scene.dialogueAudioUrl, '.wav');
-          if (currentAudio && scene.dialogueAudioStatus === 'ready' && !options?.regenerateDialogue) continue;
+          if (currentAudio && audioLength(scene.dialogueAudioUrl) && scene.dialogueAudioStatus === 'ready' && !options?.regenerateDialogue) continue;
           if (!text) throw new Error('Add dialogue before generating audio.');
           const speech = await synthesizeDialogue(text, project.language);
           if (!speech?.audioBuffer.length) throw new Error('Voice generation is unavailable. Upload recorded dialogue for this scene.');
           await normalizeDialogueAudio(speech.audioBuffer, speech.mimeType, output, true);
-          patches.set(scene.id, { dialogueAudioUrl: url, dialogueAudioStatus: 'ready', lastError: undefined });
+          patches.set(scene.id, { dialogueAudioUrl: url, dialogueAudioStatus: 'ready', syncStatus: 'pending', lastError: undefined });
         }
       } catch (error) {
         fs.rmSync(output, { force: true });
@@ -1928,7 +1952,7 @@ export async function preparePlannedCartoonMedia(
           videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending', lastError,
         }
           : step === 7 ? { videoClipStatus: 'failed', videoClipUrl: undefined, lastError }
-          : { dialogueAudioStatus: plannedAssetPath(scene.dialogueAudioUrl, '.wav') ? 'ready' : 'missing', lastError });
+          : { dialogueAudioStatus: audioLength(scene.dialogueAudioUrl) ? 'ready' : 'missing', lastError });
       }
     }
     const latest = getCartoonProject(projectId);
@@ -2082,32 +2106,50 @@ export function runCartoonWorkflowStep(
         : sc
     );
   } else if (targetStep === 9) {
-    p.scenes = p.scenes.map((sc) => ({
-      ...sc,
-      musicSfxStatus: 'ready',
-    }));
+    const scores = new Map<number, string>();
+    for (const sc of p.scenes) {
+      if (!sc.soundtrackUrl) {
+        const key = (sc.sceneNumber - 1) % 4;
+        if (!scores.has(key)) {
+          const name = 'score-' + randomUUID() + '.wav';
+          fs.writeFileSync(path.join(ASSETS_DIR, name), cartoonScore(key));
+          scores.set(key, '/api/cartoon-assets/' + name);
+        }
+        sc.soundtrackUrl = scores.get(key);
+      }
+      sc.musicSfxStatus = audioLength(sc.soundtrackUrl) ? 'ready' : 'pending';
+    }
+    if (scores.size) p = resetPlannedPreview(p);
+  } else if (targetStep === 10 && p.storyProduction) {
+    for (const sc of p.scenes) sc.vfxStatus = verifiedClip(sc) ? 'ready' : 'pending';
   } else if (targetStep === 10) {
-    p.scenes = p.scenes.map((sc) => ({
-      ...sc,
-      vfxStatus: !p.storyProduction || sc.videoClipStatus === 'ready' ? 'ready' : 'pending',
-    }));
+    for (const sc of p.scenes) sc.vfxStatus = 'ready';
   } else if (targetStep === 11) {
-    p.scenes = p.scenes.map((sc) =>
-      shouldTouchScene(sc, sc.syncStatus !== 'synced')
-        ? {
-            ...sc,
-            syncOffsetMs: 0,
-            syncStatus: 'synced',
-            lastError: undefined,
-          }
-        : sc
-    );
+    for (const sc of p.scenes) {
+      if (!shouldTouchScene(sc, sc.syncStatus !== 'synced')) continue;
+      if (p.storyProduction) {
+        const seconds = audioLength(sc.dialogueAudioUrl);
+        if (!seconds || !verifiedClip(sc)) {
+          sc.syncStatus = 'pending';
+          continue;
+        }
+        sc.syncOffsetMs = Math.round(1000 * Math.max(0, seconds - sc.clipCheck!.seconds));
+        sc.syncStatus = sc.syncOffsetMs > 120 ? 'out_of_sync' : 'synced';
+      } else {
+        sc.syncOffsetMs = 0;
+        sc.syncStatus = 'synced';
+      }
+    }
   } else if (targetStep === 12) {
     requireUniqueSceneImages(p.scenes);
     requireCharacterMotionClips(p);
     if (p.storyProduction && p.scenes.some(scene =>
-      !plannedAssetPath(scene.videoClipUrl, '.mp4') || !plannedAssetPath(scene.dialogueAudioUrl, '.wav'))) {
+      !verifiedClip(scene) || !audioLength(scene.dialogueAudioUrl))) {
       throw new Error('Generate the missing scene clips (Step 7) and dialogue audio (Step 8) before preview.');
+    }
+    if (p.storyProduction) for (const sc of p.scenes) {
+      if (sc.soundtrackUrl && !audioLength(sc.soundtrackUrl)) throw new Error('Replace missing or silent soundtrack in scene ' + sc.sceneNumber);
+      if (audioLength(sc.dialogueAudioUrl) > sc.durationSec + 0.12) throw new Error('Shorten dialogue or extend scene ' + sc.sceneNumber);
     }
     p.previewGenerated = true;
     // IMPORTANT: Preview is NEVER final confirmation!
@@ -2159,6 +2201,7 @@ export function updateCartoonScene(
     if (patch.framing !== undefined) sc.framing = patch.framing;
     if (patch.cartoonEffect !== undefined && sc.production && Object.hasOwn(STORY_EFFECTS, patch.cartoonEffect)) {
       sc.production.effect = patch.cartoonEffect;
+      sc.syncStatus = 'pending';
       sc.videoClipUrl = undefined;
       sc.videoClipStatus = 'pending';
       sc.vfxStatus = 'pending';
@@ -2168,6 +2211,7 @@ export function updateCartoonScene(
       sc.dialogueText = patch.dialogueText;
       sc.subtitleText = patch.subtitleText ?? patch.dialogueText;
       if (sc.production && previousDialogue !== sc.dialogueText) {
+        sc.syncStatus = 'pending';
         sc.dialogueAudioUrl = undefined;
         sc.dialogueAudioStatus = sc.dialogueText.trim() ? 'pending' : 'missing';
       } else if (!sc.production) {
@@ -2191,7 +2235,8 @@ export function updateCartoonScene(
       const duration = Math.max(2, Math.min(30, Number(patch.durationSec) || 4));
       if (sc.production && sc.durationSec !== duration) {
         sc.videoClipStatus = 'pending';
-        sc.videoClipUrl = undefined;
+        sc.syncStatus = 'pending';
+      sc.videoClipUrl = undefined;
       }
       sc.durationSec = duration;
     }
@@ -2261,6 +2306,9 @@ export function resolveCartoonQualityIssue(
     const scIdx = p.scenes.findIndex((s) => s.sceneNumber === targetSceneNum);
     if (scIdx >= 0) {
       const sc = p.scenes[scIdx];
+      if (p.storyProduction && ['character_consistency','missing_media','corrupted_video','missing_audio','av_sync'].includes(issue.category)) {
+        throw new Error('Regenerate or upload the affected scene media and repeat the sync check.');
+      }
       if (issue.category === 'character_consistency') {
         sc.characterSeedUsed = leadSeed;
         sc.imageStatus = 'ready';
@@ -2430,6 +2478,7 @@ export async function renderAndVerifyCartoonMp4(
       const durationSec = Math.ceil(Math.max(sceneDuration, pcm.length / (sampleRate * 2)) * 25) / 25;
       const expectedBytes = Math.round(durationSec * sampleRate) * 2;
       const soundtrack = plannedAssetPath(sc.soundtrackUrl, '.wav');
+      if (sc.soundtrackUrl && !audioLength(sc.soundtrackUrl)) throw new Error('Replace soundtrack for scene ' + sc.sceneNumber);
       if (soundtrack) {
         const voicePcm = path.join(tempDir, 'voice-for-mix.pcm');
         const mixedPcm = path.join(tempDir, 'mixed.pcm');
@@ -2447,13 +2496,19 @@ export async function renderAndVerifyCartoonMp4(
       fs.appendFileSync(audioPath, Buffer.alloc(expectedBytes - pcm.length));
       let visualPath = imagePaths[index];
       if (existing.storyProduction && sc.production) {
-        visualPath = path.join(tempDir, 'shot-' + index + '.mp4');
-        const motion = plannedAssetPath(sc.originalVideoUrl, '.mp4');
-        if (sc.originalVideoUrl && !motion) throw new Error(`Scene ${sc.sceneNumber}: upload the missing source MP4 again.`);
-        await encodePlannedCartoonScene({
-          source: motion || imagePaths[index], motion: Boolean(motion), output: visualPath, duration: durationSec,
-          aspect: existing.aspectRatio, effect: sc.production.effect, signal,
-        });
+        const checked = verifiedClip(sc);
+        if (!checked) throw new Error('Regenerate scene ' + sc.sceneNumber + ' in Step 7.');
+        if (Math.abs(durationSec - sc.durationSec) < 0.001) {
+          visualPath = checked;
+        } else {
+          visualPath = path.join(tempDir, 'shot-' + index + '.mp4');
+          const motion = plannedAssetPath(sc.originalVideoUrl, '.mp4');
+          if (sc.originalVideoUrl && !motion) throw new Error(`Scene ${sc.sceneNumber}: upload the missing source MP4 again.`);
+          await encodePlannedCartoonScene({
+            source: motion || imagePaths[index], motion: Boolean(motion), output: visualPath, duration: durationSec,
+            aspect: existing.aspectRatio, effect: sc.production.effect, signal,
+          });
+        }
       }
       sceneFiles.push({ filePath: visualPath, durationSec });
       if (existing.storyProduction && sc.subtitleText.trim()) {
@@ -2494,7 +2549,7 @@ export async function renderAndVerifyCartoonMp4(
       '-map', '0:v:0', '-map', '1:a:0', ...subtitleMapping, '-t', String(totalSec),
       ...videoOptions, '-af', 'loudnorm=I=-16:TP=-1:LRA=11:dual_mono=true', '-ar', '48000', '-ac', '2',
       '-c:a', 'aac', '-movflags', '+faststart', tempMp4Path,
-    ], { timeout: 75_000, signal });
+    ], { timeout: Math.max(75_000, totalSec * 500), signal });
 
     // Verify rendered file via fs.statSync + ffprobe
     if (!fs.existsSync(tempMp4Path)) {
@@ -2506,17 +2561,18 @@ export async function renderAndVerifyCartoonMp4(
     }
 
     const { stdout: probeOut } = await execFileAsync('ffprobe', [
-      '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height,sample_rate,channels',
+      '-v', 'error', '-show_entries', 'format=duration:stream=duration,codec_type,codec_name,width,height,sample_rate,channels',
       '-of', 'json', tempMp4Path,
     ], { timeout: 15_000, signal });
     const probe = JSON.parse(String(probeOut)) as {
       format?: { duration?: string };
-      streams?: { codec_type?: string; codec_name?: string; width?: number; height?: number; sample_rate?: string; channels?: number }[];
+      streams?: { duration?: string; codec_type?: string; codec_name?: string; width?: number; height?: number; sample_rate?: string; channels?: number }[];
     };
     const verifiedDuration = Number(probe.format?.duration);
     const video = probe.streams?.find(stream => stream.codec_type === 'video');
     const audio = probe.streams?.find(stream => stream.codec_type === 'audio');
     if (!Number.isFinite(verifiedDuration) || Math.abs(verifiedDuration - totalSec) > 0.6 ||
+        !(Math.abs(Number(video?.duration) - Number(audio?.duration)) <= 0.12) ||
         video?.codec_name !== 'h264' || !video.width || !video.height ||
         audio?.codec_name !== 'aac' || audio.sample_rate !== '48000' || audio.channels !== 2 ||
         (captions.length > 0 && !probe.streams?.some(stream => stream.codec_name === 'mov_text'))) {
@@ -2582,7 +2638,8 @@ export function getVerifiedRenderMp4Path(projectId: string): {
   }
   const safeBase = project.id.replace(/[^a-zA-Z0-9_-]/g, '_');
   const outMp4Path = path.join(RENDER_DIR, `${safeBase}.mp4`);
-  if (!fs.existsSync(outMp4Path)) return null;
+  const stat = fs.statSync(outMp4Path, { throwIfNoEntry: false });
+  if (!stat?.isFile() || !stat.size || (project.renderJob.fileSizeBytes && stat.size !== project.renderJob.fileSizeBytes)) return null;
   return {
     filePath: outMp4Path,
     fileName: project.renderJob.fileName || `${safeBase}.mp4`,
