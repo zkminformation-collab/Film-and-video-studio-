@@ -1,3 +1,4 @@
+import {directUnits} from './sceneDirections.ts';
 import { randomUUID } from 'node:crypto';
 import {
   MAX_STORY_UNITS, STORY_EFFECTS, STORY_FRAMINGS, STORY_SCENES_PER_UNIT,
@@ -145,10 +146,10 @@ export async function createCartoonStoryPlan(
         'Effect choices: ' + Object.keys(STORY_EFFECTS).join(', ') + '. Framing choices: ' + STORY_FRAMINGS.join(', ') + '.',
       ].join('\n');
       const units = readProviderUnits(await generateText(prompt), request);
-      return { ...base, units, source: 'gemini' };
+      return { ...base, units: directUnits(units,settings.language,settings.aspect), source: 'gemini' };
     } catch {
       // A complete local production draft remains available if the provider is unavailable.
     }
   }
-  return { ...base, units: makeDraftUnits(request, settings), source: 'studio_draft' };
+  return { ...base, units: directUnits(makeDraftUnits(request, settings),settings.language,settings.aspect), source: 'studio_draft' };
 }
