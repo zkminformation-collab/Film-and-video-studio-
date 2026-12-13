@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 const exec = promisify(execFile);
 
 export async function renderStoryboardDraft(input: {
+  backgroundOnly?: boolean;
   setting: string;
   action: string;
   framing: string;
@@ -46,7 +47,7 @@ export async function renderStoryboardDraft(input: {
       <path d="M-5 -20Q0 -17 5 -20" fill="none" stroke="#8f544c" stroke-width="2" stroke-linecap="round"/>
     </g></svg>`;
   const source = input.output + '.svg';
-  await writeFile(source, svg, { flag: 'wx' });
+  await writeFile(source, input.backgroundOnly ? svg.slice(0, svg.lastIndexOf('<g transform="translate(')) + '</svg>' : svg, { flag: 'wx' });
   try {
     await exec('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
       '-f', 'image2', '-c:v', 'librsvg', '-protocol_whitelist', 'file', '-i', source,
