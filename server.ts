@@ -3402,7 +3402,7 @@ cartoonProjectsRouter.post('/', (req, res) => {
     const quickFilm = req.body?.quickFilm===true;
     const durationMinutes = req.body?.durationMinutes;
     if (quickFilm && (typeof name!=='string' || !name.trim() || name.length>120 || !['Kannada','English'].includes(language))) throw new Error('Check title and language.');
-    const production = quickFilm ? timedFilm(name.trim(),String(storyPrompt||'').slice(0,3800),language,durationMinutes) : undefined;
+    const production = quickFilm ? timedFilm(name.trim(),String(storyPrompt||'').slice(0,3800),language,durationMinutes,aspectRatio==='9:16'?'9:16':'16:9') : undefined;
     const project = createCartoonProject({
       quickFilm, durationMinutes,
       creationRequestId: req.get('Idempotency-Key'),
