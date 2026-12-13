@@ -1,3 +1,5 @@
+import {filmIdea} from '../../data/quickFilm';
+import {QuickFilmPanel} from './QuickFilmPanel';
 import { LongFilmPlanner } from './LongFilmPlanner';
 import { SingleSceneStudio } from './SingleSceneStudio';
 import { SceneProductionTracker } from './SceneProductionTracker';
@@ -130,6 +132,7 @@ interface ReferenceImageAsset {
 }
 
 interface CartoonFilmProject {
+  quickFilm?:boolean;
   id: string;
   name: string;
   projectType: ProjectCategory;
@@ -255,6 +258,8 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
 
   // Create new project inline drawer
   const [showNewForm, setShowNewForm] = useState(!resumeProjectId && Boolean(filmMaker || launch));
+  const [quick,setQuick]=useState(true);
+  const [minutes,setMinutes]=useState(launch?.short?'1':'5');
   const [newName, setNewName] = useState<string>('');
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
   const [newLanguage, setNewLanguage] = useState('Kannada');
@@ -262,6 +267,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [newStyle, setNewStyle] = useState<string>('3D Stylized Cartoon');
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
 
+  const idea=filmIdea(newName.trim(),newLanguage);
   // Editable prompt & manual scene editor fields
   const [storyDraft, setStoryDraft] = useState<{ projectId: string; premise: string }>();
   const [editingSceneNum, setEditingSceneNum] = useState<number | null>(null);
@@ -549,7 +555,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     setBusyAction('creating');
     soundFx.playScannerBeep();
     try {
-      const body = JSON.stringify({ name, projectType: newType, animationStyle: newStyle,
+      const body = JSON.stringify({ name, quickFilm:quick,durationMinutes:quick?Number(minutes):undefined,projectType: newType, animationStyle: newStyle,
         aspectRatio: newAspect, language: newLanguage, storyPrompt: newPremise.trim() });
       if (createIntent.current.body !== body) {
         createIntent.current = { body, requestId: crypto.randomUUID() };
@@ -568,7 +574,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       setNewPremise('');
       setWorkspaceView('workflow');
       setActiveStepNumber(3);
-      showToast('success', `Created "${data.project.name}". Ready to generate full story.`);
+      if(!quick) showToast('success', `Created "${data.project.name}". Ready to generate full story.`);
     } catch (err: any) {
       showToast('error', err?.message || 'Could not create project.');
     } finally {
@@ -619,7 +625,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || 'Could not save character.');
       replaceProjectInState(data.project);
-      showToast('success',project.storyProduction ? 'ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ. Step 6 ಮತ್ತು 7 ಮತ್ತೆ ಚಲಾಯಿಸಿ.' : 'ಪಾತ್ರದ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ.');
+      showToast('success',project.quickFilm ? 'ಪಾತ್ರದ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ.' : project.storyProduction ? 'ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ. Step 6 ಮತ್ತು 7 ಮತ್ತೆ ಚಲಾಯಿಸಿ.' : 'ಪಾತ್ರದ ಆಯ್ಕೆ ಉಳಿಸಲಾಗಿದೆ.');
     } catch(error) {showToast('error',error instanceof Error ? error.message : 'Upload failed');}
     finally {setBusyAction(null);}
   };
@@ -1296,6 +1302,39 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     ? 'bg-white border border-neutral-300 text-neutral-950 focus:border-neutral-900'
     : 'bg-slate-950 border border-slate-700 text-white focus:border-slate-400';
 
+  const castPanel=(activeProject:CartoonFilmProject)=>(
+                  <section className={`rounded-xl border p-4 space-y-3 ${mutedSurface}`}>
+                    <h3 className="text-sm font-semibold">ಮುಖ್ಯ ಪಾತ್ರಗಳ ಚಿತ್ರಗಳು · Hero &amp; Heroine</h3>
+                    <p className="text-xs leading-relaxed opacity-80">
+                      {activeProject.quickFilm ? 'ಪಾತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡುವುದು ಐಚ್ಛಿಕ.' : activeProject.storyProduction ? 'ಈ ಅಧ್ಯಾಯದ ಸ್ವಯಂ ನಿರ್ಮಿತ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ನೇರವಾಗಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ದೃಶ್ಯಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.' : 'ಹೊಸ ಅಧ್ಯಾಯ ಅಥವಾ ಎಪಿಸೋಡ್ ತೆರೆಯುವ ಮೊದಲು ಚಿತ್ರ ಆರಿಸಿ. ಹಳೆಯ ಅಧ್ಯಾಯದಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಬದಲಿಸಿ.'}
+                      {' '}ಪಾರದರ್ಶಕ ಹಿನ್ನೆಲೆಯ PNG ಉತ್ತಮ. JPG, PNG, WebP · 10 MB
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {(['hero','heroine'] as const).map(role=>{
+                        const label = role==='hero' ? 'ಹೀರೋ · Hero' : 'ಹೀರೋಯಿನ್ · Heroine';
+                        const choices = (activeProject.referenceImages || []).filter(a=>a.sourceType==='upload');
+                        const selected = choices.find(a=>a.id===activeProject.castIds?.[role]);
+                        return <div key={role} className="min-w-0 space-y-2">
+                          <div className="text-sm font-semibold">{label}</div>
+                          <div className="flex h-36 items-center justify-center rounded-xl bg-slate-500/10">
+                            {selected ? <img src={selected.url} alt={label} className="h-full w-full object-contain"/> : <span className="text-xs opacity-70">ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</span>}
+                          </div>
+                          <select aria-label={label} value={selected?.id || ''} disabled={!!busyAction}
+                            className={`block w-full rounded-lg border p-2 text-xs ${inputCls}`}
+                            onChange={event=>void saveCast(activeProject,role,event.target.value || null)}>
+                            <option value="">{selected ? 'ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ' : 'ಪ್ರಾಜೆಕ್ಟ್‌ನ ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ'}</option>
+                            {choices.map((asset,i)=><option key={asset.id} value={asset.id}>{i+1}. {asset.name}</option>)}
+                          </select>
+                          <label className="block cursor-pointer rounded-lg bg-blue-700 py-2 text-center text-xs font-semibold text-white focus-within:ring-2">
+                            {busyAction==='cast-'+role?'ಉಳಿಸಲಾಗುತ್ತಿದೆ…':'+ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್'}
+                            <input type="file" aria-label={label+' upload'} className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={!!busyAction}
+                              onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file) void saveCast(activeProject,role,null,file);}}/>
+                          </label>
+                        </div>;
+                      })}
+                    </div>
+                  </section>
+  );
   const openIssues = activeProject?.qualityIssues.filter((q) => q.status === 'open') || [];
   const needsStoryProduction = Boolean(activeProject && !activeProject.storyProduction &&
     (activeProject.storyPlan || !activeProject.fullStory));
@@ -1303,6 +1342,14 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const fixedVerifiedIssues =
     activeProject?.qualityIssues.filter((q) => q.status === 'fixed_verified') || [];
 
+  if(activeProject?.quickFilm && workspaceView==='workflow' && !showNewForm){
+    return <QuickFilmPanel key={activeProject.id} id={activeProject.id} title={activeProject.name}
+      description={activeProject.fullStory} minutes={activeProject.durationMinutes||1} aspect={activeProject.aspectRatio}
+      request={projectFetch} busy={!!busyAction} back={()=>{setWorkspaceView('dashboard');void fetchProjects();}}>
+        {castPanel(activeProject)}
+        {notice?.type==='error' && <p role="alert">{notice.text}</p>}
+    </QuickFilmPanel>;
+  }
   return (
     <div
       className={`flex-1 overflow-y-auto px-6 py-6 md:px-10 ${
@@ -1421,9 +1468,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <label className="block text-sm"><input type="checkbox" checked={quick} onChange={e=>setQuick(e.target.checked)}/> ಒಂದೇ ಬಾರಿ ವಿಡಿಯೋ ನಿರ್ಮಾಣ · ಪೂರ್ಣಗೊಂಡ ನಂತರ ಮಾತ್ರ ಫಲಿತಾಂಶ ತೋರಿಸಿ</label>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
               <div className="md:col-span-2 space-y-1">
-                <label htmlFor="new-cartoon-project-name" className="font-medium opacity-75">Story Title</label>
+                <label htmlFor="new-cartoon-project-name" className="font-medium opacity-75">ಕಥೆಯ ಹೆಸರು · Story Name</label>
                 <input
                   type="text"
                   id="new-cartoon-project-name"
@@ -1431,11 +1479,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   maxLength={120}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Enter your story title"
+                  placeholder="ಉದಾ. ಕಾಡಿನ ಗೆಳೆಯರು"
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 />
               </div>
-              <div className="space-y-1">
+              {quick ? <label className="space-y-1"><span>ವಿಡಿಯೋ ಅವಧಿ (ನಿಮಿಷ)</span>
+                <input type="number" required min={1} max={180} step={1} inputMode="numeric" value={minutes} onChange={e=>setMinutes(e.target.value)} className={`w-full rounded-lg px-3 py-2 ${inputCls}`}/>
+              </label> : <div className="space-y-1">
                 <label className="font-medium opacity-75">Project Category</label>
                 <select
                   value={newType}
@@ -1446,7 +1496,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <option value="Manhwa Animation">Manhwa Animation</option>
                   <option value="Short Cartoon Video">Short Cartoon Video</option>
                 </select>
-              </div>
+              </div>}
               <div className="space-y-1">
                 <label className="font-medium opacity-75">Aspect Ratio</label>
                 <select
@@ -1459,6 +1509,12 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 </select>
               </div>
             </div>
+            {newName.trim() && <div aria-live="polite" className={`rounded-xl border p-4 space-y-2 text-sm ${mutedSurface}`}>
+              <strong>{idea.genre} · {quick?'2D ಚಿತ್ರಕಥೆ':newStyle} · {newAspect} · {newLanguage}</strong>
+              <p>{newPremise.trim() || idea.idea}</p>
+              {quick && Number.isInteger(Number(minutes)) && +minutes>0 && +minutes<=180 && <p>{minutes} ನಿಮಿಷ · {Number(minutes)*6} ದೃಶ್ಯಗಳು · ಪ್ರತಿ ದೃಶ್ಯ 10 ಸೆಕೆಂಡು</p>}
+            </div>}
+            {!quick && <>
             <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
               <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
                 onClick={() => {
@@ -1498,14 +1554,15 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 }}>Use Kannada 3D Animal Shorts preset</button>
               <p className="mt-2 opacity-75">Cinematic animal characters · Kannada voice · Vertical 9:16</p>
             </div>
+            </>}
             <label className="block space-y-1 text-xs font-medium">
-              <span>Story idea, setting and characters</span>
+              <span>{quick ? 'ನಿರೂಪಣೆ (ಐಚ್ಛಿಕ) · ಬರಹ ನೀಡಿದರೆ ಅದನ್ನೇ ಓದಿ ಮಧ್ಯದಲ್ಲಿ ಸಂಗೀತ ಸೇರಿಸಲಾಗುತ್ತದೆ.' : 'Story idea, setting and characters'}</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
                 placeholder="Describe what happens in your story"
                 className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`} />
             </label>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-              <label className="space-y-1">
+              {!quick && <label className="space-y-1">
                 <span className="font-medium opacity-75">Visual Style</span>
                 <select
                   value={newStyle}
@@ -1518,7 +1575,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <option value="Cinematic Film">Cinematic Film</option>
                   <option value="2D Cel Manhwa + Motion Parallax">2D Cel Manhwa + Motion Parallax</option>
                 </select>
-              </label>
+              </label>}
               <label className="space-y-1">
                 <span className="font-medium opacity-75">Story and Voice Language</span>
                 <select value={newLanguage} onChange={event => setNewLanguage(event.target.value)}
@@ -1543,7 +1600,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   isLight ? 'bg-neutral-950 text-white' : 'bg-amber-500 text-slate-950'
                 }`}
               >
-                {busyAction === 'creating' ? 'Creating...' : 'Create Project & Enter Workflow'}
+                {busyAction === 'creating' ? 'Creating...' : quick ? 'ಮುಂದೆ · ಪಾತ್ರ ಆಯ್ಕೆ' : 'Create Project & Enter Workflow'}
               </button>
             </div>
           </form>
@@ -2040,37 +2097,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 })()}
 
                 {activeStepNumber <= 7 && (
-                  <section className={`rounded-xl border p-4 space-y-3 ${mutedSurface}`}>
-                    <h3 className="text-sm font-semibold">ಮುಖ್ಯ ಪಾತ್ರಗಳ ಚಿತ್ರಗಳು · Hero &amp; Heroine</h3>
-                    <p className="text-xs leading-relaxed opacity-80">
-                      {activeProject.storyProduction ? 'ಈ ಅಧ್ಯಾಯದ ಸ್ವಯಂ ನಿರ್ಮಿತ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ನೇರವಾಗಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ದೃಶ್ಯಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.' : 'ಹೊಸ ಅಧ್ಯಾಯ ಅಥವಾ ಎಪಿಸೋಡ್ ತೆರೆಯುವ ಮೊದಲು ಚಿತ್ರ ಆರಿಸಿ. ಹಳೆಯ ಅಧ್ಯಾಯದಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಬದಲಿಸಿ.'}
-                      {' '}ಪಾರದರ್ಶಕ ಹಿನ್ನೆಲೆಯ PNG ಉತ್ತಮ. JPG, PNG, WebP · 10 MB
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {(['hero','heroine'] as const).map(role=>{
-                        const label = role==='hero' ? 'ಹೀರೋ · Hero' : 'ಹೀರೋಯಿನ್ · Heroine';
-                        const choices = (activeProject.referenceImages || []).filter(a=>a.sourceType==='upload');
-                        const selected = choices.find(a=>a.id===activeProject.castIds?.[role]);
-                        return <div key={role} className="min-w-0 space-y-2">
-                          <div className="text-sm font-semibold">{label}</div>
-                          <div className="flex h-36 items-center justify-center rounded-xl bg-slate-500/10">
-                            {selected ? <img src={selected.url} alt={label} className="h-full w-full object-contain"/> : <span className="text-xs opacity-70">ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</span>}
-                          </div>
-                          <select aria-label={label} value={selected?.id || ''} disabled={!!busyAction}
-                            className={`block w-full rounded-lg border p-2 text-xs ${inputCls}`}
-                            onChange={event=>void saveCast(activeProject,role,event.target.value || null)}>
-                            <option value="">{selected ? 'ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ' : 'ಪ್ರಾಜೆಕ್ಟ್‌ನ ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ'}</option>
-                            {choices.map((asset,i)=><option key={asset.id} value={asset.id}>{i+1}. {asset.name}</option>)}
-                          </select>
-                          <label className="block cursor-pointer rounded-lg bg-blue-700 py-2 text-center text-xs font-semibold text-white focus-within:ring-2">
-                            {busyAction==='cast-'+role?'ಉಳಿಸಲಾಗುತ್ತಿದೆ…':'+ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್'}
-                            <input type="file" aria-label={label+' upload'} className="sr-only" accept="image/png,image/jpeg,image/webp" disabled={!!busyAction}
-                              onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file) void saveCast(activeProject,role,null,file);}}/>
-                          </label>
-                        </div>;
-                      })}
-                    </div>
-                  </section>
+                  {castPanel(activeProject)}
                 )}
 
                 {/* STEPS 1 - 2: Project Setup, Story Prompt & Reference Assets */}
