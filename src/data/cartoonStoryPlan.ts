@@ -17,6 +17,19 @@ export interface CartoonStoryScene {
   action: string;
   framing: typeof STORY_FRAMINGS[number];
   imagePrompt: string;
+  cues?: {
+    startSec:number;
+    endSec:number;
+    voice:'narration'|'instrumental';
+    language:string;
+    ambience:'water'|'forest'|'night'|'room'|'outdoors';
+    musicVariant:number;
+    musicGain:number;
+    expression:string;
+    camera:string;
+    motion:string;
+    faceCheckSec:number[];
+  };
   dialogue: string;
   audioDirection: string;
   effectsDirection: string;
