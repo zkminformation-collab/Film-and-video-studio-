@@ -126,7 +126,7 @@ import {
   getCartoonProject,
   createCartoonProject,
   deleteCartoonProject,
-  addReferenceAssetsToProject,
+  addReferenceAssetsToProject, setCartoonCast,
   removeReferenceAssetFromProject,
   runCartoonWorkflowStep,
   parseCartoonChapters,
@@ -3477,6 +3477,16 @@ cartoonProjectsRouter.post('/:id/az-step', async (req, res) => {
     res.json({ success: true, project, syncedLibraryAssets });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed to run A-Z step.' });
+  }
+});
+
+cartoonProjectsRouter.post('/:id/cast', (req,res)=>{
+  try {
+    const {role,assetId,upload} = req.body || {};
+    const project = setCartoonCast(req.params.id,role,assetId,upload);
+    res.json({success:true,project});
+  } catch(error) {
+    res.status(400).json({success:false,error:error instanceof Error ? error.message : 'Could not save cast.'});
   }
 });
 
