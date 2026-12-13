@@ -4,13 +4,16 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { initSceneDb } from './db.ts';
+import { sceneWorkerConfig } from './workerRoles.ts';
 import { sceneR2 } from './r2.ts';
 import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 
 const exec = promisify(execFile);
+const worker = sceneWorkerConfig(process.env.SCENE_WORKER_ROLE);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
   data: {motionStarted?: number}; description: string; dialogue: string; image: Buffer; mime: string };
@@ -35,6 +38,21 @@ async function azureVoice(text: string) {
   return audio;
 }
 
+async function sceneVoice(dialogue: string) {
+  const provider = process.env.SCENE_AUDIO_PROVIDER ?? 'azure';
+  if (provider === 'azure') return azureVoice(dialogue);
+  if (provider !== 'local') throw new Error('SCENE_AUDIO_PROVIDER is invalid.');
+  // Reuse the checked-in offline Kannada synthesizer, with no API billing.
+  const {stdout: audio} = await exec(process.execPath, [
+    fileURLToPath(new URL('../../scripts/kannada-voice.mjs', import.meta.url)),
+    'kn', '175', dialogue,
+  ], {encoding: 'buffer', timeout: 20000, maxBuffer: 2 * 1024 * 1024});
+  if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF') {
+    throw new Error('SCENE_AUDIO_PROVIDER returned invalid audio.');
+  }
+  return audio;
+}
+
 async function advance(job: Job) {
   if (job.stage === 0) return true; // User-authored scene was validated on save.
   const r2 = sceneR2();
@@ -42,7 +60,7 @@ async function advance(job: Job) {
   if (job.stage === 1) {
     await put('reference', job.image, job.mime);
   } else if (job.stage === 2) {
-    await put('voice.wav', await azureVoice(job.dialogue), 'audio/wav');
+    await put('voice.wav', await sceneVoice(job.dialogue), 'audio/wav');
   } else if (job.stage === 3) {
     if (job.data.motionStarted && Date.now()-job.data.motionStarted > 15*60_000) throw new Error('Replicate prediction timed out. Check its status before regenerating.');
     if (job.prediction_id === 'submitting') throw new Error('Video submission outcome is unknown. Check Replicate before regenerating.');
@@ -100,25 +118,26 @@ async function advance(job: Job) {
 let heartbeatAt = 0;
 for (;;) {
   if (Date.now()-heartbeatAt > 15000) {
-    await db.query("INSERT INTO studio_scene.worker_status VALUES (1,now()) ON CONFLICT (id) DO UPDATE SET seen_at=now()");
+    await db.query("INSERT INTO studio_scene.worker_status VALUES ($1,now()) ON CONFLICT (id) DO UPDATE SET seen_at=now()", [worker.id]);
     heartbeatAt = Date.now();
   }
   const lease = randomUUID();
   await db.query(`WITH expired AS (
     UPDATE studio_scene.jobs SET state='Failed', lease=NULL, lease_until=NULL
-    WHERE state='Running' AND lease_until < now() AND attempts >= 3 RETURNING id,stage
+    WHERE state='Running' AND lease_until < now() AND attempts >= 3
+      AND stage=ANY($1::int[]) RETURNING id,stage
   ) INSERT INTO studio_scene.error_logs(job_id, stage, message)
-    SELECT id, stage, 'Worker lease expired after the final attempt.' FROM expired`);
+    SELECT id, stage, 'Worker lease expired after the final attempt.' FROM expired`, [worker.stages]);
   const {rows} = await db.query<Job>(`
     WITH ready AS (
-      SELECT id FROM studio_scene.jobs WHERE NOT pause_requested AND attempts < 3
+      SELECT id FROM studio_scene.jobs WHERE NOT pause_requested AND attempts < 3 AND stage=ANY($2::int[])
       AND available_at <= now() AND (state='Pending' OR (state='Running' AND lease_until < now()))
       ORDER BY available_at, created_at LIMIT 1 FOR UPDATE SKIP LOCKED
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
     ) SELECT claimed.*,s.description,s.dialogue,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
-  `, [lease]);
+  `, [lease,worker.stages]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
   try {
@@ -131,7 +150,7 @@ for (;;) {
     `, [job.id,lease,done]);
   } catch (error) {
     const raw = error instanceof Error ? error.message : '';
-    const safe = /^(DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
+    const safe = /^(DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|SCENE_AUDIO_PROVIDER|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
       ? raw.slice(0,220) : 'Worker could not process this stage. Check provider connectivity and FFmpeg.';
     const terminal = /required|missing|invalid|fit five seconds|prediction failed|prediction canceled|timed out|submission|outcome is unknown/i.test(safe);
     await db.query(`WITH failed AS (

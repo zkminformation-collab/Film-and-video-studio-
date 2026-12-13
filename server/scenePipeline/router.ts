@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { decodeLibraryUpload } from '../libraryUploadFormat.ts';
 import { initSceneDb, sceneStages } from './db.ts';
 import { sceneR2 } from './r2.ts';
+import { sceneWorkerReadiness } from './workerRoles.ts';
 
 type Identity = (header?: string) => Promise<{userId: string} | null>;
 export function createScenePipelineRouter(identify: Identity) {
@@ -56,8 +57,10 @@ export function createScenePipelineRouter(identify: Identity) {
         FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
         LEFT JOIN LATERAL (SELECT * FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
         WHERE p.owner=$1 ORDER BY p.id DESC`, [res.locals.owner]);
-      const worker = await db.query("SELECT 1 FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
-      res.json({projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount)});
+      const workers = await db.query<{id: number}>("SELECT id FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
+      const readiness = sceneWorkerReadiness(workers.rows.map(row => row.id));
+      res.json({projects: rows, stages: sceneStages, workerOnline: readiness.online,
+        missingWorkerStages: readiness.missingStages.map(stage => sceneStages[stage])});
     } catch (error) { next(error); }
   });
 
