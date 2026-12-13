@@ -2097,7 +2097,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 })()}
 
                 {activeStepNumber <= 7 && (
-                  {castPanel(activeProject)}
+                  castPanel(activeProject)
                 )}
 
                 {/* STEPS 1 - 2: Project Setup, Story Prompt & Reference Assets */}
