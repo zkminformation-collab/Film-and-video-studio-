@@ -1,3 +1,4 @@
+import { expireRenders, renderReport } from './renderRetention.ts';
 import { backupStudioMedia, studioStorage } from './studioObjectStorage.ts';
 import fs from 'fs';
 import { createHash, randomUUID } from 'node:crypto';
@@ -2644,4 +2645,38 @@ export function getVerifiedRenderMp4Path(projectId: string): {
     filePath: outMp4Path,
     fileName: project.renderJob.fileName || `${safeBase}.mp4`,
   };
+}
+
+export function cartoonStorageReport(projects: CartoonFilmProject[]) {
+  return renderReport(RENDER_DIR, projects);
+}
+
+export function startRenderRetention(removeLinks: (ids: Set<string>) => void) {
+  const pending = new Set<string>();
+  const sweep = () => {
+    try {
+      // Do not initialize or reset the project database on a maintenance pass.
+      if (!fs.existsSync(DB_FILE)) return;
+      const projects: CartoonFilmProject[] = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+      if (!Array.isArray(projects)) return;
+      const deleted = expireRenders(RENDER_DIR, projects, id => activeCartoonRenders.has(id));
+      for (const id of deleted) pending.add(id);
+      if (!pending.size) return;
+      for (const p of projects) {
+        if (!pending.has(p.id)) continue;
+        if (fs.existsSync(path.join(RENDER_DIR,p.id+'.mp4'))) {
+          pending.delete(p.id);
+          continue;
+        }
+        p.renderJob = {status:p.finalApprovalConfirmed ? 'pending' : 'locked', progress:0, verified:false};
+      }
+      saveProjectsDb(projects);
+      removeLinks(pending);
+      pending.clear();
+    } catch {
+      console.warn('Could not finish MP4 retention cleanup. Retrying on next sweep.');
+    }
+  };
+  sweep();
+  setInterval(sweep, 15 * 60_000).unref();
 }
