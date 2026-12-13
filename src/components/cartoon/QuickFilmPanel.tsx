@@ -1,8 +1,9 @@
+import {FilmReview,type ReviewFilm} from './FilmReview';
 import React,{useEffect,useState} from 'react';
 
 type Status={phase:string;progress:number;error?:string};
-export function QuickFilmPanel({id,title,description,minutes,aspect,request,back,children,busy}:{
-  id:string;title:string;description:string;minutes:number;aspect:string;
+export function QuickFilmPanel({film,id,title,description,minutes,aspect,request,back,children,busy}:{
+  film:ReviewFilm;id:string;title:string;description:string;minutes:number;aspect:string;
   request:(url:string,init?:RequestInit)=>Promise<Response>;back:()=>void;children:React.ReactNode;busy:boolean;
 }) {
   const [state,setState]=useState<Status>({phase:'loading',progress:0});
@@ -72,7 +73,7 @@ export function QuickFilmPanel({id,title,description,minutes,aspect,request,back
         {!!state.progress && <p>ಅಂದಾಜು {state.progress}%</p>}
       </div> : state.phase==='ready' ? <>
         <p>ವಿಡಿಯೋ ಸಿದ್ಧವಾಗಿದೆ</p>
-        {url ? <><video controls playsInline src={url} className="w-full max-h-[60vh] rounded-xl"/>
+        {url ? <><FilmReview film={film} url={url}/>
         <a href={url} download={title+'.mp4'} className="inline-block rounded-xl bg-amber-400 text-black p-3">MP4 ಡೌನ್‌ಲೋಡ್</a></>
         : warning ? <button onClick={()=>{setWarning('');setRetry(n=>n+1);}}>ಮತ್ತೆ ತೆರೆಯಿರಿ</button> : <p>ವಿಡಿಯೋ ತೆರೆಯಲಾಗುತ್ತಿದೆ…</p>}
       </> : <>
