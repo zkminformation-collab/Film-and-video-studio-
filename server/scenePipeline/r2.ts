@@ -17,10 +17,16 @@ function cloudflareStorage() {
 }
 
 export function sceneR2() {
-  const provider = process.env.SCENE_STORAGE_PROVIDER || 'r2';
+  // Preserve explicit choices and existing R2 deployments, even during key rotation.
+  const env = process.env;
+  const hasR2 = [env.R2_ACCOUNT_ID, env.R2_BUCKET, env.R2_ACCESS_KEY_ID, env.R2_SECRET_ACCESS_KEY].some(Boolean);
+  const hasStudio = [env.STUDIO_S3_BUCKET, env.STUDIO_S3_ACCESS_KEY, env.STUDIO_S3_SECRET_KEY]
+    .every(value => Boolean(value?.trim()));
+  const provider = env.SCENE_STORAGE_PROVIDER || (!hasR2 && hasStudio ? 'studio-s3' : 'r2');
   if (provider !== 'r2' && provider !== 'studio-s3') throw new Error('Unknown SCENE_STORAGE_PROVIDER.');
-  if (provider === 'studio-s3' && !process.env.STUDIO_S3_ENDPOINT) {
-    throw new Error('STUDIO_S3_ENDPOINT is required for scene storage.');
+  // studioStorage validates the service URL and supplies the same default as backups.
+  if (provider === 'studio-s3' && !hasStudio) {
+    throw new Error('Scene storage requires STUDIO_S3_BUCKET, STUDIO_S3_ACCESS_KEY and STUDIO_S3_SECRET_KEY.');
   }
   const storage = provider === 'r2' ? cloudflareStorage() : studioStorage();
   if (!storage) throw new Error('Configure the private Studio S3 bucket and credentials.');
