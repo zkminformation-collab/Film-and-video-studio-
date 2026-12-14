@@ -51,3 +51,48 @@ CDN Delivery (Global Streaming)
 6. **Week 6:** Monetization (Razorpay/Stripe), Watchlist, Watch History.
 7. **Week 7:** Testing, Security (CORS, Rate Limiting, Input Validation), Legal/COPPA pages.
 8. **Week 8:** Launch (Vercel/Cloudflare Pages + Render/VPS Docker), CDN verification, Sentry & Analytics.
+
+## 6. Additional Production Requirements
+
+The asset counts and AI-agent list describe product features, but do not by themselves make the Studio safe or production-ready. Add these platform requirements to the implementation plan:
+
+### Identity, privacy, and rights
+- Enforce account ownership and role-based authorization on every project, job, upload, download, and publishing action; never trust a client-supplied owner ID.
+- Validate upload content, size, and type on the server. Use private storage and short-lived access links for private media, and protect secrets from client bundles and logs.
+- Provide clear consent records for voice cloning and uploaded face/voice references, with a way to revoke consent and remove derived assets. Apply child-safety and age-appropriate privacy controls where children are involved.
+- Support user data export and deletion, retention notices, and tested backup restoration. Record asset provenance, license, attribution, permitted use, and model/provider source; an automated copyright check is advisory, not proof of rights.
+
+### Project data, history, and continuity
+- Persist a versioned project manifest connecting story, script, character bible, scenes, generated assets, audio, subtitles, timelines, and renders.
+- Record provider/model and version, prompt, reference IDs, character/style locks, aspect ratio, resolution, frame rate, and generation settings for each output so a scene can be reproduced or audited.
+- Provide autosave, revision history, undo/restore, and conflict handling for concurrent edits. Regenerating one scene must not silently overwrite approved scenes or their media.
+- Keep identity, costume, voice, visual style, locations, and screen direction consistent across scenes; expose the selected style (including photorealistic/live-action) and do not silently convert it to another style.
+
+### Job orchestration and failure recovery
+- Run long AI and render work as durable asynchronous jobs with unique idempotency keys, explicit queued/running/succeeded/failed/cancelled states, progress, timestamps, and actionable error details.
+- Support bounded retries with backoff, cancellation, pause/resume where supported, per-scene regeneration, and restart from the last verified checkpoint. Clean up temporary files after success, cancellation, and failure.
+- Enforce provider rate limits, per-user concurrency, storage quotas, and daily/monthly spending limits on the server. Require explicit approval before any paid provider call; do not treat advertised free quotas as guaranteed.
+- Preserve completed scenes when another scene or provider fails, and make the recovery action visible to the user rather than presenting a partial result as complete.
+
+### Media correctness and delivery
+- Define and validate supported input/output codecs, containers, maximum durations, dimensions, and upload sizes. Confirm the selected render profile is supported by available CPU/GPU capacity before accepting the job.
+- Verify the final file's duration, dimensions, frame rate, audio streams, subtitle streams, and checksum. Test that the opening/closing frames and scene order match the approved preview, and that uploaded-video posters show the actual source frame at the project's aspect ratio.
+- Keep subtitle timecodes, dialogue, music, and effects synchronized after trimming, speed changes, or scene regeneration. Provide an accessible preview and a verified download path.
+- Treat 4K/8K, HLS, large libraries, and storage targets as capacity-dependent features; publish tested limits rather than implying they are available on every deployment.
+
+### Accessibility and localization
+- Make every core workflow usable by keyboard and screen readers; provide visible focus, meaningful labels, status announcements, and sufficient contrast.
+- Localize navigation, forms, validation, errors, consent, billing, and help content—not just generated dialogue. Support Kannada text entry and rendering in previews, captions, and exports.
+- Offer caption controls for language, timing, style, and speaker labels, and ensure captioned playback works on the supported browsers and mobile devices.
+
+### Operations, observability, and cost
+- Separate development, staging, and production configuration; document deployment, migrations, rollback, health/readiness checks, and recovery procedures.
+- Emit privacy-safe structured logs and metrics for job queue age, stage duration, provider failures, render failures, storage, and actual provider spend. Add alerts for failed jobs, budget thresholds, and storage exhaustion.
+- Test backup restoration and disaster recovery, not just backup creation. Keep an auditable record of administrative, billing, consent, publishing, and deletion actions.
+- Show an estimated cost and resource/time range before generation, then report actual usage afterward. State that estimates and free quotas can vary by provider and are not guarantees.
+
+### Quality gates and acceptance tests
+- Maintain unit, API/integration, browser end-to-end, security, accessibility, and render tests. Include provider-failure, retry, cancellation, permission, and recovery cases.
+- Keep representative media fixtures and automatically verify visual-style consistency, reference-frame matching, scene order, audio/subtitle synchronization, codec playback, and output metadata.
+- Require human review before final approval and publishing; retain the approval identity and timestamp. Never publish automatically when quality checks fail or required rights/consent are missing.
+- Make release readiness measurable with tested limits, known provider dependencies, deployment health, and a rollback path—not catalog-size targets alone.
