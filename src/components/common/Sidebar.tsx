@@ -28,6 +28,7 @@ import {
   Lock,
   Coins,
   CreditCard,
+  Activity,
   
 ShieldCheck,
 
@@ -66,6 +67,7 @@ const PRIMARY_ITEMS: Array<{
 { id: 'human_loop_studio', label: '5-Stage QA Studio', icon: ShieldCheck },
 
   { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
+  { id: 'capability_hub', label: 'Production Capabilities', icon: Activity },
   { id: 'ai_wizard', label: 'Film Maker', icon: Sparkles },
   { id: 'ai_video', label: 'Video Generator', icon: Film },
   { id: 'editor', label: 'Video Editor', icon: Film },

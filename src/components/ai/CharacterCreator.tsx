@@ -14,6 +14,7 @@ import { CharacterProfile, FilmProject } from '../../types';
 import { INITIAL_CHARACTERS } from '../../data/initialData';
 import { soundFx } from '../../utils/audioSynth';
 import { FAMILY_FILM_CHARACTERS } from '../../data/familyFilmProduction';
+import { ANIME_CHARACTER_PRESETS } from '../../data/animeCharacterPresets';
 
 interface CharacterCreatorProps {
   activeFilm: FilmProject;
@@ -93,6 +94,14 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
     soundFx.playCinematicImpact();
   };
 
+  const handleAddAnimeCast = () => {
+    const existingIds = new Set(characters.map(character => character.id));
+    const additions = ANIME_CHARACTER_PRESETS.filter(character => !existingIds.has(character.id));
+    setCharacters([...additions, ...characters]);
+    setSelectedCharId(additions[0]?.id || ANIME_CHARACTER_PRESETS[0].id);
+    soundFx.playCinematicImpact();
+  };
+
   const handleDelete = (id: string) => {
     soundFx.playWhoosh();
     setCharacters((prev) => prev.filter((c) => c.id !== id));
@@ -113,6 +122,14 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
           </div>
 
           <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAddAnimeCast}
+            className="px-2 py-1.5 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 rounded-lg text-[10px] font-bold"
+            title="Add eight original, editable anime character profiles"
+          >
+            ADD ANIME CAST
+          </button>
           <button
             type="button"
             onClick={handleLoadFamilyCast}

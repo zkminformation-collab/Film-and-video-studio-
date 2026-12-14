@@ -1820,10 +1820,10 @@ export async function preparePlannedCartoonMedia(
     for (const [index, scene] of scenes.entries()) {
       if (!scene.production || (options?.sceneNumber && options.sceneNumber !== scene.sceneNumber)) continue;
       if (options?.restartFailedOnly && (
-        step === 6 ? scene.imageStatus === 'ready'
-        : step === 7 ? scene.videoClipStatus === 'ready' &&
+        step === 6 ? scene.imageStatus === 'ready' && Boolean(findSceneImage(scene.storyImageUrl))
+        : step === 7 ? scene.videoClipStatus === 'ready' && Boolean(plannedAssetPath(scene.videoClipUrl, '.mp4')) &&
           (!requiresCharacterMotion(project) || Boolean(plannedAssetPath(scene.originalVideoUrl, '.mp4')))
-        : scene.dialogueAudioStatus === 'ready'
+        : scene.dialogueAudioStatus === 'ready' && Boolean(plannedAssetPath(scene.dialogueAudioUrl, '.wav'))
       )) continue;
       const filename = 'scene-' + randomUUID() + (step === 6 ? '.png' : step === 7 ? '.mp4' : '.wav');
       const output = path.join(ASSETS_DIR, filename);
