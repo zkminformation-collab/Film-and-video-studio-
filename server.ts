@@ -3373,9 +3373,10 @@ function synthesizeCartoonDialogue(text: string, language: string) {
   });
 }
 
-cartoonProjectsRouter.post('/', (req, res) => {
+cartoonProjectsRouter.post('/', async (req, res) => {
   try {
-    const { name, projectType, animationStyle, aspectRatio, language, storyPrompt } = req.body || {};
+    const { name, projectType, animationStyle, aspectRatio, language, storyPrompt,
+      durationMinutes, resolution, frameRate } = req.body || {};
     const project = createCartoonProject({
       creationRequestId: req.get('Idempotency-Key'),
       ownerUserId: res.locals.studioViewer.userId,
@@ -3384,8 +3385,38 @@ cartoonProjectsRouter.post('/', (req, res) => {
       animationStyle,
       aspectRatio,
       language,
+      durationMinutes,
+      resolution,
+      frameRate,
       storyPrompt,
     });
+    if (String(storyPrompt || '').trim()) {
+      const minutes = Math.max(1, Math.min(180, Number(durationMinutes) || project.durationMinutes || 20));
+      const count = project.projectType === 'Short Cartoon Video'
+        ? 1
+        : minutes <= 5 ? 2 : minutes <= 10 ? 4 : minutes <= 15 ? 6 : minutes <= 20 ? 8 : minutes <= 30 ? 12 : minutes <= 60 ? 16 : 25;
+      const request = readCartoonStoryRequest({
+        title: project.movieTitle || project.name,
+        premise: String(storyPrompt).trim(),
+        format: project.projectType === 'Short Cartoon Video' ? 'episodes' : 'chapters',
+        count,
+        unitTitles: '',
+      });
+      const textProvider = ai;
+      const plan = await createCartoonStoryPlan(request, {
+        language: project.language,
+        style: project.animationStyle,
+        aspect: project.aspectRatio,
+      }, textProvider ? async contents => {
+        const response = await textProvider.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents,
+          config: { responseMimeType: 'application/json', httpOptions: { timeout: 45_000 } },
+        });
+        return response.text || '';
+      } : undefined);
+      return res.json({ success: true, project: saveCartoonStoryPlan(project.id, plan) });
+    }
     res.json({ success: true, project });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed to create cartoon project.' });
