@@ -2,7 +2,7 @@ import type { User } from 'firebase/auth';
 
 export async function requestCartoonProject(user: User, path: string, init?: RequestInit): Promise<Response> {
   const url = new URL(path, window.location.origin);
-  if (url.origin !== window.location.origin || !/^\/api\/cartoon-projects(?:\/|$)/.test(url.pathname)) {
+  if (url.origin !== window.location.origin || !/^\/api\/(?:cartoon-projects|scene-pipeline)(?:\/|$)/.test(url.pathname)) {
     throw new Error('Invalid cartoon project request.');
   }
   const headers = new Headers(init?.headers);
