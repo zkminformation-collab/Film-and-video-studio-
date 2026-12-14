@@ -29,6 +29,7 @@ import { CreditWalletStudio } from './components/wallet/CreditWalletStudio';
 import { AdminPanel } from './components/views/AdminPanel';
 import { OttViewerPortal } from './components/ott/OttViewerPortal';
 import { HumanLoopStudio } from './components/cartoon/HumanLoopStudio';
+import { CapabilityHub } from './components/capability/CapabilityHub';
 import { CartoonCreatorStudio, type StoryVideoLaunch } from './components/cartoon/CartoonCreatorStudio';
 import { soundFx } from './utils/audioSynth';
 
@@ -306,6 +307,10 @@ function StudioApp() {
 <HumanLoopStudio theme={theme} />
   
 )}
+
+              {activeModule === 'capability_hub' && (
+                <CapabilityHub />
+              )}
 
 
 

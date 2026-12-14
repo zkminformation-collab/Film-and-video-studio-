@@ -4,6 +4,18 @@ import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
 import { applySecurityHeaders, createApiRateLimiter } from './server/securityMiddleware.ts';
 import { createHumanLoopStudioRouter } from './server/humanLoopStudioRouter.ts';
+import {
+  getCapabilityHub,
+  savePerformanceCapture,
+  saveKannadaTranscript,
+  sync3dAsset,
+  checkFaceConsistency,
+  switchAIProvider,
+  createWorkerJob,
+  updateRetention,
+  runEndToEndTest,
+  getCapabilityMedia,
+} from './server/capabilityHubStore.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { createProductionStoryboardRouter } from './server/productionStoryboard.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -3357,6 +3369,73 @@ app.use('/api/scene-pipeline', createScenePipelineRouter(readBillingIdentity));
 
 app.use('/api/ott', createOttCatalogRouter(readBillingIdentity));
 app.use('/api/human-loop-studio', createHumanLoopStudioRouter(readBillingIdentity));
+
+async function capabilityOwner(req: express.Request, res: express.Response) {
+  const identity = await readBillingIdentity(req.get('authorization'));
+  if (!identity) {
+    res.status(401).json({ success: false, error: 'Sign in to use the Studio Capability Hub.' });
+    return null;
+  }
+  return identity.userId;
+}
+
+app.get('/api/capability-hub', async (req, res) => {
+  try {
+    const owner = await capabilityOwner(req, res);
+    if (!owner) return;
+    res.json({ success: true, state: getCapabilityHub(owner) });
+  } catch (error: any) {
+    res.status(500).json({ success: false, error: error?.message || 'Could not load Capability Hub.' });
+  }
+});
+
+app.post('/api/capability-hub/:action', async (req, res) => {
+  try {
+    const owner = await capabilityOwner(req, res);
+    if (!owner) return;
+    let state;
+    switch (req.params.action) {
+      case 'performance':
+        state = savePerformanceCapture(owner, req.body || {});
+        break;
+      case 'transcript':
+        state = saveKannadaTranscript(owner, req.body || {});
+        break;
+      case '3d-sync':
+        state = sync3dAsset(owner, req.body || {});
+        break;
+      case 'face-consistency':
+        state = checkFaceConsistency(owner, req.body || {});
+        break;
+      case 'provider-switch':
+        state = switchAIProvider(owner, req.body || {});
+        break;
+      case 'worker':
+        state = createWorkerJob(owner, req.body || {});
+        break;
+      case 'retention':
+        state = updateRetention(owner, req.body || {});
+        break;
+      case 'end-to-end-test':
+        state = runEndToEndTest(owner, req.body || {});
+        break;
+      default:
+        return res.status(404).json({ success: false, error: 'Unknown Capability Hub action.' });
+    }
+    res.json({ success: true, state });
+  } catch (error: any) {
+    res.status(400).json({ success: false, error: error?.message || 'Capability action failed.' });
+  }
+});
+
+app.get('/api/capability-hub/media/:filename', async (req, res) => {
+  const owner = await capabilityOwner(req, res);
+  if (!owner) return;
+  const filePath = getCapabilityMedia(owner, req.params.filename);
+  if (!filePath) return res.sendStatus(404);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.sendFile(filePath);
+});
 
 cartoonProjectsRouter.get('/', (_req, res) => {
   const projects = listCartoonProjects().filter(project =>

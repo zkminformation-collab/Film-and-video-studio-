@@ -27,6 +27,7 @@ export type StudioModule =
   | 'export'
   | 'media'
   | 'cloud_storage'
+  | 'capability_hub'
   | 'team'
   | 'settings'
   | 'ai_wizard'
