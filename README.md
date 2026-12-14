@@ -28,7 +28,7 @@ In Cartoon Creator, generate the film preview in Step 12. Add the scenes to the 
 
 For a production build, run `bun run build` and start the server with `NODE_ENV=production bun run start`. The server serves the built frontend and provides the rendering API.
 
-See [Platform Architecture & Roadmap](docs/PLATFORM_ARCHITECTURE.md) for the architecture and the additional production requirements covering security, consent, licensing, job recovery, accessibility, media verification, operations, and acceptance testing.
+See [Platform Architecture & Roadmap](docs/PLATFORM_ARCHITECTURE.md) for the architecture, additional production requirements, and a cross-studio workflow gap checklist covering security, consent, licensing, review collaboration, editing handoff, 3D production, AI controls, accessibility, and delivery.
 
 ## Wan GPU worker for Step 7
 

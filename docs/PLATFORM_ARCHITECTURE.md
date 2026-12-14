@@ -96,3 +96,18 @@ The asset counts and AI-agent list describe product features, but do not by them
 - Keep representative media fixtures and automatically verify visual-style consistency, reference-frame matching, scene order, audio/subtitle synchronization, codec playback, and output metadata.
 - Require human review before final approval and publishing; retain the approval identity and timestamp. Never publish automatically when quality checks fail or required rights/consent are missing.
 - Make release readiness measurable with tested limits, known provider dependencies, deployment health, and a rollback path—not catalog-size targets alone.
+
+## 7. Cross-Studio Workflow Benchmark Gaps
+
+The original inventory lists features such as a timeline, color grading, 3D assets, and AI generation, but omits important workflow depth found in professional editing, 3D content-creation, and AI-video products. Add these as explicit requirements and acceptance criteria:
+
+| Workflow area | Requirements to add | Acceptance check |
+| --- | --- | --- |
+| Editing handoff | Proxy/optimized media, relinking originals, frame-accurate trims and keyframes, and timeline interchange (OpenTimelineIO, EDL, or another documented format). | Round-trip a multi-track project and confirm clips, timing, media references, and audio remain aligned. |
+| Team review | Invite-based project roles, timecode/frame comments, version comparison, review decisions, notifications, and conflict-safe concurrent edits. | Two reviewers can comment on the same frame, approve/reject a version, and retain an auditable history without overwriting each other's work. |
+| 3D production | The 3D model target needs creation/editing workflows too: materials, rigging/skinning, animation retargeting, lighting/cameras, simulations, scene assembly, and render-queue management; define supported interchange formats. | Import a permitted model, rig or retarget it, animate it, render a shot, and reopen the project with its assets and settings intact. |
+| AI-video direction | Per-shot image/video references, first/last-frame guidance, masks or region edits, motion/camera direction, controlled variations, and clip extend/trim/regenerate while retaining style and character locks. | Generate several shots from one character/style reference and verify the selected opening frame, motion direction, and style do not change unexpectedly. |
+| Color and sound finishing | Document color space/transform handling, LUT support, scopes, SDR/HDR export limits, loudness/true-peak targets, and dialogue/music/effects stem delivery. | Run a known color/audio test package and validate measured output values and playback on supported devices. |
+| Delivery package | Project archive/restore, render manifest, captions and language variants, technical metadata, and configurable platform delivery profiles with explicit limitations. | A recipient can restore the archive and independently verify the approved video, captions, audio stems, and manifest. |
+
+These are workflow categories, not claims that a particular vendor currently offers every capability. Recheck official product documentation, supported plans, and licenses before selecting integrations or making roadmap commitments.
