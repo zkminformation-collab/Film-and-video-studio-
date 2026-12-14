@@ -260,7 +260,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
-  const [newStyle, setNewStyle] = useState<string>('3D Stylized Cartoon');
+  const [newStyle, setNewStyle] = useState<string>('Photorealistic Live Action');
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
   const [newDuration, setNewDuration] = useState<number>(launch?.durationMinutes || (launch?.short ? 1 : 20));
   const [newResolution, setNewResolution] = useState<'1280x720' | '1920x1080' | '3840x2160'>(
@@ -1507,6 +1507,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   onChange={(e) => setNewStyle(e.target.value)}
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
+                  <option value="Photorealistic Live Action">Photorealistic Live Action</option>
                   <option value="3D Stylized Cartoon">3D Stylized Cartoon</option>
                   <option value="2D Cel-Shaded Cartoon">2D Cel-Shaded Cartoon</option>
                   <option value="Anime">Anime</option>
@@ -2342,7 +2343,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           {activeProject.scenes.map(scene => (
                             <article key={scene.id} className={`overflow-hidden rounded-xl border text-xs ${cardSurface}`}>
                               {scene.storyImageUrl && scene.imageStatus === 'ready' && (
-                                <img src={scene.storyImageUrl} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                                <img src={scene.storyImageUrl} alt="" loading="lazy" className="aspect-video w-full bg-black object-contain" />
                               )}
                               <div className="space-y-2 p-3">
                                 <h4 className="text-sm font-semibold">{scene.sceneNumber}. {scene.title}</h4>
@@ -2484,7 +2485,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                 alt={sc.title}
                                 referrerPolicy="no-referrer"
                                 onError={(e) => handleImageError(e, sc.title)}
-                                className="w-full h-36 rounded-lg object-cover border border-neutral-200 dark:border-slate-700"
+                                className="w-full h-36 rounded-lg bg-black object-contain border border-neutral-200 dark:border-slate-700"
                               />
                               ) : (
                                 <p className="rounded-lg border border-slate-500/30 px-3 py-5 text-xs">Story image pending</p>
@@ -2743,7 +2744,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             }
                             alt="Film Preview Frame"
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
+                            className="w-full h-full bg-black object-contain"
                           />
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
@@ -2841,7 +2842,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               onClick={() => { setIsPreviewPlaying(false); setPreviewSceneIdx(index); }}
                               className={`overflow-hidden rounded-lg border text-left text-xs ${previewSceneIdx === index ? 'ring-2 ring-cyan-500' : ''} ${cardSurface}`}>
                               {scene.storyImageUrl && <img src={scene.storyImageUrl} alt="" loading="lazy"
-                                className="aspect-video w-full object-cover" />}
+                                className="aspect-video w-full bg-black object-contain" />}
                               <span className="block p-2">{scene.sceneNumber}. {scene.title} · {scene.durationSec}s</span>
                             </button>
                           ))}

@@ -66,6 +66,9 @@ const settingContinuity = 'Use the location described for this moment in the sto
 function makeDraftUnits(request: StoryRequest, settings: StorySettings): CartoonStoryUnit[] {
   const isBilingual = /kannada.*english|english.*kannada/i.test(settings.language);
   const isKannada = isBilingual || /kannada|^kn(?:-|$)|ಕನ್ನಡ/i.test(settings.language);
+  const visualStyle = /photorealistic|live.action|cinematic film/i.test(settings.style)
+    ? 'Photorealistic live-action cinema, natural anatomy and real-world materials, lifelike skin and fabric texture, physically plausible lighting, consistent lens and color grade; no cartoon, anime, illustration or CGI-render appearance.'
+    : settings.style;
   const beats = isBilingual ? bilingualBeats : (isKannada ? kannadaBeats : englishBeats);
   const premise = request.premise || request.title;
   const names = isKannada ? ['ಆರಂಭ', 'ಪ್ರಯತ್ನ', 'ಪರಿಣಾಮ'] : ['Opening', 'Attempt', 'Payoff'];
@@ -96,7 +99,7 @@ function makeDraftUnits(request: StoryRequest, settings: StorySettings): Cartoon
       location: locations[sceneIndex],
       action: actions[sceneIndex],
       framing: (['Establishing', 'Medium Shot', 'Close-up'] as const)[sceneIndex],
-      imagePrompt: [settings.style, request.title, unitTitle, ...(sceneIndex === 0 ? [] : [premise]), locations[sceneIndex], actions[sceneIndex], ...(/ಹಳ್ಳಿ|ಹಳ್ಳಿಯ|ಗ್ರಾಮ|village/i.test(premise + ' ' + unitTitle) ? [settingContinuity] : []), 'Consistent character design, clean readable silhouettes, no text, ' + settings.aspect].join('. '),
+      imagePrompt: [visualStyle, request.title, unitTitle, ...(sceneIndex === 0 ? [] : [premise]), locations[sceneIndex], actions[sceneIndex], ...(/ಹಳ್ಳಿ|ಹಳ್ಳಿಯ|ಗ್ರಾಮ|village/i.test(premise + ' ' + unitTitle) ? [settingContinuity] : []), 'Keep every returning character, location, lighting style and color grade visually consistent. No text. ' + settings.aspect].join('. '),
       dialogue: dialogue[sceneIndex],
       audioDirection: sfx[sceneIndex],
       effectsDirection: vfx[sceneIndex],
@@ -154,6 +157,7 @@ export async function createCartoonStoryPlan(
         'Return {"units":[{"title":"...","story":"...","scenes":[{"title":"...","location":"...","action":"...","framing":"...","imagePrompt":"...","dialogue":"...","subtitle":"...","audioDirection":"...","effectsDirection":"...","effect":"...","seconds":5}]}]}.',
         'Use exactly the requested count and 3 scenes per unit. Preserve any supplied unit titles. Give each unit a distinct plot and a bridge to the next one. Resolve the main conflict in the last unit.',
         'Plan each scene as a shot that can be generated and edited. In action, describe the opening frame, one visible change, and the frame to cut on. Use the previous ending to motivate the next opening.',
+        'Use the selected visual style consistently in every scene and preserve the same look in all generated images and motion clips. Do not switch between live-action, 2D, anime or 3D styles.',
         'In location name the story-specific setting and describe the set layout within 350 characters. Identify a foreground landmark, the background, where the subject starts, and the route or movement direction. Keep landmarks and screen direction consistent across cuts within the same setting.',
         settingContinuity,
         'Put each relevant setting detail directly in that scene’s location and imagePrompt. For example, when the story moves from a village of ten tiled houses to another village of twenty mud houses, use only the current village in its establishing shot. Preserve quantities written in Kannada words or digits.',

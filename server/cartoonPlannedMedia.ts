@@ -16,6 +16,16 @@ export async function cartoonizeSceneImage(source: string, output: string, prese
   ], { timeout: 25_000 });
 }
 
+export async function extractSceneVideoPoster(source: string, output: string, aspect: string) {
+  const [width, height] = aspect === '9:16' ? [720, 1280] : [1280, 720];
+  const fit = 'scale=' + width + ':' + height + ':force_original_aspect_ratio=decrease,' +
+    'pad=' + width + ':' + height + ':(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgb24';
+  await exec('ffmpeg', [
+    ...inputArgs, '-protocol_whitelist', 'file', '-threads', '1', '-max_pixels', '17000000', '-i', source,
+    '-map', '0:v:0', '-vf', fit, '-frames:v', '1', '-threads', '1', output,
+  ], { timeout: 25_000 });
+}
+
 export async function encodePlannedCartoonScene(input: {
   source: string;
   motion?: boolean;
