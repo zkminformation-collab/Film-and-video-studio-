@@ -1469,6 +1469,24 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 }}>Use Kannada 3D Animal Shorts preset</button>
               <p className="mt-2 opacity-75">Cinematic animal characters · Kannada voice · Vertical 9:16</p>
             </div>
+            <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
+              <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
+                onClick={() => {
+                  setNewType('Cartoon Film');
+                  setNewStyle('3D Stylized Family Cartoon');
+                  setNewLanguage('Kannada + English');
+                  setNewAspect('16:9');
+                  setNewName(title => title.trim() ? title : 'ಮರಳಿನ ನಕ್ಷತ್ರ ಮತ್ತು ಮನೆಯ ಬೆಳಕು');
+                  setNewPremise(premise => premise.trim() ? premise :
+                    'ಕನ್ನಡ ಮತ್ತು English bilingual family cartoon film, duration 12–15 minutes. A loving family moves to a quiet village and discovers that a forgotten observatory has been darkening the village stars. Hero: curious 10-year-old Mira. Supporting characters: father Arun, mother Nila, grandfather Ravi, and a small mechanical starbird. Create 12 chapters with 3 production scenes in each chapter. Each scene must include a 5-second image prompt, screenplay action, Kannada and English dialogue, character continuity, camera framing, music/SFX direction, and subtitle text. Act 1 establishes the family and mystery. Act 2 sends Mira and Arun to the observatory. Act 3 reveals a lonely inventor and a failed machine. Act 4 repairs the machine through teamwork and ends with a warm family celebration. Keep every character appearance consistent, use child-safe action, avoid fear, violence and text inside AI frames. Master format 16:9 1080p/24fps, derive a 9:16 Short vertical edit after approval. Include 16:9 opening and closing titles, clean 9:16 mobile-safe framing, 48 kHz stereo narration, and a 3-second end card.');
+                }}>Use 12-minute Kannada + English Family Film preset</button>
+              <p className="mt-2 opacity-75">3D family animation · 12 chapters · Master 16:9 · Vertical 9:16 derivation</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <a href="/assets/family-film-production/character-bible.json" download className="underline text-amber-300">Download Character Bible</a>
+                  <a href="/assets/family-film-production/sfx-catalog.json" download className="underline text-amber-300">Download SFX Catalog Target</a>
+                  <a href="/assets/family-film-production/subtitles.srt" download className="underline text-amber-300">Download Bilingual SRT</a>
+                </div>
+            </div>
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
@@ -1488,6 +1506,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <option value="Anime">Anime</option>
                   <option value="Cinematic Film">Cinematic Film</option>
                   <option value="2D Cel Manhwa + Motion Parallax">2D Cel Manhwa + Motion Parallax</option>
+                  <option value="3D Stylized Family Cartoon">3D Stylized Family Cartoon</option>
                 </select>
               </label>
               <label className="space-y-1">
@@ -1496,6 +1515,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}>
                   <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
                   <option value="English">English</option>
+                  <option value="Kannada + English">Kannada + English</option>
                 </select>
               </label>
             </div>
@@ -2183,7 +2203,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                       <CartoonStoryPlanner key={activeProject.id}
                         title={activeProject.movieTitle || activeProject.name}
                         premise={promptDraft} plan={activeProject.storyPlan}
-                        defaultCount={activeProject.projectType === 'Short Cartoon Video' ? 1 : 3}
+                        defaultCount={
+                          activeProject.projectType === 'Short Cartoon Video'
+                            ? 1
+                            : /12 chapters/i.test(activeProject.storyPrompt)
+                              ? 12
+                              : 3
+                        }
                         inputClassName={inputCls} disabled={Boolean(busyAction)}
                         onGenerate={input => handleStoryPlannerRequest('', input)}
                         onOpen={number => handleStoryPlannerRequest('/' + number + '/production')} />

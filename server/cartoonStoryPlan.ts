@@ -25,6 +25,21 @@ const kannadaBeats = [
   ['ಕೊನೆಯ ಆಯ್ಕೆ', 'ಮುಖ್ಯ ಪಾತ್ರ ಎಲ್ಲ ಸುಳಿವುಗಳನ್ನು ಜೋಡಿಸಿ ಹೊಣೆ ಹೊರುತ್ತದೆ. ಕಥೆಯ ಮುಖ್ಯ ಸಂಘರ್ಷಕ್ಕೆ ಪರಿಹಾರ ಸಿಗುತ್ತದೆ.'],
 ];
 
+const bilingualBeats = [
+  ['Arrival / ಆಗಮನ', 'Mira and her family arrive in the village and discover the missing constellation. / ಮೀರಾ ಕುಟುಂಬದೊಂದಿಗೆ ಹಳ್ಳಿಗೆ ಬಂದಾಗ ಒಂದು ನಕ್ಷತ್ರರಾಶಿ ಕಾಣೆಯಾಗಿದೆ.'],
+  ['Light on the Hill / ಬೆಟ್ಟದ ಬೆಳಕು', 'A moving light leads Mira and Arun toward the forgotten observatory. / ಚಲಿಸುವ ಬೆಳಕು ಮೀರಾ ಮತ್ತು ಅರುಣ ಅವರನ್ನು ಮರೆತುಹೋದ ವೀಕ್ಷಣಾಲಯದೆಡೆ ಕರೆದೊಯ್ಯುತ್ತದೆ.'],
+  ['The Locked Door / ಮುಚ್ಚಿದ ಬಾಗಿಲು', 'Pip’s star core fits an unknown mark beside the observatory door. / ಪಿಪ್‌ನ ನಕ್ಷತ್ರ ಕೋರ್ ವೀಕ್ಷಣಾಲಯದ ಬಾಗಿಲಿನ ಗುರುತಿಗೆ ಹೊಂದುತ್ತದೆ.'],
+  ['Pip’s Wake / ಪಿಪ್ ಎಚ್ಚರ', 'The mechanical starbird wakes and reveals a broken constellation. / ಯಾಂತ್ರಿಕ ನಕ್ಷತ್ರಹಕ್ಕಿ ಎಚ್ಚರಗೊಂಡು ಮುರಿದ ನಕ್ಷತ್ರರಾಶಿ ತೋರಿಸುತ್ತದೆ.'],
+  ['Missing Lens / ಕಳೆದುಹೋದ ಕನ್ನಡಿ', 'Arun finds the telescope frame but the main lens is missing. / ಅರುಣ ದೂರದರ್ಶಕದ ಚೌಕಟ್ಟು ಸಿಗುತ್ತದೆ ಆದರೆ ಮುಖ್ಯ ಕನ್ನಡಿ ಕಾಣೆಯಾಗಿದೆ.'],
+  ['Grandfather’s Memory / ತಾತನ ನೆನಪು', 'Ravi recalls the observatory’s final night and the lonely inventor. / ವೀಕ್ಷಣಾಲಯದ ಕೊನೆಯ ರಾತ್ರಿ ಮತ್ತು ಏಕಾಂತ ಸಂಶೋಧಕನ ಕಥೆಯನ್ನು ರವಿ ಹೇಳುತ್ತಾನೆ.'],
+  ['Hidden Workshop / ಅಡಗಿದ ಕೆಲಸಮನೆ', 'The family follows a route to the inventor’s forgotten workshop. / ಸಂಶೋಧಕನ ಮರೆತ ಕೆಲಸಮನೆಗೆ ಕುಟುಂಬ ಹೊಸ ದಾರಿ ಹುಡುಕುತ್ತದೆ.'],
+  ['A Friend Appears / ಗೆಳೆಯನ ಆಗಮನ', 'Mira meets the inventor and understands why the machine stopped. / ಮೀರಾ ಸಂಶೋಧಕನನ್ನು ಭೇಟಿಯಾಗಿ ಯಂತ್ರ ಏಕೆ ನಿಂತಿತು ಎಂಬುದನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳುತ್ತಾಳೆ.'],
+  ['The Broken Circuit / ಮುರಿದ ಸರ್ಕ್ಯೂಟ್', 'The team attempts one repair, but Mira notices a safer missing part. / ತಂಡ ಸರಿಪಡಿಸಲು ಪ್ರಯತ್ನಿಸುತ್ತದೆ; ಮೀರಾ ಸುರಕ್ಷಿತವಾಗಿ ಬೇಕಾದ ಭಾಗ ಕಂಡುಕೊಳ್ಳುತ್ತಾಳೆ.'],
+  ['Everyone Helps / ಎಲ್ಲರೂ ಸಹಾಯ', 'Mira maps the stars while Arun rebuilds, Nila calibrates and Ravi steadies the team. / ಮೀರಾ ನಕ್ಷತ್ರ ನಕ್ಷೆ ಮಾಡುತ್ತಾಳೆ; ಅರುಣ ತಯಾರಿಸುತ್ತಾನೆ, ನೀಲಾ ಅಳತೆ ಮಾಡುತ್ತಾಳೆ ಮತ್ತು ರವಿ ತಂಡದ ನೆಮ್ಮದಿ ನೋಡುತ್ತಾನೆ.'],
+  ['The Sky Opens / ಆಕಾಶ ತೆರೆದು ಬಂದ', 'The repaired machine restores the constellation and welcomes the inventor. / ಸರಿಪಡಿಸಿದ ಯಂತ್ರ ನಕ್ಷತ್ರರಾಶಿ ಮರುಸ್ಥಾಪಿಸಿ ಸಂಶೋಧಕನಿಗೆ ಸ್ವಾಗತ ಹೇಳುತ್ತದೆ.'],
+  ['Family Constellation / ಕುಟುಂಬ ನಕ್ಷತ್ರರಾಶಿ', 'The village celebrates and Mira creates a constellation for the family. / ಹಳ್ಳಿ ಸಂಭ್ರಮಿಸುತ್ತದೆ ಮತ್ತು ಮೀರಾ ಕುಟುಂಬಕ್ಕೆ ನಕ್ಷತ್ರರಾಶಿ ರಚಿಸುತ್ತಾಳೆ.'],
+];
+
 export function readCartoonStoryRequest(input: Record<string, unknown>) {
   const title = text(input.title, 120);
   const premise = text(input.premise, 3800);
@@ -49,8 +64,9 @@ type StorySettings = { language: string; style: string; aspect: string };
 const settingContinuity = 'Use the location described for this moment in the story. In a village establishing shot, show the houses specified for that village, matching any stated count, roof material and layout. Keep those buildings consistent on return visits. A closer shot can show part of the village. Follow changes of location and keep details of different villages separate.';
 
 function makeDraftUnits(request: StoryRequest, settings: StorySettings): CartoonStoryUnit[] {
-  const isKannada = /kannada|^kn(?:-|$)|ಕನ್ನಡ/i.test(settings.language);
-  const beats = isKannada ? kannadaBeats : englishBeats;
+  const isBilingual = /kannada.*english|english.*kannada/i.test(settings.language);
+  const isKannada = isBilingual || /kannada|^kn(?:-|$)|ಕನ್ನಡ/i.test(settings.language);
+  const beats = isBilingual ? bilingualBeats : (isKannada ? kannadaBeats : englishBeats);
   const premise = request.premise || request.title;
   const names = isKannada ? ['ಆರಂಭ', 'ಪ್ರಯತ್ನ', 'ಪರಿಣಾಮ'] : ['Opening', 'Attempt', 'Payoff'];
   const locations = isKannada ? ['ಕಥೆಯ ಮುಖ್ಯ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಪಾತ್ರದ ಪ್ರವೇಶ ದಾರಿ, ಮಧ್ಯದಲ್ಲಿ ಮೊದಲ ಗುರುತು, ಹಿನ್ನಲೆಯಲ್ಲಿ ಸ್ಥಳ ಗುರುತಿಸಲು ಮುಖ್ಯ ಲಕ್ಷಣ.', 'ಘರ್ಷಣೆಯ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಅಡ್ಡಿ, ಮಧ್ಯದಲ್ಲಿ ಪಾತ್ರ ಮತ್ತು ಸುಳಿವು, ಹಿನ್ನಲೆಯಲ್ಲಿ ಮುಂದುವರಿಯುವ ದಾರಿ.', 'ನಿರ್ಧಾರದ ಸ್ಥಳ: ಮುಂಭಾಗದಲ್ಲಿ ಪರಿಹಾರಕ್ಕೆ ಬೇಕಾದ ವಸ್ತು, ಮಧ್ಯದಲ್ಲಿ ಪಾತ್ರದ ಪ್ರತಿಕ್ರಿಯೆ, ಹಿನ್ನಲೆಯಲ್ಲಿ ಮುಂದಿನ ದೃಶ್ಯದ ದಿಕ್ಕು.'] : ['Main setting: frame the entry path in the foreground, the first clue in the middle, and a recognizable landmark behind it.', 'Conflict setting: place the obstacle in front, the lead and clue in the middle, and the onward route behind them.', 'Decision setting: frame the object used to resolve the scene, the lead’s reaction, and the direction of the next shot.'];
@@ -70,9 +86,11 @@ function makeDraftUnits(request: StoryRequest, settings: StorySettings): Cartoon
     const actions = isKannada
       ? [premise + '\n“' + unitTitle + '”ಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಬದಲಾವಣೆ ಮೊದಲು ಕಾಣುತ್ತದೆ. ಮುಖ್ಯ ಪಾತ್ರ ಪರಿಸ್ಥಿತಿಯನ್ನು ಗಮನಿಸುತ್ತದೆ.', beat, final ? 'ಮುಖ್ಯ ಪಾತ್ರದ ಆಯ್ಕೆಯ ಪರಿಣಾಮ ಕಾಣುತ್ತದೆ. ಆರಂಭದ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರ ಸಿಗುತ್ತದೆ.' : 'ಅವರ ನಿರ್ಧಾರದಿಂದ ಹೊಸ ಸುಳಿವು ಸಿಗುತ್ತದೆ. ಅದು ಮುಂದಿನ ಭಾಗಕ್ಕೆ ದಾರಿ ಮಾಡಿಕೊಡುತ್ತದೆ.']
       : [premise + '\nBegin with a visible change tied to “' + unitTitle + '”. The lead pauses to observe it.', beat, final ? 'Show the result of the decision and answer the question posed at the start.' : 'Reveal the consequence as a concrete clue that leads into the next part.'];
-    const dialogue = isKannada
-      ? ['ಈ ಬದಲಾವಣೆಯನ್ನು ಮೊದಲು ಗಮನಿಸಿ. ಏನೋ ಹೊಸದು ಕಾಣುತ್ತಿದೆ.', 'ನಾವು ಕಂಡ ಗುರುತುಗಳನ್ನು ಒಟ್ಟಿಗೆ ನೋಡೋಣ. ಉತ್ತರ ಇಲ್ಲಿಯೇ ಇರಬಹುದು.', final ? 'ಈಗ ನಮಗೆ ಉತ್ತರ ಗೊತ್ತಾಯಿತು. ನಾವು ಇದನ್ನು ಒಟ್ಟಿಗೆ ಸಾಧಿಸಿದೆವು.' : 'ಈ ಸುಳಿವು ನಮ್ಮನ್ನು ಮುಂದೆ ಕರೆದೊಯ್ಯುತ್ತದೆ. ಬನ್ನಿ, ನೋಡೋಣ.']
-      : ['Look closely. Something has changed.', 'Let’s put the clues together. The answer might be here.', final ? 'We found the answer because we worked together.' : 'This clue gives us somewhere to go. Let’s find out.'];
+    const dialogue = isBilingual
+        ? ['Mira: ಈ ಬದಲಾವಣೆಯನ್ನು ಗಮನಿಸಿ. / Mira: Look closely. Something has changed.', 'Family: ನಾವು ಗುರುತುಗಳನ್ನು ಒಟ್ಟಿಗೆ ನೋಡೋಣ. / Family: Let us put the clues together.', final ? 'Mira: ನಾವು ಒಟ್ಟಿಗೆ ಉತ್ತರ ಕಂಡುಕೊಂಡೆವು. / Mira: We found the answer together.' : 'Pip: ಈ ಸುಳಿವು ಮುಂದೆ ಕರೆದೊಯ್ಯುತ್ತದೆ. / Pip: This clue leads onward.']
+        : (isKannada
+        ? ['ಈ ಬದಲಾವಣೆಯನ್ನು ಮೊದಲು ಗಮನಿಸಿ. ಏನೋ ಹೊಸದು ಕಾಣುತ್ತಿದೆ.', 'ನಾವು ಕಂಡ ಗುರುತುಗಳನ್ನು ಒಟ್ಟಿಗೆ ನೋಡೋಣ. ಉತ್ತರ ಇಲ್ಲಿಯೇ ಇರಬಹುದು.', final ? 'ಈಗ ನಮಗೆ ಉತ್ತರ ಗೊತ್ತಾಯಿತು. ನಾವು ಇದನ್ನು ಒಟ್ಟಿಗೆ ಸಾಧಿಸಿದೆವು.' : 'ಈ ಸುಳಿವು ನಮ್ಮನ್ನು ಮುಂದೆ ಕರೆದೊಯ್ಯುತ್ತದೆ. ಬನ್ನಿ, ನೋಡೋಣ.']
+        : ['Look closely. Something has changed.', 'Let’s put the clues together. The answer might be here.', final ? 'We found the answer because we worked together.' : 'This clue gives us somewhere to go. Let’s find out.']);
     const scenes: CartoonStoryScene[] = names.map((name, sceneIndex) => ({
       title: name,
       location: locations[sceneIndex],

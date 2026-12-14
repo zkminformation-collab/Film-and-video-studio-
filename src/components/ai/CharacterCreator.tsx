@@ -13,6 +13,7 @@ import {
 import { CharacterProfile, FilmProject } from '../../types';
 import { INITIAL_CHARACTERS } from '../../data/initialData';
 import { soundFx } from '../../utils/audioSynth';
+import { FAMILY_FILM_CHARACTERS } from '../../data/familyFilmProduction';
 
 interface CharacterCreatorProps {
   activeFilm: FilmProject;
@@ -71,6 +72,27 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
     setCharacters((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
   };
 
+  const handleLoadFamilyCast = () => {
+    const familyCast: CharacterProfile[] = FAMILY_FILM_CHARACTERS.map((character) => ({
+      id: character.id,
+      name: character.name,
+      role: character.role,
+      archetype: character.role,
+      actor: 'Virtual Actor / Character Lock',
+      age: character.age,
+      avatarUrl: '/src/assets/images/cartoon_character_hero_1794924310265.jpg',
+      voiceModel: character.voiceProfile,
+      physicalDescription: `${character.appearancePrompt}. Kannada name: ${character.nameKn}. Signature prop: ${character.signatureProp}. Consistency seed: ${character.consistencySeed}.`,
+      psychologicalProfile: `Expressions: ${character.expressionDefaults.join(', ')}.`,
+      dialogueSample: character.id === 'pip'
+        ? 'Pip: ಚಿಲಿಪಿಲಿ! / Pip: Chirp-chirp!'
+        : `${character.nameKn}: ನಮಸ್ಕಾರ! / ${character.name}: Hello!`,
+    }));
+    setCharacters(familyCast);
+    setSelectedCharId(familyCast[0].id);
+    soundFx.playCinematicImpact();
+  };
+
   const handleDelete = (id: string) => {
     soundFx.playWhoosh();
     setCharacters((prev) => prev.filter((c) => c.id !== id));
@@ -90,6 +112,15 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
             </span>
           </div>
 
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleLoadFamilyCast}
+            className="px-2 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 rounded-lg text-[10px] font-bold"
+            title="Load the 12-minute family film cast"
+          >
+            FAMILY CAST
+          </button>
           <button
             onClick={() => {
               soundFx.playShutterSound();
@@ -114,6 +145,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
           >
             <Plus className="w-4 h-4 text-emerald-400" />
           </button>
+          </div>
         </div>
 
         {/* Character List */}

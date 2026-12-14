@@ -1,0 +1,38 @@
+Chapter,Scene,Timecode,Track,Category,Asset,Cue,Gain dB
+1,1,00:00:00,A2,Music,Ambient Bed,Soft family village theme,-18
+1,1,00:00:02,A3,SFX,Bird Chirps,Village arrival ambience,-14
+1,2,00:00:01,A3,SFX,Magic Chime,Missing star recognition,-12
+1,3,00:00:03,A3,SFX,Wind Gust,Light from hill,-10
+2,1,00:00:00,A3,SFX,Gravel Footsteps,Family follows path,-16
+2,2,00:00:02,A3,SFX,Wood Footsteps,Grandfather enters story,-14
+2,3,00:00:03,A3,SFX,Magic Sparkles,Pip flies toward light,-12
+3,1,00:00:00,A3,Ambience,Wind Gust,Observatory exterior,-18
+3,2,00:00:03,A3,SFX,UI Beep,Pip core recognition,-10
+3,3,00:00:04,A3,SFX,Door Creak,Entry into observatory,-8
+4,1,00:00:01,A3,SFX,Magic Chime,Pip startup,-10
+4,2,00:00:03,A2,Music,Tension Pulse,Incomplete map reveal,-16
+4,3,00:00:02,A3,SFX,Cartoon Pop,Pip asks for help,-12
+5,1,00:00:00,A3,Ambience,Rain Ambience,Dome interior,-20
+5,2,00:00:02,A3,SFX,Hit Impact,Missing lens discovery,-10
+5,3,00:00:03,A3,SFX,Magic Chime,Trail clue,-10
+6,1,00:00:00,A2,Music,Ambient Bed,Grandfather memory start,-18
+6,2,00:00:02,A3,SFX,Thunder,Old observatory memory,-16
+6,3,00:00:04,A3,SFX,Door Creak,Inventor silhouette,-12
+7,1,00:00:03,A3,SFX,Whoosh,Hidden wall opens,-10
+7,2,00:00:02,A3,SFX,Cartoon Pop,Sketch discovery,-12
+7,3,00:00:04,A3,SFX,Riser,Workshop route marker,-10
+8,1,00:00:02,A3,SFX,Door Creak,Workshop gate,-10
+8,2,00:00:03,A2,Music,Tension Pulse,Inventor reveal,-16
+8,3,00:00:02,A3,SFX,Magic Chime,Shared repair decision,-10
+9,1,00:00:00,A3,SFX,Electric Arc,Workbench circuit,-12
+9,2,00:00:03,A3,SFX,Bass Drop,Repair fails safely,-10
+9,3,00:00:04,A3,SFX,Magic Sparkles,Pip core solution,-10
+10,1,00:00:00,A2,Music,Cartoon Cue,Teamwork montage,-16
+10,2,00:00:03,A3,SFX,Cinematic Boom,Parts lock,-8
+10,3,00:00:02,A3,SFX,Riser,Team stands together,-10
+11,1,00:00:00,A3,SFX,Cinematic Boom,Machine startup,-8
+11,2,00:00:03,A2,Music,Ambient Bed,Celestial reveal,-16
+11,3,00:00:02,A3,SFX,Magic Chime,Inventor welcome,-10
+12,1,00:00:00,A3,Ambience,Wind Gust,Village celebration,-18
+12,2,00:00:03,A3,SFX,Magic Sparkles,Family constellation,-8
+12,3,00:00:04,A2,Music,Cartoon Cue,Final warm theme,-16
