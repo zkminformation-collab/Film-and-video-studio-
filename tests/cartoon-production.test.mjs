@@ -35,7 +35,10 @@ test('an owned chapter progresses from preview through approval to a verified MP
   } = await import('../server/cartoonWorkflowStore.ts');
   const { createCartoonStoryPlan, readCartoonStoryRequest } = await import('../server/cartoonStoryPlan.ts');
 
-  const parent = createCartoonProject({ name: 'ಕಾಡಿನ ಕಥೆ', storyPrompt: 'ಹಕ್ಕಿಯ ಹುಡುಕಾಟ', ownerUserId: 'creator' });
+  const parent = createCartoonProject({
+    name: 'ಕಾಡಿನ ಕಥೆ', storyPrompt: 'ಹಕ್ಕಿಯ ಹುಡುಕಾಟ', ownerUserId: 'creator',
+    animationStyle: 'Photorealistic Live Action',
+  });
   const plan = await createCartoonStoryPlan(
     readCartoonStoryRequest({ title: parent.name, premise: parent.storyPrompt, format: 'chapters', count: 1 }),
     { language: 'Kannada', style: '2D Cartoon', aspect: '16:9' },
@@ -103,8 +106,28 @@ test('an owned chapter progresses from preview through approval to a verified MP
   const importedClipUrl = withVideo.scenes[0].videoClipUrl;
   assert.equal(withVideo.scenes[0].videoClipStatus, 'ready');
   assert.match(withVideo.scenes[0].originalVideoUrl, /-source\.mp4$/);
-  const withImage = await uploadCartoonSceneImage(chapter.id, 2, payload('scene-1.png', 'image/png'));
+  const posterPath = path.join(directory, '.data/cartoon-assets', path.basename(withVideo.scenes[0].storyImageUrl));
+  const posterInfo = JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', posterPath,
+  ], { encoding: 'utf8' })).streams[0];
+  assert.deepEqual([posterInfo.width, posterInfo.height], [1280, 720]);
+  ffmpeg('-i', 'source.mp4',
+    '-vf', 'scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgb24',
+    '-frames:v', '1', 'expected-poster.png');
+  const frameHash = file => execFileSync('ffmpeg', [
+    '-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'format=rgb24', '-f', 'framemd5', '-',
+  ], { encoding: 'utf8' }).trim().split('\n').at(-1).split(',').at(-1).trim();
+  assert.equal(frameHash(posterPath), frameHash('expected-poster.png'),
+    'the video poster must preserve the uploaded clip’s opening frame');
+  ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=240x180:r=1', '-frames:v', '1', '-threads', '1', 'photoreal-source.png');
+  const withImage = await uploadCartoonSceneImage(chapter.id, 2, payload('photoreal-source.png', 'image/png'));
   const uploadedImageUrl = withImage.scenes[1].storyImageUrl;
+  const uploadedImagePath = path.join(directory, '.data/cartoon-assets', path.basename(uploadedImageUrl));
+  ffmpeg('-i', 'photoreal-source.png',
+    '-vf', 'scale=1280:1280:force_original_aspect_ratio=decrease,format=rgb24',
+    '-frames:v', '1', 'expected-photoreal-image.png');
+  assert.equal(frameHash(uploadedImagePath), frameHash('expected-photoreal-image.png'),
+    'photorealistic uploaded stills must not be cartoonized');
   const images = await preparePlannedCartoonMedia(chapter.id, 6, voiceWithCloudDisabled);
   for (const scene of images.scenes) assert.equal(scene.imageStatus, 'ready', scene.lastError);
   assert.equal(images.scenes[0].videoClipUrl, importedClipUrl);

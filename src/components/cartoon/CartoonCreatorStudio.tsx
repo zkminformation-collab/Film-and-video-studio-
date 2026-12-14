@@ -188,6 +188,8 @@ interface CartoonFilmProject {
 export interface StoryVideoLaunch {
   premise: string;
   short: boolean;
+  durationMinutes?: number;
+  resolution?: '1280x720' | '1920x1080' | '3840x2160';
 }
 
 interface CartoonCreatorStudioProps {
@@ -258,8 +260,12 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
-  const [newStyle, setNewStyle] = useState<string>('3D Stylized Cartoon');
+  const [newStyle, setNewStyle] = useState<string>('Photorealistic Live Action');
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
+  const [newDuration, setNewDuration] = useState<number>(launch?.durationMinutes || (launch?.short ? 1 : 20));
+  const [newResolution, setNewResolution] = useState<'1280x720' | '1920x1080' | '3840x2160'>(
+    launch?.resolution || '1920x1080',
+  );
 
   // Editable prompt & manual scene editor fields
   const [storyDraft, setStoryDraft] = useState<{ projectId: string; premise: string }>();
@@ -540,16 +546,17 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const createIntent = useRef({ body: '', requestId: '' });
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    const name = newName.trim();
-    if (!name) {
-      showToast('error', 'Please enter a project name.');
-      return;
-    }
+    const premise = newPremise.trim();
+    const derivedName = premise
+      ? premise.replace(/\s+/g, ' ').replace(/[.!?].*$/s, '').slice(0, 70).trim()
+      : 'Untitled Story';
+    const name = newName.trim() || derivedName || 'Untitled Story';
     setBusyAction('creating');
     soundFx.playScannerBeep();
     try {
       const body = JSON.stringify({ name, projectType: newType, animationStyle: newStyle,
-        aspectRatio: newAspect, language: newLanguage, storyPrompt: newPremise.trim() });
+        aspectRatio: newAspect, language: newLanguage, storyPrompt: premise,
+        durationMinutes: newDuration, resolution: newResolution });
       if (createIntent.current.body !== body) {
         createIntent.current = { body, requestId: crypto.randomUUID() };
       }
@@ -1398,11 +1405,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 <input
                   type="text"
                   id="new-cartoon-project-name"
-                  required
                   maxLength={120}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Enter your story title"
+                  placeholder="Story title (AI can create this)"
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 />
               </div>
@@ -1501,6 +1507,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   onChange={(e) => setNewStyle(e.target.value)}
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
+                  <option value="Photorealistic Live Action">Photorealistic Live Action</option>
                   <option value="3D Stylized Cartoon">3D Stylized Cartoon</option>
                   <option value="2D Cel-Shaded Cartoon">2D Cel-Shaded Cartoon</option>
                   <option value="Anime">Anime</option>
@@ -1516,6 +1523,27 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
                   <option value="English">English</option>
                   <option value="Kannada + English">Kannada + English</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-medium opacity-75">Target Duration</span>
+                <select value={newDuration} onChange={event => setNewDuration(Number(event.target.value))}
+                  className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}>
+                  <option value={1}>1 minute</option>
+                  <option value={5}>5 minutes</option>
+                  <option value={10}>10 minutes</option>
+                  <option value={20}>20 minutes</option>
+                  <option value={30}>30 minutes</option>
+                  <option value={60}>60 minutes</option>
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="font-medium opacity-75">Resolution</span>
+                <select value={newResolution} onChange={event => setNewResolution(event.target.value as typeof newResolution)}
+                  className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}>
+                  <option value="1280x720">720p</option>
+                  <option value="1920x1080">1080p</option>
+                  <option value="3840x2160">4K</option>
                 </select>
               </label>
             </div>
@@ -1534,7 +1562,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   isLight ? 'bg-neutral-950 text-white' : 'bg-amber-500 text-slate-950'
                 }`}
               >
-                {busyAction === 'creating' ? 'Creating...' : 'Create Project & Enter Workflow'}
+                {busyAction === 'creating' ? 'Writing story and scenes...' : 'Create Real Story & Enter Workflow'}
               </button>
             </div>
           </form>
@@ -2315,7 +2343,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           {activeProject.scenes.map(scene => (
                             <article key={scene.id} className={`overflow-hidden rounded-xl border text-xs ${cardSurface}`}>
                               {scene.storyImageUrl && scene.imageStatus === 'ready' && (
-                                <img src={scene.storyImageUrl} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                                <img src={scene.storyImageUrl} alt="" loading="lazy" className="aspect-video w-full bg-black object-contain" />
                               )}
                               <div className="space-y-2 p-3">
                                 <h4 className="text-sm font-semibold">{scene.sceneNumber}. {scene.title}</h4>
@@ -2457,7 +2485,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                 alt={sc.title}
                                 referrerPolicy="no-referrer"
                                 onError={(e) => handleImageError(e, sc.title)}
-                                className="w-full h-36 rounded-lg object-cover border border-neutral-200 dark:border-slate-700"
+                                className="w-full h-36 rounded-lg bg-black object-contain border border-neutral-200 dark:border-slate-700"
                               />
                               ) : (
                                 <p className="rounded-lg border border-slate-500/30 px-3 py-5 text-xs">Story image pending</p>
@@ -2716,7 +2744,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             }
                             alt="Film Preview Frame"
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
+                            className="w-full h-full bg-black object-contain"
                           />
                           )}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
@@ -2814,7 +2842,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               onClick={() => { setIsPreviewPlaying(false); setPreviewSceneIdx(index); }}
                               className={`overflow-hidden rounded-lg border text-left text-xs ${previewSceneIdx === index ? 'ring-2 ring-cyan-500' : ''} ${cardSurface}`}>
                               {scene.storyImageUrl && <img src={scene.storyImageUrl} alt="" loading="lazy"
-                                className="aspect-video w-full object-cover" />}
+                                className="aspect-video w-full bg-black object-contain" />}
                               <span className="block p-2">{scene.sceneNumber}. {scene.title} · {scene.durationSec}s</span>
                             </button>
                           ))}

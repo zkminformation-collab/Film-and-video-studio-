@@ -25,6 +25,18 @@ test('Kannada series plans keep supplied chapter names and build complete scene 
   }
 });
 
+test('photorealistic plans keep a live-action style lock in every scene prompt', async () => {
+  const plan = await createCartoonStoryPlan(sample(2), {
+    ...settings,
+    style: 'Photorealistic Live Action',
+  });
+  for (const scene of plan.units.flatMap(unit => unit.scenes)) {
+    assert.match(scene.imagePrompt, /Photorealistic live-action cinema/);
+    assert.match(scene.imagePrompt, /no cartoon, anime, illustration or CGI-render appearance/i);
+    assert.match(scene.imagePrompt, /visually consistent/i);
+  }
+});
+
 test('invalid provider scenes fall back to a complete plan', async () => {
   const plan = await createCartoonStoryPlan(sample(2), settings, async () => '{"units":[]}');
   assert.equal(plan.source, 'studio_draft');

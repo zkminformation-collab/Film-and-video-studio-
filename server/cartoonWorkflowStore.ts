@@ -7,7 +7,7 @@ import { promisify } from 'util';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../src/data/cartoonStoryPlan.ts';
 import { renderStoryboardDraft } from './cartoonStoryboardDraft.ts';
 import { generateCartoonCharacterMotion } from './cartoonCharacterMotion.ts';
-import { cartoonizeSceneImage, encodePlannedCartoonScene } from './cartoonPlannedMedia.ts';
+import { cartoonizeSceneImage, encodePlannedCartoonScene, extractSceneVideoPoster } from './cartoonPlannedMedia.ts';
 import { generateStudioImages } from './aiImageStudioStore.ts';
 import { decodeLibraryUpload } from './libraryUploadFormat.ts';
 
@@ -1642,7 +1642,7 @@ export async function uploadCartoonSceneImage(projectId: string, sceneNumber: nu
   activePlannedMediaJobs.add(projectId);
   try {
     fs.writeFileSync(source, file.bytes);
-    await cartoonizeSceneImage(source, output);
+    await cartoonizeSceneImage(source, output, preservesLiveActionStyle(project.animationStyle));
     const latest = getCartoonProject(projectId);
     if (!latest) throw new Error('Episode or chapter production was removed.');
     return saveSingleProject(resetPlannedPreview({
@@ -1687,7 +1687,7 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
   activePlannedMediaJobs.add(projectId);
   try {
     fs.writeFileSync(source, file.bytes);
-    await cartoonizeSceneImage(source, frame);
+    await extractSceneVideoPoster(source, frame, project.aspectRatio);
     await encodePlannedCartoonScene({ source, motion: true, output: clip,
       duration: scene.durationSec, aspect: project.aspectRatio, effect: scene.production.effect });
     const latest = getCartoonProject(projectId);
@@ -1768,6 +1768,10 @@ function resetPlannedPreview(project: CartoonFilmProject): CartoonFilmProject {
 function requiresCharacterMotion(project: CartoonFilmProject) {
   return Boolean(project.storyProduction) && project.projectType === 'Short Cartoon Video' &&
     project.animationStyle === '3D Stylized Cartoon' && project.aspectRatio === '9:16';
+}
+
+function preservesLiveActionStyle(style: string) {
+  return /photorealistic|live.action|cinematic film/i.test(style);
 }
 
 function requireCharacterMotionClips(project: CartoonFilmProject) {
@@ -1861,7 +1865,8 @@ export async function preparePlannedCartoonMedia(
           }
           const image = original && findSceneImage(original);
           if (!original || !image) throw new Error('The source image was unavailable.');
-          await cartoonizeSceneImage(image.filePath, output, requiresCharacterMotion(project));
+          await cartoonizeSceneImage(image.filePath, output,
+            requiresCharacterMotion(project) || preservesLiveActionStyle(project.animationStyle));
           patches.set(scene.id, {
             originalImageUrl: original, imageProvider: provider, storyImageUrl: url, imageStatus: 'ready',
             videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending',
@@ -1885,7 +1890,7 @@ export async function preparePlannedCartoonMedia(
               image: image.filePath, output: generatedMotion, duration: scene.durationSec,
               prompt: [
                 options?.generateMotion
-                  ? `Animate the opening frame. Keep the visual style, character identity, clothes, and location. Show clear body movement and expressions during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
+                  ? `Animate the exact opening frame. Preserve the selected ${project.animationStyle} style, composition, character identity, clothes, lighting, and location throughout; do not redesign, restyle, or shift between 2D and 3D. Show clear movement during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
                   : 'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
                 scene.production.location, scene.production.action, scene.production.effectsDirection,
               ].join('\n'),
