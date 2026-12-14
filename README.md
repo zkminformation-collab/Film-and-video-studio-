@@ -28,6 +28,8 @@ In Cartoon Creator, generate the film preview in Step 12. Add the scenes to the 
 
 For a production build, run `bun run build` and start the server with `NODE_ENV=production bun run start`. The server serves the built frontend and provides the rendering API.
 
+See [Platform Architecture & Roadmap](docs/PLATFORM_ARCHITECTURE.md) for the architecture, additional production requirements, and a cross-studio workflow gap checklist covering security, consent, licensing, review collaboration, editing handoff, 3D production, AI controls, accessibility, and delivery.
+
 ## Wan GPU worker for Step 7
 
 The optional [Modal](https://modal.com/docs) worker runs the official [Wan 2.2 TI2V‑5B](https://github.com/Wan-Video/Wan2.2#run-text-image-to-video-generation) image-to-video model. The code and checkpoint revisions are pinned in `workers/wan_motion.py`. Modal builds an image containing the weights and runs the worker on a 24 GB L4. It scales to zero when idle.
