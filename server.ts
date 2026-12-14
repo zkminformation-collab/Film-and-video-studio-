@@ -1,3 +1,4 @@
+import { runProduction } from './server/cartoonAuto.ts';
 import { renderStoryboardMotion } from './server/storyboardMotion.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
@@ -3760,10 +3761,39 @@ cartoonProjectsRouter.post('/:id/quality-fix', (req, res) => {
   }
 });
 
-cartoonProjectsRouter.post('/:id/approve', (req, res) => {
+// Reuse persisted scene checkpoints. Approval remains a separate viewer action.
+cartoonProjectsRouter.post('/:id/auto-produce', async (req, res) => {
+  const id = req.params.id;
+  try {
+    const result = await runProduction<Awaited<ReturnType<typeof preparePlannedCartoonMedia>>>(id, {
+      read: () => getCartoonProject(id),
+      media: step => preparePlannedCartoonMedia(id, step, synthesizeCartoonDialogue, {
+        restartFailedOnly: true, allowStoryboardDraft: false,
+      }),
+      advance: step => runCartoonWorkflowStep(id, step),
+      render: () => renderAndVerifyCartoonMp4(id, synthesizeCartoonDialogue),
+      verifiedFile: () => Boolean(getVerifiedRenderMp4Path(id)),
+      sync: project => syncCartoonProjectAssetsToLibrary(project),
+    });
+    const success = ['awaiting_approval', 'complete'].includes(result.status);
+    res.status(success ? 200 : 409).json({ success, ...result });
+  } catch {
+    res.status(422).json({ success: false, error: 'Check project media and quality issues before retrying production.' });
+  }
+});
+
+cartoonProjectsRouter.post('/:id/approve', async (req, res) => {
   try {
     const { watchedFinalPreview } = req.body || {};
-    const project = confirmFinalProjectApproval(req.params.id, Boolean(watchedFinalPreview));
+    const project = confirmFinalProjectApproval(req.params.id, watchedFinalPreview === true);
+    if (req.body?.renderAfterApproval === true) {
+      const rendered = await renderAndVerifyCartoonMp4(req.params.id, synthesizeCartoonDialogue);
+      if (rendered.renderCancelled || !rendered.renderJob?.verified || !getVerifiedRenderMp4Path(req.params.id)) {
+        return res.status(409).json({ success: false, project: rendered, error: 'No verified MP4 available.' });
+      }
+      syncCartoonProjectAssetsToLibrary(rendered);
+      return res.json({ success: true, project: rendered });
+    }
     res.json({ success: true, project });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Final approval check failed.' });
