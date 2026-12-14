@@ -40,6 +40,25 @@ test('valid provider scenes are used and custom titles remain authoritative', as
   assert.equal(plan.units[0].title, 'ಮೊದಲ ಅಧ್ಯಾಯ');
 });
 
+test('provider scene metadata is normalized to supported values and duration bounds', async () => {
+  const draft = await createCartoonStoryPlan(sample(2), settings);
+  const units = structuredClone(draft.units);
+  units[0].scenes[0].framing = 'Unsupported framing';
+  units[0].scenes[0].effect = 'unsupported-effect';
+  units[0].scenes[0].seconds = 1;
+  units[0].scenes[0].subtitle = '';
+  units[0].scenes[1].seconds = 99;
+  const plan = await createCartoonStoryPlan(sample(2), settings, async () => JSON.stringify({ units }));
+  const [shortScene, longScene] = plan.units[0].scenes;
+
+  assert.equal(plan.source, 'gemini');
+  assert.equal(shortScene.framing, 'Medium Shot');
+  assert.equal(shortScene.effect, 'none');
+  assert.equal(shortScene.seconds, 3);
+  assert.equal(shortScene.subtitle, shortScene.dialogue);
+  assert.equal(longScene.seconds, 20);
+});
+
 test('chapter counts and supplied titles are validated', () => {
   assert.throws(() => sample(26), /Choose between/);
   assert.throws(() => sample(1), /one title per line/);
