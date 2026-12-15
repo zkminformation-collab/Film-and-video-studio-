@@ -226,7 +226,8 @@ export const SettingsStudio: React.FC<SettingsStudioProps> = ({
             </div>
           </div>
 
-          {/* Remove All Data Box */}
+          {/* Only available when the host explicitly supplies the reset action. */}
+          {onClearAllData && (
           <div className="bg-slate-900 border border-rose-900/50 rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div className="flex items-center gap-2 text-white font-semibold text-sm">
@@ -271,7 +272,7 @@ export const SettingsStudio: React.FC<SettingsStudioProps> = ({
                 </button>
               </div>
             )}
-          </div>
+          </div>)}
         </div>
       </div>
     </div>

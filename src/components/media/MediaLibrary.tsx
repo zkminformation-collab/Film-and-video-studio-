@@ -56,6 +56,7 @@ import {
 } from '../../data/libraryData';
 
 interface MediaLibraryProps {
+  backgrounds?: boolean;
   activeFilm: FilmProject;
   onSendToEditor?: (asset: UniversalAsset) => void;
   onNavigate?: (module: StudioModule) => void;
@@ -97,8 +98,8 @@ export const MediaLibrary: React.FC<MediaLibraryProps> = (props) => {
   return <MediaLibraryWorkspace key={firebaseUser?.uid || 'guest'} {...props} />;
 };
 
-const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSendToEditor, onNavigate }) => {
-  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa' | 'production'>('free_library');
+const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSendToEditor, onNavigate, backgrounds }) => {
+  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa' | 'production'>(backgrounds ? 'studio_vault' : 'free_library');
   const { firebaseUser, studioMediaReady, cloudAssets, saveLibraryAsset, deleteLibraryAsset } = useAuth();
   const [catalog, setCatalog] = useState<UniversalAsset[]>(COMPLETE_MEDIA_CATALOG);
   const [collections, setCollections] = useState<AssetCollection[]>(INITIAL_COLLECTIONS);
@@ -166,7 +167,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
       .catch(() => {});
     return () => controller.abort();
   }, [firebaseUser, studioMediaReady]);
-  const [selectedCategory, setSelectedCategory] = useState<AssetCategory | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<AssetCategory | 'all'>(backgrounds ? 'background' : 'all');
   const [selectedSource, setSelectedSource] = useState<AssetSource | 'all'>('all');
   const [selectedCollection, setSelectedCollection] = useState<string | 'all'>('all');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
@@ -733,7 +734,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
   const libraryTabs = [
     { id: 'free_library', title: 'Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)' },
     { id: 'studio_vault', title: 'Studio Media Vault & Uploads' },
-    { id: 'manhwa', title: 'Manhwa Chapters & Video' },
+
     { id: 'production', title: 'Production Assets (' + productionLibraryAssetCount.toLocaleString('en-IN') + ')' },
   ] as const;
   const libraryTabsMarkup = libraryTabs.map(tab => (

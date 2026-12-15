@@ -54,6 +54,8 @@ export type StepStatus =
 import { CartoonStoryPlanner } from './CartoonStoryPlanner';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../../data/cartoonStoryPlan';
 
+const showLegacyCreationTools = false;
+
 export type ProjectCategory = 'Cartoon Film' | 'Manhwa Animation' | 'Short Cartoon Video';
 
 interface CartoonCharacter {
@@ -219,7 +221,7 @@ export const CartoonCreatorStudio: React.FC<CartoonCreatorStudioProps> = (props)
   if (!firebaseUser?.emailVerified) {
     return (
       <section className="space-y-3 p-6">
-        <h2 className="font-bold">{props.filmMaker ? 'AI Film Maker' : 'Cartoon Creator'}</h2>
+        <h2 className="font-bold">{props.filmMaker ? '3D Video Creator' : 'Cartoon Creator'}</h2>
         <p className="text-sm">Sign in with a verified Studio account to access your projects.</p>
         <button type="button" onClick={() => openAuthModal()} className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950">
           Sign in
@@ -260,7 +262,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
-  const [newStyle, setNewStyle] = useState<string>('Photorealistic Live Action');
+  const [newStyle, setNewStyle] = useState<string>('3D Stylized Cartoon');
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
   const [newDuration, setNewDuration] = useState<number>(launch?.durationMinutes || (launch?.short ? 1 : 20));
   const [newResolution, setNewResolution] = useState<'1280x720' | '1920x1080' | '3840x2160'>(
@@ -1309,7 +1311,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
               <span>AI Quality Checker &amp; Approval Gate</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight">
-              {filmMaker ? 'AI Film Maker' : 'AI Cartoon Film Creator'}
+              {filmMaker ? '3D Video Creator' : 'AI Cartoon Film Creator'}
             </h1>
           </div>
 
@@ -1420,7 +1422,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
                   <option value="Cartoon Film">Cartoon Film</option>
-                  <option value="Manhwa Animation">Manhwa Animation</option>
+
                   <option value="Short Cartoon Video">Short Cartoon Video</option>
                 </select>
               </div>
@@ -1436,6 +1438,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 </select>
               </div>
             </div>
+            {showLegacyCreationTools && <>
             <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
               <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
                 onClick={() => {
@@ -1462,6 +1465,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 }}>Use Kannada Nursery Rhyme preset</button>
               <p className="mt-2 opacity-75">Colorful 2D cartoon · Kannada rhyme narration · 16:9</p>
             </div>
+                  </>}
             <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
               <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
                 onClick={() => {
@@ -1507,12 +1511,12 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   onChange={(e) => setNewStyle(e.target.value)}
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
-                  <option value="Photorealistic Live Action">Photorealistic Live Action</option>
+
                   <option value="3D Stylized Cartoon">3D Stylized Cartoon</option>
-                  <option value="2D Cel-Shaded Cartoon">2D Cel-Shaded Cartoon</option>
-                  <option value="Anime">Anime</option>
-                  <option value="Cinematic Film">Cinematic Film</option>
-                  <option value="2D Cel Manhwa + Motion Parallax">2D Cel Manhwa + Motion Parallax</option>
+
+
+
+
                   <option value="3D Stylized Family Cartoon">3D Stylized Family Cartoon</option>
                 </select>
               </label>
@@ -1579,7 +1583,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
               <div className={`p-12 text-center rounded-2xl border space-y-3 ${cardSurface}`}>
                 <p className="text-sm font-semibold">No AI Cartoon Projects Yet</p>
                 <p className="text-xs opacity-70 max-w-md mx-auto">
-                  Create your first step-by-step cartoon film, Manhwa animation, or short cartoon video with built-in mistake detection and final approval controls.
+                  Create your first step-by-step 3D cartoon film or short cartoon video with built-in mistake detection and final approval controls.
                 </p>
                 <button
                   type="button"
@@ -2122,6 +2126,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           </div>
                         </div>
 
+                        {showLegacyCreationTools && <>
                         <div className="space-y-1.5 pt-1">
                           <label className="text-xs font-medium flex items-center gap-1.5">
                             <Link2 className="w-3.5 h-3.5" />
@@ -2148,6 +2153,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             Only import chapters you own or have permission to use. Some sites block automated access.
                           </p>
                         </div>
+                  </>}
                       </div>
 
                       <div className={`lg:col-span-7 p-4 rounded-xl border space-y-3 ${mutedSurface}`}>
@@ -2197,6 +2203,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
+                      {showLegacyCreationTools && <>
                       <button
                         type="button"
                         onClick={() => onNavigate('manhwa_studio')}
@@ -2204,6 +2211,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                       >
                         Open dedicated Manhwa Motion Studio
                       </button>
+                  </>}
                       <button
                         type="button"
                         disabled={busyAction === 'step-3'}

@@ -7,8 +7,8 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AuthModal } from './components/auth/AuthModal';
 import { CostApprovalModal } from './components/wallet/CostApprovalModal';
 import { Header } from './components/common/Header';
-import { Sidebar } from './components/common/Sidebar';
-import { StudioDashboard } from './components/dashboard/StudioDashboard';
+import { Sidebar, StudioDashboard } from './components/common/Studio3D';
+import { SettingsStudio } from './components/settings/SettingsStudio';
 import { FilmStudio } from './components/films/FilmStudio';
 import { VideoEditor } from './components/editor/VideoEditor';
 import { ScreenplayWriter } from './components/screenplay/ScreenplayWriter';
@@ -55,7 +55,7 @@ function loadSavedFilms(): FilmProject[] {
 
 function StudioApp() {
   const { addAssetToTimeline } = useStudioAi();
-  const { syncProjectToCloud, firebaseUser } = useAuth();
+  const { syncProjectToCloud, firebaseUser, isAdmin } = useAuth();
   const [films, setFilms] = useState<FilmProject[]>(() => loadSavedFilms());
   const [activeFilm, setActiveFilm] = useState<FilmProject | null>(() => {
     const loaded = loadSavedFilms();
@@ -153,7 +153,7 @@ function StudioApp() {
   };
 
   const handleSelectModule = (mod: StudioModule) => {
-    if (['ai_manager', 'prompt_library', 'manhwa_studio', 'cloud_storage', 'social_media', 'blogger', 'team', 'settings'].includes(mod)) return;
+    if (['ai_manager', 'prompt_library', 'manhwa_studio', 'cloud_storage', 'social_media', 'blogger', 'team'].includes(mod)) return;
     soundFx.playScannerBeep();
     setStoryVideoLaunch(undefined);
     setStoryVideoTimeline(undefined);
@@ -249,7 +249,7 @@ function StudioApp() {
             />
 
             <main className={`flex-1 flex flex-col overflow-hidden ${theme === 'elevenlabs' ? 'bg-white' : 'bg-slate-950'}`}>
-              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'credit_wallet' && activeModule !== 'ott_portal' && activeModule !== 'human_loop_studio' && (
+              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'backgrounds' && activeModule !== 'credit_wallet' && activeModule !== 'ott_portal' && activeModule !== 'human_loop_studio' && (
                 <div className={`flex-1 flex items-center justify-center p-8 ${theme === 'elevenlabs' ? 'bg-white' : 'bg-[#090b11]'}`}>
                   <div className={`max-w-md w-full border rounded-2xl p-6 text-center space-y-4 shadow-xl ${
                     theme === 'elevenlabs' ? 'bg-[#FAFAFB] border-neutral-200 text-neutral-900' : 'bg-[#0d111c] border-slate-800 text-slate-100'
@@ -285,6 +285,7 @@ function StudioApp() {
               {/* Home Dashboard */}
               {activeFilm && activeModule === 'dashboard' && (
                 <StudioDashboard
+                  onOpenPricing={isAdmin ? () => { setAdminInitialTab('pricing'); setCurrentPlatform('admin'); } : undefined}
                   activeFilm={activeFilm}
                   allFilms={films}
                   onSelectFilm={handleSelectFilm}
@@ -426,8 +427,20 @@ function StudioApp() {
               )}
 
               {/* Media and export */}
-              {activeModule === 'media' && (
+              {activeModule === 'settings' && activeFilm && (
+                <SettingsStudio key={activeFilm.id} activeFilm={activeFilm} onUpdateFilm={updates => {
+                  const updated = {...activeFilm, ...updates};
+                  const next = films.map(f => f.id === updated.id ? updated : f);
+                  setFilms(next);
+                  setActiveFilm(updated);
+                  persistProjects(next, updated);
+                }} />
+              )}
+
+              {(activeModule === 'media' || activeModule === 'backgrounds') && (
                 <MediaLibrary
+                  key={activeModule}
+                  backgrounds={activeModule === 'backgrounds'}
                   activeFilm={activeFilm || INITIAL_FILMS[0]}
                   onSendToEditor={(asset) => {
                     addAssetToTimeline(asset);

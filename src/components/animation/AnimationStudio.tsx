@@ -65,12 +65,12 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
   onNavigate,
 }) => {
   const { addAssetToTimeline, addQueueItem } = useStudioAi();
-  const [workspaceTab, setWorkspaceTab] = useState<'themes' | 'hub' | 'lottie' | 'canvas'>('themes');
+  const [workspaceTab, setWorkspaceTab] = useState<'themes' | 'hub' | 'lottie' | 'canvas'>('canvas');
 
   const [sceneSeqNum, setSceneSeqNum] = useState<number>(1);
   const activeScene = useMemo(() => getScenePreset(sceneSeqNum), [sceneSeqNum]);
 
-  const [styleId, setStyleId] = useState<StudioAnimationStyleId>('cinematic_scifi');
+  const [styleId, setStyleId] = useState<StudioAnimationStyleId>('hollywood_3d');
   const activeStyle = useMemo(
     () => STUDIO_ANIMATION_STYLES.find((s) => s.id === styleId) || STUDIO_ANIMATION_STYLES[0],
     [styleId]
@@ -153,7 +153,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
     const ch = getScenePreset(num);
     setSceneSeqNum(ch.sceneNumber);
     setEnvironment(ch.environmentPreset);
-    setStyleId(ch.recommendedStyle);
+    setStyleId(ch.recommendedStyle === 'realistic_3d' ? 'realistic_3d' : 'hollywood_3d');
     setActors((prev) =>
       prev.map((a) => {
         if (a.kind === 'hero_rig') {
@@ -778,7 +778,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
             onClick={() => setWorkspaceTab('canvas')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border ${theme === 'elevenlabs' ? 'bg-white border-neutral-200 text-neutral-700' : 'bg-slate-950 border-slate-800 text-slate-300'}`}
           >
-            2D / 3D Interactive Rig & Keyframe Canvas
+            3D Interactive Rig & Keyframe Canvas
           </button>
         </div>
         {workspaceTab === 'themes' ? (
@@ -804,7 +804,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#07090e] text-slate-100">
-      <div className="px-5 py-2 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center gap-2 shrink-0">
+      <div hidden>
         <button
           onClick={() => setWorkspaceTab('themes')}
           className="px-3.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold"
@@ -827,7 +827,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
           onClick={() => setWorkspaceTab('canvas')}
           className="px-3.5 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold"
         >
-          2D / 3D Interactive Rig & Keyframe Canvas
+          3D Interactive Rig & Keyframe Canvas
         </button>
       </div>
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-[#07090e] text-slate-100">
@@ -839,7 +839,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
             <div>
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-purple-400" />
-                <span>2D / 3D / AI Character Animation Studio</span>
+                <span>3D Character Animation Studio</span>
               </h2>
               <p className="text-[11px] text-slate-400">
                 Project: {activeFilm.title} · Sc.{activeScene.sceneNumber} ({activeScene.title}) · {activeStyle.renderEngine}
@@ -865,7 +865,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
           {/* All 5 Selectable Styles + 2D/3D/AI Pipeline Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
             <div className="flex flex-wrap items-center gap-1.5">
-              {STUDIO_ANIMATION_STYLES.map((st) => (
+              {STUDIO_ANIMATION_STYLES.filter(st => st.id.endsWith("_3d")).map((st) => (
                 <button
                   key={st.id}
                   onClick={() => {
@@ -887,7 +887,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
             </div>
 
             <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
-              {(['2D Animation', '3D Animation', 'AI Character Animation'] as DimensionMode[]).map((dm) => (
+              {(['3D Animation'] as DimensionMode[]).map((dm) => (
                 <button
                   key={dm}
                   onClick={() => setDimensionMode(dm)}

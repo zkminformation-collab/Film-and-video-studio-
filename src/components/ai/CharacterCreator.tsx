@@ -124,7 +124,7 @@ export const CharacterCreator: React.FC<CharacterCreatorProps> = ({ activeFilm }
           <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={handleAddAnimeCast}
+            hidden onClick={handleAddAnimeCast}
             className="px-2 py-1.5 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/40 rounded-lg text-[10px] font-bold"
             title="Add eight original, editable anime character profiles"
           >
