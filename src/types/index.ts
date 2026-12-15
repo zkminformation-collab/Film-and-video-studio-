@@ -26,6 +26,7 @@ export type StudioModule =
   | 'color_grading'
   | 'export'
   | 'media'
+  | 'backgrounds'
   | 'cloud_storage'
   | 'capability_hub'
   | 'team'
