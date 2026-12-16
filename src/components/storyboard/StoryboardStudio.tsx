@@ -119,6 +119,7 @@ interface StoryboardStudioProps {
   activeFilm: FilmProject;
   theme?: StudioTheme;
   onNavigate?: (module: StudioModule) => void;
+  screenplayDraft?: string;
 }
 
 const CAMERA_TYPES: ShotCameraType[] = [
@@ -140,11 +141,12 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
   activeFilm,
   theme = 'elevenlabs',
   onNavigate,
+  screenplayDraft,
 }) => {
   const { addAssetToTimeline, addQueueItem } = useStudioAi();
   const isLight = theme === 'elevenlabs';
 
-  const [section, setSection] = useState<StoryboardSection>('shots');
+  const [section, setSection] = useState<StoryboardSection>(screenplayDraft ? 'import' : 'shots');
   const [storyboards, setStoryboards] = useState<StoryboardProject[]>([]);
   const [activeSb, setActiveSb] = useState<StoryboardProject | null>(null);
   const [selectedSceneId, setSelectedSceneId] = useState<string>('');
@@ -157,7 +159,7 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
   const [storyPrompt, setStoryPrompt] = useState(
     'Create a cinematic fantasy adventure. A hero enters an ancient city, discovers a mysterious secret, and faces a powerful enemy. Use realistic anime visuals.'
   );
-  const [importText, setImportText] = useState('');
+  const [importText, setImportText] = useState(screenplayDraft ?? '');
   const [selectedStyle, setSelectedStyle] = useState('Anime');
 
   // Playback & UI Feedback
@@ -186,7 +188,7 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
       const sbData = await sbRes.json();
       if (sbData.success && Array.isArray(sbData.storyboards)) {
         setStoryboards(sbData.storyboards);
-        const first = sbData.storyboards[0] || null;
+        const first = sbData.storyboards.find((board: StoryboardProject) => board.projectId === activeFilm.id) || null;
         if (!activeSb && first) {
           setActiveSb(first);
           setSelectedSceneId(first.scenes[0]?.id || '');
@@ -461,6 +463,11 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
       return;
     }
 
+    if (targets.some(({ shot }) => !shot.imageUrl)) {
+      setErrorMsg('Generate or attach a panel image for each selected shot before sending it to AI Video.');
+      return;
+    }
+
     const payload = targets.map(({ scene, shot }) => ({
       shotId: shot.id,
       sceneNumber: scene.sceneNumber,
@@ -475,7 +482,8 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
     try {
       sessionStorage.setItem('zkmap_storyboard_video_queue', JSON.stringify(payload));
     } catch {
-      // ignore storage quota errors
+      setErrorMsg('The video handoff could not be saved in this browser.');
+      return;
     }
 
     targets.forEach(({ scene, shot }) => {
@@ -706,7 +714,14 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
   ];
 
   return (
-    <div className={`flex-1 flex overflow-hidden ${surfaceBg}`}>
+    <div className={`flex-1 flex flex-col md:flex-row overflow-hidden ${surfaceBg}`}>
+      <label className="flex shrink-0 items-center gap-2 p-3 text-sm md:hidden">
+        Storyboard section
+        <select className={`min-w-0 flex-1 rounded border p-2 ${inputBg}`}
+          value={section} onChange={(event) => setSection(event.target.value as StoryboardSection)}>
+          {navItems.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
       {/* Left Storyboard Sidebar */}
       <aside className={`w-60 border-r p-4 overflow-y-auto shrink-0 space-y-4 hidden md:block ${sidebarBg}`}>
         <div>

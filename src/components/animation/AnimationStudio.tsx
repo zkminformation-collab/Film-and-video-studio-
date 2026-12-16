@@ -31,11 +31,15 @@ import { AnimationProductionHub } from './AnimationProductionHub';
 import { AnimationThemeWorkspace } from './AnimationThemeWorkspace';
 import { LottieMotionLibrary } from './LottieMotionLibrary';
 
+import { ScreenplayWriter } from '../screenplay/ScreenplayWriter';
+import { StoryboardStudio } from '../storyboard/StoryboardStudio';
+
 interface AnimationStudioProps {
   activeFilm: FilmProject;
   theme?: StudioTheme;
   onSendToEditor?: () => void;
   onNavigate?: (module: StudioModule) => void;
+  initialAssistant?: boolean;
 }
 
 type DimensionMode = '2D Animation' | '3D Animation' | 'AI Character Animation';
@@ -63,9 +67,13 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
   theme = 'elevenlabs',
   onSendToEditor,
   onNavigate,
+  initialAssistant,
 }) => {
   const { addAssetToTimeline, addQueueItem } = useStudioAi();
   const [workspaceTab, setWorkspaceTab] = useState<'themes' | 'hub' | 'lottie' | 'canvas'>('canvas');
+
+  const [productionTab, setProductionTab] = useState<'rig' | 'script' | 'storyboard' | 'assistant'>(initialAssistant ? 'assistant' : 'rig');
+  const [screenplayDraft, setScreenplayDraft] = useState('');
 
   const [sceneSeqNum, setSceneSeqNum] = useState<number>(1);
   const activeScene = useMemo(() => getScenePreset(sceneSeqNum), [sceneSeqNum]);
@@ -346,6 +354,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
 
     ctx.restore();
   }, [
+    productionTab,
     currentFrame,
     actors,
     onionSkin,
@@ -734,6 +743,54 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
     showNotice('Exported high-resolution animation keyframe PNG.');
   };
 
+  const productionTabs = (
+    <nav aria-label="Animation workflow" className="flex flex-wrap gap-2 border-b border-slate-800 bg-slate-950 px-5 py-2 text-slate-100">
+      {([
+        ['rig', 'Animation Rig'],
+        ['script', 'Screenplay'],
+        ['storyboard', 'Storyboard & Shots'],
+        ['assistant', 'Assistant'],
+      ] as const).map(([tab, label]) => (
+        <button
+          key={tab}
+          type="button"
+          aria-pressed={productionTab === tab}
+          onClick={() => setProductionTab(tab)}
+          className="rounded-md px-3 py-2 text-xs font-semibold aria-pressed:bg-violet-600 hover:bg-slate-800"
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+
+  if (productionTab !== 'rig') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {productionTabs}
+        {productionTab === 'script' || productionTab === 'assistant' ? (
+          <ScreenplayWriter
+            key={activeFilm.id}
+            activeFilm={activeFilm}
+            assistantMode={productionTab === 'assistant'}
+            onOpenStoryboard={(draft) => {
+              setScreenplayDraft(draft);
+              setProductionTab('storyboard');
+            }}
+          />
+        ) : (
+          <StoryboardStudio
+            key={activeFilm.id}
+            activeFilm={activeFilm}
+            theme={theme}
+            onNavigate={onNavigate}
+            screenplayDraft={screenplayDraft}
+          />
+        )}
+      </div>
+    );
+  }
+
   if (workspaceTab === 'themes' || workspaceTab === 'hub' || workspaceTab === 'lottie') {
     return (
       <div className={`flex-1 flex flex-col overflow-hidden ${theme === 'elevenlabs' ? 'bg-white text-neutral-900' : 'bg-[#07090e] text-slate-100'}`}>
@@ -804,6 +861,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden bg-[#07090e] text-slate-100">
+      {productionTabs}
       <div hidden>
         <button
           onClick={() => setWorkspaceTab('themes')}
