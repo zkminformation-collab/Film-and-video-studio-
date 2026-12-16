@@ -1,3 +1,4 @@
+import {castImage, type LeadCast} from './indianCast.ts';
 import { generateMuapiCharacter } from './muapiCharacter.ts';
 import fs from 'fs';
 import path from 'path';
@@ -599,6 +600,7 @@ async function synthesizeWithProvider(params: {
 }
 
 export async function generateStudioImages(input: {
+  leadCast?: LeadCast;
   prompt: string;
   negativePrompt?: string;
   style?: string;
@@ -643,7 +645,9 @@ export async function generateStudioImages(input: {
   const results: GeneratedImageRecord[] = [];
 
   for (let i = 0; i < count; i++) {
-    const out = await synthesizeWithProvider({
+    const out = input.leadCast && input.requireGeneratedImage && input.projectMedia
+      ? await castImage(input.leadCast, enrichedPrompt, aspectRatio)
+      : await synthesizeWithProvider({
       provider: input.provider || 'auto',
       prompt: enrichedPrompt,
       style,

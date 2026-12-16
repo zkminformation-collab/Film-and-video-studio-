@@ -1,3 +1,4 @@
+import {readLeadCast, type LeadCast} from './indianCast.ts';
 import { backupStudioMedia, studioStorage } from './studioObjectStorage.ts';
 import fs from 'fs';
 import { createHash, randomUUID } from 'node:crypto';
@@ -181,6 +182,7 @@ export interface CartoonFilmProject {
   movieTitle?: string;
   projectType: ProjectCategory;
   animationStyle: string;
+  leadCast?: LeadCast;
   aspectRatio: '16:9' | '9:16';
   language: string;
   durationMinutes?: number;
@@ -1203,6 +1205,7 @@ export function createCartoonProject(input: {
   movieTitle?: string;
   projectType?: ProjectCategory;
   animationStyle?: string;
+  leadCast?: LeadCast;
   aspectRatio?: '16:9' | '9:16';
   language?: string;
   durationMinutes?: number;
@@ -1263,6 +1266,7 @@ export function createCartoonProject(input: {
     name: cleanName,
     movieTitle: String(input.movieTitle || cleanName).trim().slice(0, 120),
     projectType,
+    leadCast: realistic(input.animationStyle || '') ? readLeadCast(input.leadCast) : undefined,
     animationStyle: String(input.animationStyle || '3D Stylized Cartoon').trim(),
     aspectRatio: input.aspectRatio === '9:16' ? '9:16' : '16:9',
     language: String(input.language || 'Kannada').trim(),
@@ -1330,6 +1334,7 @@ export function openCartoonStoryProduction(projectId: string, unitNumber: number
       ? parent.storyPrompt.split('\n')[0] + '\n' + unit.story : unit.story,
     language: parent.language,
     animationStyle: parent.animationStyle,
+    leadCast: parent.leadCast,
     aspectRatio: parent.aspectRatio,
     projectType: parent.projectType,
     resolution: parent.resolution,
@@ -1877,6 +1882,7 @@ export async function preparePlannedCartoonMedia(
                 ? 'Photorealistic 3D cinematic frame, natural anatomy, realistic textures and lighting. No cartoon, illustration or flat graphics. Keep the same cast and wardrobe. Story context: ' + project.storyPrompt.slice(0, 900) + '\n'
                 : '') + `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
               style: project.animationStyle, aspectRatio: project.aspectRatio,
+              leadCast: project.leadCast,
               resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
               ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
             });

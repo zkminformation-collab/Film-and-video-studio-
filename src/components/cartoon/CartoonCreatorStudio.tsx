@@ -1,3 +1,4 @@
+import { IndianCast, CastSummary, type Cast } from './IndianCast';
 import { LongFilmPlanner } from './LongFilmPlanner';
 import { SingleSceneStudio } from './SingleSceneStudio';
 import { SceneProductionTracker } from './SceneProductionTracker';
@@ -137,6 +138,7 @@ interface CartoonFilmProject {
   name: string;
   projectType: ProjectCategory;
   animationStyle: string;
+  leadCast?: Cast;
   aspectRatio: '16:9' | '9:16';
   language: string;
   thumbnailUrl: string;
@@ -261,6 +263,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [showNewForm, setShowNewForm] = useState(!resumeProjectId && Boolean(filmMaker || launch));
   const [newName, setNewName] = useState<string>('');
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
+  const [leadCast, setLeadCast] = useState<Cast>({});
   const [castNotes, setCastNotes] = useState('');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
@@ -569,6 +572,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
     soundFx.playScannerBeep();
     try {
       const body = JSON.stringify({ name, projectType: newType, animationStyle: newStyle,
+        leadCast: newStyle === REALISTIC ? leadCast : undefined,
         aspectRatio: newAspect, language: newLanguage, storyPrompt: premise,
         durationMinutes: newDuration, resolution: newResolution });
       if (createIntent.current.body !== body) {
@@ -586,7 +590,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       setShowNewForm(false);
       setNewName('');
       setNewPremise('');
-      setCastNotes('');
+      setCastNotes(''); setLeadCast({});
       setWorkspaceView('workflow');
       setActiveStepNumber(3);
       showToast('success', `Created "${data.project.name}". Ready to generate full story.`);
@@ -1510,6 +1514,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <a href="/assets/family-film-production/subtitles.srt" download className="underline text-amber-300">Download Bilingual SRT</a>
                 </div>
             </div>
+            {newStyle === REALISTIC && <IndianCast value={leadCast} onChange={setLeadCast} />}
             {newStyle === REALISTIC && <label className="block text-xs space-y-2">
               <span>Hero / Heroine · ಪಾತ್ರಗಳ ಹೆಸರು, ಮುಖ, ಕೂದಲು ಮತ್ತು ಉಡುಪು (optional)</span>
               <textarea rows={2} value={castNotes} maxLength={500} onChange={e => setCastNotes(e.target.value)}
@@ -2073,6 +2078,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           Step {displayedStep} of 17 · {activeProject.name}
                         </div>
                         <h2 className="text-lg font-bold">{stepMeta?.label}</h2>
+                        <CastSummary cast={activeProject.leadCast} />
                       </div>
                       {statusUi && (
                         <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusUi.cls}`}>
@@ -2408,7 +2414,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               className="block mt-2 rounded-lg bg-violet-700 text-white px-3 py-2 font-semibold"
                               onClick={() => {
                                 setNewStyle(REALISTIC);
-                                setCastNotes('');
+                                setCastNotes(''); setLeadCast({});
                                 setNewName((activeProject.name.slice(0, 100) + ' · Realistic 3D'));
                                 setNewPremise((activeProject.storyPrompt || activeProject.fullStory || activeProject.name).slice(0, 3800));
                                 setNewType(activeProject.projectType === 'Short Cartoon Video' ? 'Short Cartoon Video' : 'Cartoon Film');
