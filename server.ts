@@ -4,6 +4,7 @@ import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createOttCatalogRouter } from './server/ottCatalogRouter.ts';
 import { applySecurityHeaders, createApiRateLimiter } from './server/securityMiddleware.ts';
 import { createHumanLoopStudioRouter } from './server/humanLoopStudioRouter.ts';
+import { createRealisticCharacterRouter } from './server/realisticCharacterRouter.ts';
 import {
   getCapabilityHub,
   savePerformanceCapture,
@@ -3373,6 +3374,8 @@ app.use('/api/scene-pipeline', createScenePipelineRouter(readBillingIdentity));
 
 app.use('/api/ott', createOttCatalogRouter(readBillingIdentity));
 app.use('/api/human-loop-studio', createHumanLoopStudioRouter(readBillingIdentity));
+
+app.use('/api/3d-characters', createRealisticCharacterRouter(readBillingIdentity));
 
 async function capabilityOwner(req: express.Request, res: express.Response) {
   const identity = await readBillingIdentity(req.get('authorization'));
