@@ -21,9 +21,11 @@ interface ScreenplayWriterProps {
   activeFilm: FilmProject;
   onOpenStoryboard?: (screenplay: string) => void;
   assistantMode?: boolean;
+  onPreviewCharacter?: (prompt: string, line: string) => void;
+  onVideoSetup?: (prompt: string) => void;
 }
 
-export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, onOpenStoryboard, assistantMode = false }) => {
+export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, onOpenStoryboard, onPreviewCharacter, onVideoSetup, assistantMode = false }) => {
   const { firebaseUser } = useAuth();
   const draftKey = `zkmap-screenplay-draft:${activeFilm.id}`;
   const [elements, setElements] = useState<ScreenplayElement[]>(() => {
@@ -50,7 +52,8 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, 
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
   const [suggestedScene, setSuggestedScene] = useState<ScreenplayElement[]>([]);
-  const [aiPrompt, setAiPrompt] = useState('Commander Valerie Chen confronts an ancient AI guardian awakened inside the monolith');
+  const [line, setLine] = useState('');
+  const [aiPrompt, setAiPrompt] = useState(assistantMode ? '' : 'Commander Valerie Chen confronts an ancient AI guardian awakened inside the monolith');
   const [copied, setCopied] = useState(false);
 
   const handleAddElement = (type: ScreenplayElement['type']) => {
@@ -98,7 +101,7 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, 
           title: activeFilm.title,
           genre: activeFilm.genre,
           logline: activeFilm.tagline,
-          scenePrompt: aiPrompt,
+          scenePrompt: assistantMode && line.trim() ? aiPrompt + '\nDialogue: ' + line.trim() : aiPrompt,
           ...(assistantMode && { screenplayContext: elements.map(({ text }) => text).join('\n').slice(0, 12000) }),
         }),
       });
@@ -417,16 +420,24 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, 
           </label>
           <textarea
             rows={4}
-            value={aiPrompt}
-            onChange={(e) => setAiPrompt(e.target.value)}
+            disabled={isAiLoading} value={aiPrompt}
+            onChange={(e) => { setAiPrompt(e.target.value); setSuggestedScene([]); }}
             className="w-full bg-slate-950 border border-slate-800 rounded p-2.5 text-xs text-white outline-none focus:border-amber-500"
-            placeholder="Describe the confrontation, twist, or dialogue beat..."
+            placeholder={assistantMode ? 'ಆರ್ಯ ಹಸಿರು ಅಂಗಿಯಲ್ಲಿ ಸೂರ್ಯಾಸ್ತದ ವೇಳೆ ಓಡುತ್ತಾನೆ' : 'Describe your scene'}
           />
         </div>
 
+        {assistantMode && (
+          <div className="space-y-2 text-xs">
+            <input className="w-full bg-slate-950 p-2 rounded" aria-label="Dialogue" placeholder="ಸಂಭಾಷಣೆ / Dialogue (optional)" disabled={isAiLoading} value={line} maxLength={400} onChange={e => {setLine(e.target.value); setSuggestedScene([]);}} />
+            <p>Canvas preview · walk, run, hover, anger, sadness, sunset, storm, pan or orbit. Optional browser voice.</p>
+            {onPreviewCharacter && <button className="w-full bg-violet-700 rounded p-2 disabled:opacity-40" disabled={!aiPrompt.trim() || isAiLoading} onClick={() => onPreviewCharacter(aiPrompt.trim(), line.trim())}>ಪಾತ್ರದ ಚಲನೆ ಮತ್ತು ಧ್ವನಿ ನೋಡಿ</button>}
+            {onVideoSetup && <button className="w-full bg-teal-700 rounded p-2 disabled:opacity-40" disabled={!aiPrompt.trim() || isAiLoading} onClick={() => onVideoSetup([aiPrompt.trim(), line.trim(), ...suggestedScene.map(s => s.text)].filter(Boolean).join('\n'))}>Video setup · {suggestedScene.length ? 'prompt + AI draft' : 'prompt'}</button>}
+          </div>
+        )}
         <button
           onClick={handleGenerateAiScene}
-          disabled={isAiLoading}
+          disabled={isAiLoading || !aiPrompt.trim()}
           className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
         >
           {isAiLoading ? (
