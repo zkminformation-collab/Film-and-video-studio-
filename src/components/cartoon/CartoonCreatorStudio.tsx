@@ -1,3 +1,5 @@
+import {MotionPicker} from './MotionPicker';
+import type {MotionChoice} from '../../data/characterMotions';
 import { IndianCast, CastSummary, type Cast } from './IndianCast';
 import { LongFilmPlanner } from './LongFilmPlanner';
 import { SingleSceneStudio } from './SingleSceneStudio';
@@ -97,6 +99,7 @@ interface CartoonSceneItem {
   production?: CartoonStoryScene;
   originalImageUrl?: string;
   imageProvider?: string;
+  motionChoice?: MotionChoice;
   videoClipUrl?: string;
   dialogueAudioUrl?: string;
   soundtrackUrl?: string;
@@ -515,7 +518,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
 
   const handleSceneProductionAsset = async (
     projectId: string, sceneNumber: number, action: 'image' | 'video' | 'dialogue-audio' | 'soundtrack' | 'update',
-    payload: File | { cartoonEffect: string },
+    payload: File | { cartoonEffect: string } | { motionChoice: MotionChoice },
   ) => {
     setBusyAction('scene-media-' + sceneNumber);
     try {
@@ -538,7 +541,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not save scene media.');
       replaceProjectInState(result.project);
-      const message = action === 'update' ? 'Effect saved. Run Step 7 to render it.'
+      const message = action === 'update' ? 'Saved. Run Step 7 to render the updated clip.'
         : action === 'image' ? 'Scene image uploaded and cartoonized.'
         : action === 'video' ? 'MP4 clip added to this scene.'
         : action === 'soundtrack' ? 'Scene music or sound effect saved.' : 'Scene dialogue saved.';
@@ -2578,6 +2581,11 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                 )}
                               </div>
 
+                              {sc.production && activeStepNumber === 7 && sc.imageProvider !== 'Uploaded video frame' && (
+                                <MotionPicker key={sc.id} choice={sc.motionChoice} action={sc.production.action} dialogue={sc.dialogueText}
+                                  busy={Boolean(busyAction)} hasClip={Boolean(sc.videoClipUrl)}
+                                  onApply={motionChoice=>void handleSceneProductionAsset(activeProject.id,sc.sceneNumber,'update',{motionChoice})}/>
+                              )}
                               {sc.production && activeStepNumber === 7 && (
                                 <div className="space-y-2">
                                 <label className="block text-xs font-semibold">Upload MP4 for scene {sc.sceneNumber}

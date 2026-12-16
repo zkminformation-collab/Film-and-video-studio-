@@ -1,3 +1,4 @@
+import {motionDirection,validateMotion,type MotionChoice} from '../src/data/characterMotions.ts';
 import {readLeadCast, type LeadCast} from './indianCast.ts';
 import { backupStudioMedia, studioStorage } from './studioObjectStorage.ts';
 import fs from 'fs';
@@ -100,6 +101,7 @@ export interface CartoonSceneItem {
   production?: CartoonStoryScene;
   originalImageUrl?: string;
   imageProvider?: string;
+  motionChoice?: MotionChoice;
   originalVideoUrl?: string;
   videoClipUrl?: string;
   dialogueAudioUrl?: string;
@@ -1907,7 +1909,7 @@ export async function preparePlannedCartoonMedia(
             throw new Error('The source MP4 is missing. Upload the clip again.');
           }
           let sourceUrl = scene.originalVideoUrl;
-          if (options?.generateMotion || (!motion && requiresCharacterMotion(project))) {
+          if (options?.generateMotion || (!motion && (requiresCharacterMotion(project) || Boolean(scene.motionChoice)))) {
             const motionName = filename.replace(/\.mp4$/, '-motion.mp4');
             generatedMotion = path.join(ASSETS_DIR, motionName);
             const generateMotion = options?.generateMotion ?? generateCartoonCharacterMotion;
@@ -1915,9 +1917,10 @@ export async function preparePlannedCartoonMedia(
             await generateMotion({
               image: image.filePath, output: generatedMotion, duration: scene.durationSec, aspect: project.aspectRatio,
               prompt: [
-                options?.generateMotion || realistic(project.animationStyle)
+                options?.generateMotion || realistic(project.animationStyle) || scene.motionChoice
                   ? `Animate the exact opening frame. Preserve the selected ${project.animationStyle} style, composition, character identity, clothes, lighting, and location throughout; do not redesign, restyle, or shift between 2D and 3D. Show clear movement during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
                   : 'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
+                motionDirection(scene.motionChoice,scene.production.action,scene.dialogueText,project.leadCast),
                 scene.production.location, scene.production.action, scene.production.effectsDirection,
               ].join('\n'),
             });
@@ -1929,7 +1932,7 @@ export async function preparePlannedCartoonMedia(
             source: motion || image.filePath, motion: Boolean(motion), output, duration: scene.durationSec,
             aspect: project.aspectRatio, effect: scene.production.effect,
           });
-          if (realistic(project.animationStyle)) await verifySceneClip(output);
+          if (realistic(project.animationStyle) || scene.motionChoice) await verifySceneClip(output);
           if (options?.generateMotion) {
             const latest = getCartoonProject(projectId);
             const current = latest?.scenes.find(item => item.id === scene.id);
@@ -2169,6 +2172,7 @@ export function updateCartoonScene(
   sceneNumber: number,
   patch: Partial<Pick<CartoonSceneItem, 'title' | 'description' | 'framing' | 'dialogueText' | 'vfxPreset' | 'musicSfxPreset' | 'subtitleText' | 'durationSec'>> & {
     regenerate?: boolean;
+    motionChoice?: MotionChoice;
     cartoonEffect?: CartoonStoryScene['effect'];
     moveDirection?: 'up' | 'down';
   }
@@ -2190,6 +2194,20 @@ export function updateCartoonScene(
     p.scenes[idx] = tmp;
   } else {
     const sc = p.scenes[idx];
+    if (patch.motionChoice !== undefined) {
+      if (!sc.production || !p.storyProduction) throw Error('Open a planned scene first.');
+      if (activePlannedMediaJobs.has(projectId)||activeCartoonRenders.has(projectId)) throw Error('Wait for the active job.');
+      if (sc.imageProvider===UPLOADED_SCENE_CLIP) throw Error('Upload a still image before replacing a supplied video with AI motion.');
+      const choice=validateMotion(patch.motionChoice);
+      if (JSON.stringify(sc.motionChoice)===JSON.stringify(choice)) return existing;
+      sc.motionChoice=choice;
+      sc.originalVideoUrl=undefined;
+      sc.videoClipUrl=undefined;
+      sc.videoClipStatus='pending';
+      sc.vfxStatus='pending';
+      sc.syncStatus='pending';
+      sc.lastError=undefined;
+    }
     if (patch.title !== undefined) sc.title = patch.title;
     if (patch.description !== undefined) sc.description = patch.description;
     if (patch.framing !== undefined) sc.framing = patch.framing;
