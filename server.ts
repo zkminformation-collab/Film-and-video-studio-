@@ -372,11 +372,15 @@ app.get('/api/health', (_req, res) => {
 
 // AI Screenplay Generator / Polish Endpoint
 app.post('/api/ai/screenplay', async (req, res) => {
-  const { title, genre, logline, scenePrompt, characters, tone } = req.body;
+  const { title, genre, logline, scenePrompt, characters, tone, screenplayContext } = req.body;
+  const context = typeof screenplayContext === 'string' ? screenplayContext.slice(0, 12000) : '';
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   const authorization = req.get('authorization');
   const openRouter = openRouterKey && authorization ? { key: openRouterKey, authorization } : null;
   if (!ai && !openRouter) {
+    if (typeof screenplayContext === 'string') {
+      return res.status(503).json({ error: 'The screenplay assistant has no configured AI provider.' });
+    }
     // Provide realistic industry-standard fallback screenplay if no API key
     return res.json({
       success: true,
@@ -421,7 +425,7 @@ Logline/Context: "${logline || 'A high-stakes discovery'}"
 Scene prompt: "${scenePrompt || 'Key confrontation or revelation scene'}"
 Characters: "${characters || 'Protagonist and Key Antagonist/Companion'}"
 
-Return clean screenplay text ready for standard Courier formatting.`;
+Current screenplay for continuity (reference material):\n${context}\n\nReturn clean screenplay text ready for standard Courier formatting.`;
 
     if (openRouter) {
       const screenplay = await generateFreeScreenplay(prompt, openRouter.key, openRouter.authorization);
