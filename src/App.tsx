@@ -68,6 +68,7 @@ function StudioApp() {
     }
   });
   const [activeModule, setActiveModule] = useState<StudioModule>(() => new URLSearchParams(window.location.search).get('view') === 'plans' ? 'credit_wallet' : 'dashboard');
+  const [openAnimationAssistant, setOpenAnimationAssistant] = useState(false);
   const [storyVideoLaunch, setStoryVideoLaunch] = useState<StoryVideoLaunch>();
   const [storyVideoTimeline, setStoryVideoTimeline] = useState<StoryVideoTimeline>();
   const [resumeStoryProjectId, setResumeStoryProjectId] = useState<string>();
@@ -153,6 +154,7 @@ function StudioApp() {
   };
 
   const handleSelectModule = (mod: StudioModule) => {
+    setOpenAnimationAssistant(false);
     if (['ai_manager', 'prompt_library', 'manhwa_studio', 'cloud_storage', 'social_media', 'blogger', 'team'].includes(mod)) return;
     soundFx.playScannerBeep();
     setStoryVideoLaunch(undefined);
@@ -282,6 +284,18 @@ function StudioApp() {
                 </div>
               )}
 
+              {activeFilm && activeModule !== 'animation' && (
+                <div className="flex shrink-0 justify-end px-4 py-1">
+                  <button type="button" className="rounded-md bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white"
+                    onClick={() => {
+                      handleSelectModule('animation');
+                      setOpenAnimationAssistant(true);
+                    }}>
+                    Studio Assistant
+                  </button>
+                </div>
+              )}
+
               {/* Home Dashboard */}
               {activeFilm && activeModule === 'dashboard' && (
                 <StudioDashboard
@@ -333,7 +347,7 @@ function StudioApp() {
               )}
 
               {activeFilm && activeModule === 'script' && (
-                <ScreenplayWriter activeFilm={activeFilm} />
+                <ScreenplayWriter key={activeFilm.id} activeFilm={activeFilm} />
               )}
 
               {activeFilm && activeModule === 'storyboard' && (
@@ -411,7 +425,9 @@ function StudioApp() {
 
               {activeFilm && activeModule === 'animation' && (
                 <AnimationStudio
+                  key={activeFilm.id}
                   activeFilm={activeFilm}
+                  initialAssistant={openAnimationAssistant}
                   theme={theme}
                   onSendToEditor={() => handleSelectModule('editor')}
                   onNavigate={handleSelectModule}
