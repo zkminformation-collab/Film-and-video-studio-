@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+const CastModel=React.lazy(()=>import('./CastModel'));
+
 export type Cast = { hero?: number; heroine?: number };
 const roles = ['hero', 'heroine'] as const;
 const titles = { hero: 'ನಾಯಕ · Hero', heroine: 'ನಾಯಕಿ · Heroine' };
@@ -13,6 +15,7 @@ function Portrait({role, id, angle=0}: {role: keyof Cast; id: number; angle?:num
 function Turnaround({role,id}: {role:keyof Cast; id:number}) {
   const dialog = React.useRef<HTMLDialogElement>(null);
   const start = React.useRef<number | null>(null);
+  const [mode,setMode]=useState<'3d'|'photos'|null>(null);
   const [angle,setAngle] = useState(0);
   const [play,setPlay] = useState(false);
   const labels = ['ಮುಂಭಾಗ','ಬಲ','ಹಿಂಭಾಗ','ಎಡ'];
@@ -27,13 +30,19 @@ function Turnaround({role,id}: {role:keyof Cast; id:number}) {
   };
   return <>
     <button type="button" aria-label={titles[role]+' #'+id+' 360°'} className="mt-1 w-full rounded-lg bg-violet-700 text-white py-2 text-xs font-semibold"
-      onClick={()=>{setAngle(0);dialog.current?.showModal()}}>↻ 360°</button>
-    <dialog ref={dialog} aria-label={titles[role]+' #'+id} onClose={()=>setPlay(false)}
-      onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}}}
+      onClick={()=>{setAngle(0);setMode('3d');dialog.current?.showModal()}}>3D · 360°</button>
+    <dialog ref={dialog} aria-label={titles[role]+' #'+id} onClose={()=>{setPlay(false);setMode(null)}}
+      onKeyDown={e=>{if(mode==='photos'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}}}
       className="m-auto w-[92vw] max-w-sm rounded-2xl bg-slate-950 p-4 text-white backdrop:bg-black/70">
       <div className="flex items-center justify-between mb-3"><strong>{titles[role]} #{id}</strong>
         <button type="button" className="px-3 py-2" aria-label="Close" onClick={()=>dialog.current?.close()}>✕</button>
       </div>
+      <div className="flex gap-2 mb-3 text-sm">
+        <button type="button" className={'rounded-lg px-3 py-2 '+(mode==='3d'?'bg-violet-700':'bg-slate-800')} onClick={()=>{setPlay(false);setMode('3d')}}>3D Model</button>
+        <button type="button" className={'rounded-lg px-3 py-2 '+(mode==='photos'?'bg-violet-700':'bg-slate-800')} onClick={()=>setMode('photos')}>ಚಿತ್ರಗಳು</button>
+      </div>
+      {mode==='3d' && <React.Suspense fallback={<p>Loading 3D…</p>}><CastModel key={role+id} role={role} id={id}/></React.Suspense>}
+      {mode==='photos' && <>
       <div className="select-none cursor-grab mx-auto max-w-72" style={{touchAction:'pan-y'}}
         onPointerDown={e=>{start.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId);setPlay(false)}}
         onPointerCancel={()=>{start.current=null}}
@@ -51,6 +60,7 @@ function Turnaround({role,id}: {role:keyof Cast; id:number}) {
         <button type="button" aria-label="Next" className="px-4 py-2" onClick={()=>step(1)}>→</button>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate-300">ಸ್ವೈಪ್ ಮಾಡಿ · ನಾಲ್ಕು ಸ್ಥಿರ ಚಿತ್ರಗಳು. ಪಕ್ಕ ಮತ್ತು ಹಿಂಭಾಗ AI ಅಂದಾಜು. ಎಡಭಾಗ ಬಲದ ಪ್ರತಿಬಿಂಬ.</p>
+      </>}
     </dialog>
   </>;
 }
