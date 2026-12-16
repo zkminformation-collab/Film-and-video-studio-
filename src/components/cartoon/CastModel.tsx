@@ -1,3 +1,4 @@
+import {analyseVoice,timedVoice,type VoiceTrack} from './voiceTrack';
 import {motionRig} from './motionRig';
 import {MotionPicker} from './MotionPicker';
 import {resolveMotion,type MotionChoice} from '../../data/characterMotions';
@@ -16,9 +17,36 @@ function release(group:T.Group) {
   });
 }
 
-export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
-  const [full,setFull]=useState(false);
-  const [choice,setChoice]=useState<MotionChoice>({id:'walk-0-5'});
+export default function CastModel({role,id,audioUrl,initialMotion,sceneMode=false}:{role:'hero'|'heroine';id:number;audioUrl?:string;initialMotion?:MotionChoice;sceneMode?:boolean}) {
+  const [full,setFull]=useState(sceneMode);
+  const rigRef=useRef<ReturnType<typeof motionRig>|null>(null);
+  const voice=useRef<VoiceTrack|null>(null);
+  const timed=useRef<VoiceTrack|null>(null);
+  const audio=useRef<HTMLAudioElement>(null);
+  const [src,setSrc]=useState(audioUrl);
+  const [voiceState,setVoiceState]=useState('');
+  const [timing,setTiming]=useState(false);
+  useEffect(()=>{
+    if(!src||!full)return;
+    let closed=false;
+    const abort=new AbortController();
+    voice.current=null;
+    setVoiceState('ಧ್ವನಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…');
+    (async()=>{
+      const res=await fetch(src,{signal:abort.signal});
+      if(!res.ok)throw Error();
+      const bytes=await res.arrayBuffer();
+      if(bytes.byteLength>16*1024*1024)throw Error();
+      const ctx=new OfflineAudioContext(1,1,24000);
+      const decoded=await ctx.decodeAudioData(bytes);
+      if(closed)return;
+      voice.current=analyseVoice(decoded.getChannelData(0),decoded.sampleRate);
+      setVoiceState('ಧ್ವನಿ ಆಧಾರಿತ ತುಟಿ ಚಲನೆ · ಅಂದಾಜು');
+    })().catch(()=>{if(!closed)setVoiceState('ಧ್ವನಿ ವಿಶ್ಲೇಷಣೆ ವಿಫಲವಾಗಿದೆ. WAV ಅಥವಾ MP3 ಬಳಸಿ.')});
+    return ()=>{closed=true;abort.abort()};
+  },[src,full]);
+  useEffect(()=>()=>{if(src?.startsWith('blob:'))URL.revokeObjectURL(src)},[src]);
+  const [choice,setChoice]=useState<MotionChoice>(initialMotion||{id:sceneMode?'talk-0-5':'walk-0-5'});
   const current=useRef(resolveMotion(choice,''));
   const paused=useRef(false);
   const [pause,setPause]=useState(false);
@@ -36,6 +64,7 @@ export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
     buildBust(role,id).then(group=>{
       if(closed){release(group);return}
       const rig=full?motionRig(group):null;
+      rigRef.current=rig;
       const subject=rig?.root||group;
       model.current=subject;
       setReady(true);
@@ -66,7 +95,10 @@ export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
       webgl.setAnimationLoop(time=>{
         clock.update(time);
         if(rig&&!paused.current){
-          elapsed+=Math.min(clock.getDelta(),.05);rig.pose(current.current,elapsed);
+          elapsed+=Math.min(clock.getDelta(),.05);
+          const track=timed.current||voice.current;
+          const t=track&&audio.current?audio.current.currentTime:elapsed;
+          rig.pose(current.current,t,track?.sample(t));
         }
         controls.update(Math.min(clock.getDelta(),.05));webgl.render(scene,camera);
       });
@@ -75,7 +107,7 @@ export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
       closed=true;observer?.disconnect();renderer?.setAnimationLoop(null);
       orbit.current?.dispose();orbit.current=null;
       if(model.current)release(model.current);
-      model.current=null;
+      model.current=null;rigRef.current=null;
       renderer?.dispose();renderer?.domElement.remove();
     };
   },[role,id,full]);
@@ -84,10 +116,14 @@ export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
     setSaving(true);
     try {
       const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');
-      const binary=await new GLTFExporter().parseAsync(group,{binary:true});
+      const track=timed.current||voice.current;
+      if(full&&src&&!track)throw Error();
+      const duration=voice.current?.duration||track?.duration||4;
+      const animations=rigRef.current?[rigRef.current.clip(current.current,track||undefined,duration)]:[];
+      const binary=await new GLTFExporter().parseAsync(group,{binary:true,animations});
       if(!(binary instanceof ArrayBuffer)) throw Error();
       const url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
-      const link=document.createElement('a');link.href=url;link.download='ZKMAP-'+role+'-'+id+'.glb';
+      const link=document.createElement('a');link.href=url;link.download='ZKMAP-'+role+'-'+id+(full?'-rigged':'')+'.glb';
       link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     } catch {setError('GLB export failed. Retry.')} finally {setSaving(false)}
   }
@@ -104,11 +140,31 @@ export default function CastModel({role,id}:{role:'hero'|'heroine';id:number}) {
       <button type="button" className="rounded-lg border px-3 py-2" onClick={()=>{
         if(orbit.current){orbit.current.autoRotate=false;setAuto(false);orbit.current.reset()}
       }}>Reset</button>
-      {full?<button type="button" className="rounded-lg border px-3 py-2" onClick={()=>{paused.current=!pause;setPause(!pause)}}>{pause?'Play motion':'Pause motion'}</button>:
-      <button type="button" className="rounded-lg bg-violet-600 px-3 py-2 disabled:opacity-50" disabled={!ready||saving} onClick={download}>{saving?'…':'↓ GLB'}</button>}
+      {full?<button type="button" className="rounded-lg border px-3 py-2" onClick={()=>{audio.current?.pause();paused.current=!pause;setPause(!pause)}}>{pause?'Play motion':'Pause motion'}</button>:null}
+      <button type="button" className="rounded-lg bg-violet-600 px-3 py-2 disabled:opacity-50" disabled={!ready||saving||Boolean(full&&src&&!timing&&!voice.current)} onClick={download}>{saving?'…':full?'↓ Rigged GLB':'↓ GLB'}</button>
     </div>
     {full&&<><MotionPicker choice={choice} action="walk" preview onApply={v=>{setChoice(v);current.current=resolveMotion(v,'walk')}}/>
-      <p>ಸರಳ ದೇಹದ ಚಲನೆಯ ಮಾದರಿ. ದೃಶ್ಯದ ಅಂತಿಮ ಫಲಿತಾಂಶ ಬದಲಾಗಬಹುದು.</p></>}
+      <label className="block text-left">Lip Sync · WAV / MP3
+        <input type="file" className="block w-full my-2" accept="audio/*" onChange={e=>{
+          const file=e.target.files?.[0];if(!file)return;
+          if(file.size>16*1024*1024){setError('Audio limit: 16 MB');return}
+          voice.current=null;timed.current=null;setTiming(false);setError('');setSrc(URL.createObjectURL(file));
+        }}/>
+      </label>
+      {src&&<>
+        <audio controls ref={audio} className="w-full" src={src} onPlay={()=>{paused.current=false;setPause(false)}}/>
+        <p>{timing?'Timed mouth cues':voiceState}</p>
+        <label className="block text-left">ನಿಖರ ಸಮಯ ಹೊಂದಿಸಲು · mouthCues JSON
+          <input type="file" accept=".json" className="block w-full my-2" onChange={async e=>{
+            const file=e.target.files?.[0];if(!file)return;
+            try{if(file.size>2e6)throw Error();const track=timedVoice(JSON.parse(await file.text()));
+              timed.current=track;setTiming(true);setError('');
+            }catch{setError('Check mouthCues JSON times and A–H or X values.')}
+          }}/>
+        </label>
+        {timing&&<button type="button" onClick={()=>{timed.current=null;setTiming(false)}}>Use audio estimate</button>}
+      </>}
+      <p>GLBಯಲ್ಲಿ ದೇಹ ಮತ್ತು ತುಟಿ ಚಲನೆ ಉಳಿಯುತ್ತದೆ. ಆಡಿಯೋ ಪ್ರತ್ಯೇಕ.</p></>}
     <p className="leading-relaxed">ತಿರುಗಿಸಲು ಎಳೆಯಿರಿ. ಎರಡು ಬೆರಳುಗಳಿಂದ ಝೂಮ್ ಮಾಡಿ. ಚಿತ್ರಗಳಿಂದ ಅಂದಾಜಿಸಿದ ತಲೆ ಮತ್ತು ಭುಜಗಳ ಮಾದರಿ.</p>
   </div>;
 }

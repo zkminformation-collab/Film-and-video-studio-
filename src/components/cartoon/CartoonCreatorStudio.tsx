@@ -1,3 +1,4 @@
+import {ScenePerformance} from './ScenePerformance';
 import {MotionPicker} from './MotionPicker';
 import type {MotionChoice} from '../../data/characterMotions';
 import { IndianCast, CastSummary, type Cast } from './IndianCast';
@@ -2716,6 +2717,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             <div className="opacity-80 truncate">
                               Dialogue: &ldquo;{sc.dialogueText || 'No dialogue'}&rdquo;
                             </div>
+                            {activeProject.leadCast && (activeStepNumber===8||activeStepNumber===11) && (
+                              <ScenePerformance cast={activeProject.leadCast} video={sc.videoClipUrl} audio={sc.dialogueAudioUrl}
+                                choice={sc.motionChoice} action={sc.production?.action||sc.description} dialogue={sc.dialogueText}/>
+                            )}
                             {sc.dialogueAudioUrl && <audio controls preload="metadata" src={sc.dialogueAudioUrl} className="max-w-full" />}
                             {sc.production && (activeStepNumber === 8 || activeStepNumber === 9) && (
                               <label className="block text-xs font-semibold">
