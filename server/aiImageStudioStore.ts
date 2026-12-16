@@ -61,6 +61,10 @@ export interface GeneratedImageRecord {
   metadata?: Record<string, string | number | boolean>;
 }
 
+export type GeneratedImageBatch = GeneratedImageRecord[] & {
+  failures?: Array<{ index: number; error: string }>;
+};
+
 export interface SavedCharacterIdentity {
   id: string;
   projectId: string;
@@ -84,6 +88,13 @@ export interface SavedCharacterIdentity {
 interface AiImageStudioDb {
   images: GeneratedImageRecord[];
   characters: SavedCharacterIdentity[];
+}
+
+export class ImageBatchAbortError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ImageBatchAbortError';
+  }
 }
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
@@ -460,63 +471,106 @@ function saveImageRecord(params: {
   const id = `img-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const fileName = `${id}.${params.ext}`;
   const diskPath = path.join(UPLOADS_DIR, fileName);
-  fs.writeFileSync(diskPath, params.buffer);
-
   const publicUrl = `/api/library-uploads/${fileName}`;
   const libCategory = resolveLibraryCategory(params.folder);
+  let libAsset: ReturnType<typeof registerExistingLibraryAsset> | undefined;
 
-  const libAsset = registerExistingLibraryAsset({
-    name: params.title,
-    category: libCategory,
-    subcategory: `Images / ${params.folder}`,
-    source: 'ai_generated',
-    format: params.ext.toUpperCase(),
-    mimeType: params.mimeType,
-    sizeBytes: params.buffer.length,
-    url: publicUrl,
-    thumbnail: publicUrl,
-    description: params.prompt,
-    tags: ['AI Image Studio', params.folder, params.style, params.aspectRatio, params.resolution],
-    projectId: params.projectId,
-    projectName: params.projectName,
-    ownerUserId: params.ownerUserId,
-    projectMedia: params.projectMedia,
-    timelineTrack: libCategory === 'character' ? 'Character / Image' : 'Image',
-  });
+  try {
+    fs.writeFileSync(diskPath, params.buffer);
+    libAsset = registerExistingLibraryAsset({
+      name: params.title,
+      category: libCategory,
+      subcategory: `Images / ${params.folder}`,
+      source: 'ai_generated',
+      format: params.ext.toUpperCase(),
+      mimeType: params.mimeType,
+      sizeBytes: params.buffer.length,
+      url: publicUrl,
+      thumbnail: publicUrl,
+      description: params.prompt,
+      tags: ['AI Image Studio', params.folder, params.style, params.aspectRatio, params.resolution],
+      projectId: params.projectId,
+      projectName: params.projectName,
+      ownerUserId: params.ownerUserId,
+      projectMedia: params.projectMedia,
+      timelineTrack: libCategory === 'character' ? 'Character / Image' : 'Image',
+    });
 
-  const record: GeneratedImageRecord = {
-    id,
-    projectId: params.projectId,
-    projectName: params.projectName,
-    title: params.title,
-    prompt: params.prompt,
-    negativePrompt: params.negativePrompt,
-    provider: params.provider,
-    mode: params.mode,
-    folder: params.folder,
-    style: params.style,
-    aspectRatio: params.aspectRatio,
-    resolution: params.resolution,
-    width: params.width,
-    height: params.height,
-    quality: params.quality,
-    url: publicUrl,
-    storagePath: `Media Library/Images/${params.folder}/${fileName}`,
-    mimeType: params.mimeType,
-    sizeBytes: params.buffer.length,
-    status: 'completed',
-    libraryAssetId: libAsset.id,
-    characterId: params.characterId,
-    characterName: params.characterName,
-    editOperation: params.editOperation,
-    createdAt: new Date().toISOString(),
-    metadata: params.metadata,
-  };
+    const record: GeneratedImageRecord = {
+      id,
+      projectId: params.projectId,
+      projectName: params.projectName,
+      title: params.title,
+      prompt: params.prompt,
+      negativePrompt: params.negativePrompt,
+      provider: params.provider,
+      mode: params.mode,
+      folder: params.folder,
+      style: params.style,
+      aspectRatio: params.aspectRatio,
+      resolution: params.resolution,
+      width: params.width,
+      height: params.height,
+      quality: params.quality,
+      url: publicUrl,
+      storagePath: `Media Library/Images/${params.folder}/${fileName}`,
+      mimeType: params.mimeType,
+      sizeBytes: params.buffer.length,
+      status: 'completed',
+      libraryAssetId: libAsset.id,
+      characterId: params.characterId,
+      characterName: params.characterName,
+      editOperation: params.editOperation,
+      createdAt: new Date().toISOString(),
+      metadata: params.metadata,
+    };
 
-  const db = readDb();
-  db.images.unshift(record);
-  writeDb(db);
-  return record;
+    const db = readDb();
+    db.images.unshift(record);
+    writeDb(db);
+    return record;
+  } catch (error) {
+    const cleanupErrors: string[] = [];
+    if (libAsset) {
+      try {
+        if (!deleteUploadedLibraryAsset(libAsset.id)) {
+          cleanupErrors.push(`could not remove Media Library asset ${libAsset.id}`);
+        }
+      } catch (cleanupError) {
+        cleanupErrors.push(
+          `could not remove Media Library asset ${libAsset.id}: ${
+            cleanupError instanceof Error ? cleanupError.message : 'unknown cleanup error'
+          }`,
+        );
+      }
+    }
+    try {
+      fs.rmSync(diskPath, { force: true });
+      if (fs.existsSync(diskPath)) cleanupErrors.push(`could not remove image file ${diskPath}`);
+    } catch (cleanupError) {
+      cleanupErrors.push(
+        `could not remove image file ${diskPath}: ${
+          cleanupError instanceof Error ? cleanupError.message : 'unknown cleanup error'
+        }`,
+      );
+    }
+    const message = error instanceof Error ? error.message : 'Image save failed.';
+    const cleanupMessage = cleanupErrors.length
+      ? ` Cleanup incomplete for image ${id} (${publicUrl}): ${cleanupErrors.join('; ')}.`
+      : ' Partial image artifacts were removed.';
+    throw new ImageBatchAbortError(`${message}${cleanupMessage}`);
+  }
+}
+
+async function callProviderForBatch<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (error instanceof ImageBatchAbortError) throw error;
+    throw new ImageBatchAbortError(
+      error instanceof Error ? error.message : 'Image provider request failed.',
+    );
+  }
 }
 
 async function synthesizeWithProvider(params: {
@@ -534,25 +588,25 @@ async function synthesizeWithProvider(params: {
 
   if (requested === 'openai') {
     if (!process.env.OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add OPENAI_API_KEY.');
+      throw new ImageBatchAbortError('OPENAI_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add OPENAI_API_KEY.');
     }
-    const out = await callOpenAiImage(params.prompt, params.aspectRatio);
+    const out = await callProviderForBatch(() => callOpenAiImage(params.prompt, params.aspectRatio));
     if (out) return { ...out, actualProvider: 'OpenAI (GPT-Image-1)' };
   }
 
   if (requested === 'stability') {
     if (!process.env.STABILITY_API_KEY) {
-      throw new Error('STABILITY_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add STABILITY_API_KEY.');
+      throw new ImageBatchAbortError('STABILITY_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add STABILITY_API_KEY.');
     }
-    const out = await callStabilityImage(params.prompt, params.aspectRatio);
+    const out = await callProviderForBatch(() => callStabilityImage(params.prompt, params.aspectRatio));
     if (out) return { ...out, actualProvider: 'Stability AI (Stable Image Core)' };
   }
 
   if (requested === 'flux') {
     if (!process.env.BFL_API_KEY) {
-      throw new Error('BFL_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add BFL_API_KEY.');
+      throw new ImageBatchAbortError('BFL_API_KEY is not configured in backend environment variables. Switch provider to Auto or Studio Built-in, or add BFL_API_KEY.');
     }
-    const out = await callFluxImage(params.prompt, params.width, params.height);
+    const out = await callProviderForBatch(() => callFluxImage(params.prompt, params.width, params.height));
     if (out) return { ...out, actualProvider: 'Black Forest Labs (FLUX)' };
   }
 
@@ -584,17 +638,17 @@ async function synthesizeWithProvider(params: {
   }
 
   if (params.requireGeneratedImage) {
-    throw new Error('Scene image generation is unavailable. Upload an image for this scene to continue.');
+    throw new ImageBatchAbortError('Scene image generation is unavailable. Upload an image for this scene to continue.');
   }
 
-  const builtIn = await renderBuiltInStudioImage({
+  const builtIn = await callProviderForBatch(() => renderBuiltInStudioImage({
     prompt: params.prompt,
     style: params.style,
     folder: params.folder,
     width: params.width,
     height: params.height,
     variantIndex: params.variantIndex,
-  });
+  }));
   return { ...builtIn, actualProvider: 'Studio Image Engine (Built-in)' };
 }
 
@@ -616,7 +670,10 @@ export async function generateStudioImages(input: {
   requireGeneratedImage?: boolean;
   titlePrefix?: string;
   metadata?: Record<string, string | number | boolean>;
-}): Promise<GeneratedImageRecord[]> {
+}, dependencies: {
+  synthesize?: typeof synthesizeWithProvider;
+  save?: typeof saveImageRecord;
+} = {}): Promise<GeneratedImageBatch> {
   const prompt = String(input.prompt || '').trim();
   if (!prompt) {
     throw new Error('Please enter a descriptive image prompt.');
@@ -640,47 +697,77 @@ export async function generateStudioImages(input: {
   const { width, height } = resolveDimensions(aspectRatio, resolution);
 
   const enrichedPrompt = `${prompt}. Style: ${style}. Quality: ${quality}. Aspect Ratio: ${aspectRatio}.`;
-  const results: GeneratedImageRecord[] = [];
+  const results: GeneratedImageBatch = [];
+  const failures: NonNullable<GeneratedImageBatch['failures']> = [];
+  const synthesize = dependencies.synthesize || synthesizeWithProvider;
+  const save = dependencies.save || saveImageRecord;
 
   for (let i = 0; i < count; i++) {
-    const out = await synthesizeWithProvider({
-      provider: input.provider || 'auto',
-      prompt: enrichedPrompt,
-      style,
-      folder,
-      aspectRatio,
-      width,
-      height,
-      variantIndex: i,
-      requireGeneratedImage: input.requireGeneratedImage,
-    });
+    let out: Awaited<ReturnType<typeof synthesizeWithProvider>>;
+    try {
+      out = await synthesize({
+        provider: input.provider || 'auto',
+        prompt: enrichedPrompt,
+        style,
+        folder,
+        aspectRatio,
+        width,
+        height,
+        variantIndex: i,
+        requireGeneratedImage: input.requireGeneratedImage,
+      });
+    } catch (error) {
+      failures.push({
+        index: i + 1,
+        error: error instanceof Error ? error.message : 'Image generation failed.',
+      });
+      if (error instanceof ImageBatchAbortError) break;
+      continue;
+    }
 
     const titleBase = input.titlePrefix || prompt.slice(0, 48).replace(/[^\w\s-]/g, '').trim() || 'AI Studio Image';
     const title = count > 1 ? `${titleBase} (#${i + 1})` : titleBase;
+    try {
+      const saved = save({
+        buffer: out.buffer,
+        mimeType: out.mimeType,
+        ext: out.ext,
+        projectId,
+        projectName,
+        ownerUserId: input.ownerUserId,
+        projectMedia: input.projectMedia,
+        title,
+        prompt,
+        negativePrompt: input.negativePrompt,
+        provider: out.actualProvider,
+        mode,
+        folder,
+        style,
+        aspectRatio,
+        resolution,
+        width,
+        height,
+        quality,
+        metadata: input.metadata,
+      });
+      results.push(saved);
+    } catch (error) {
+      failures.push({
+        index: i + 1,
+        error: error instanceof Error ? error.message : 'Image generation failed.',
+      });
+      break;
+    }
+  }
 
-    const saved = saveImageRecord({
-      buffer: out.buffer,
-      mimeType: out.mimeType,
-      ext: out.ext,
-      projectId,
-      projectName,
-      ownerUserId: input.ownerUserId,
-      projectMedia: input.projectMedia,
-      title,
-      prompt,
-      negativePrompt: input.negativePrompt,
-      provider: out.actualProvider,
-      mode,
-      folder,
-      style,
-      aspectRatio,
-      resolution,
-      width,
-      height,
-      quality,
-      metadata: input.metadata,
-    });
-    results.push(saved);
+  if (results.length === 0 && failures.length > 0) {
+    if (count === 1) {
+      throw new Error(failures[0].error);
+    }
+    throw new Error(failures.map(({ index, error }) => `Image ${index}: ${error}`).join('; '));
+  }
+  if (failures.length > 0) {
+    results.failures = failures;
   }
 
   return results;

@@ -351,7 +351,8 @@ export const StoryboardStudio: React.FC<StoryboardStudioProps> = ({
       const data = await res.json();
       const createdUrl = data?.images?.[0]?.url || data?.image?.url || '';
       if (!res.ok || !data?.success || !createdUrl) {
-        throw new Error(data?.error || 'Scene background generation failed.');
+        const failure = data?.failures?.[0]?.error;
+        throw new Error(failure || data?.error || 'Scene background generation failed.');
       }
       const nextScenes = activeSb.scenes.map((sc) =>
         sc.id === scene.id ? { ...sc, backgroundImageUrl: createdUrl } : sc
