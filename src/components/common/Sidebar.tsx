@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutGrid,
+  
+UserCheck,
+
   Play,
   Mic2,
   AudioLines,
@@ -65,6 +68,9 @@ const PRIMARY_ITEMS: Array<{
   { id: 'ott_portal', label: 'Watch & OTT Portal', icon: Play },
   
 { id: 'human_loop_studio', label: '5-Stage QA Studio', icon: ShieldCheck },
+  
+{ id: 'realistic_3d_character', label: '3D Character DNA', icon: UserCheck },
+
 
   { id: 'cartoon_creator', label: 'AI Cartoon Creator', icon: Clapperboard },
   { id: 'capability_hub', label: 'Production Capabilities', icon: Activity },
