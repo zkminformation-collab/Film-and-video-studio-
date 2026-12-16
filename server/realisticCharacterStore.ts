@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { createHash } from 'node:crypto';
 
 export const BLENDSHAPES_52: string[] = [
@@ -495,6 +496,51 @@ const dnaRegistry = new Map<string, Realistic3DCharacterDna>(
   }),
 );
 
+let charPool: pg.Pool | undefined;
+let charSetup: Promise<void> | undefined;
+
+async function initRealisticCharacterDb(): Promise<pg.Pool | null> {
+  if (!process.env.DATABASE_URL) return null;
+  const db = (charPool ??= new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 4,
+    connectionTimeoutMillis: 5000,
+    query_timeout: 10000,
+  }));
+  await (charSetup ??= (async () => {
+    const client = await db.connect();
+    try {
+      await client.query(`
+        CREATE SCHEMA IF NOT EXISTS studio_characters;
+        CREATE TABLE IF NOT EXISTS studio_characters.characters (
+          id text PRIMARY KEY,
+          owner_user_id text NOT NULL,
+          shard_path text NOT NULL,
+          dna jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        );
+      `);
+    } finally {
+      client.release();
+    }
+  })().catch((err) => {
+    charSetup = undefined;
+    throw err;
+  }));
+  return db;
+}
+
+export async function persistCharacterDna(dna: Realistic3DCharacterDna): Promise<void> {
+  const db = await initRealisticCharacterDb().catch(() => null);
+  if (!db) return;
+  await db.query(
+    `INSERT INTO studio_characters.characters (id, owner_user_id, shard_path, dna, updated_at)
+     VALUES ($1, $2, $3, $4::jsonb, now())
+     ON CONFLICT (id) DO UPDATE SET dna = EXCLUDED.dna, updated_at = now()`,
+    [dna.basicDetails.characterId, dna.ownerUserId, dna.shardPath, JSON.stringify(dna)],
+  );
+}
+
 export function calculateStorageBudget(characterCount = 100_000) {
   const sampleJsonBytes = Buffer.byteLength(JSON.stringify(dnaRegistry.get('ZKM001')), 'utf8');
   const dnaTotalGb = (sampleJsonBytes * characterCount) / (1024 ** 3);
@@ -561,6 +607,7 @@ export function createRealisticCharacter(input: {
     ownerUserId: input.ownerUserId,
   });
   dnaRegistry.set(id, dna);
+  void persistCharacterDna(dna);
   return dna;
 }
 
@@ -574,6 +621,10 @@ export function updateRealisticCharacter(
     consistencyLock?: Partial<Realistic3DCharacterDna['consistencyLock']>;
     costumeColourHex?: string;
     characterName?: string;
+    face?: Partial<Realistic3DCharacterDna['face']>;
+    body?: { muscleDefinition?: number; heightCm?: number; weightKg?: number };
+    hair?: Partial<Realistic3DCharacterDna['hair']>;
+    blendshapes?: Record<string, number>;
   },
 ): { ok: true; character: Realistic3DCharacterDna } | { ok: false; error: string } {
   const existing = getRealisticCharacter(id);
@@ -600,10 +651,90 @@ export function updateRealisticCharacter(
       existing.expressions.activeExpression = patch.activeExpression;
     }
   }
+  if (patch.face) {
+    if (existing.consistencyLock.faceLock) {
+      return { ok: false, error: 'faceLock is active. Unlock faceLock to edit facial geometry.' };
+    }
+    const f = patch.face;
+    if (typeof f.headScale === 'number' && Number.isFinite(f.headScale)) {
+      existing.face.headScale = Math.max(0.5, Math.min(1.5, f.headScale));
+    }
+    if (f.faceShape && ['Round', 'Oval', 'Square', 'Diamond'].includes(f.faceShape)) {
+      existing.face.faceShape = f.faceShape;
+    }
+    if (typeof f.foreheadHeight === 'number' && Number.isFinite(f.foreheadHeight)) {
+      existing.face.foreheadHeight = Math.max(0, Math.min(1, f.foreheadHeight));
+    }
+    if (typeof f.wrinkles === 'number' && Number.isFinite(f.wrinkles)) {
+      existing.face.wrinkles = Math.max(0, Math.min(1, f.wrinkles));
+    }
+    if (typeof f.skinPores === 'number' && Number.isFinite(f.skinPores)) {
+      existing.face.skinPores = Math.max(0, Math.min(1, f.skinPores));
+    }
+    if (typeof f.tongueRig === 'boolean') {
+      existing.face.tongueRig = f.tongueRig;
+    }
+    const faceStringFields = [
+      'eyeColor', 'eyebrows', 'eyelashes', 'nose', 'lips', 'teeth',
+      'ears', 'cheeks', 'jawline', 'chin', 'beard', 'moustache', 'scars', 'moles',
+    ] as const;
+    for (const key of faceStringFields) {
+      const val = f[key];
+      if (typeof val === 'string' && val.trim()) {
+        existing.face[key] = val.trim();
+      }
+    }
+  }
+  if (patch.body) {
+    if (existing.consistencyLock.bodyLock) {
+      return { ok: false, error: 'bodyLock is active. Unlock bodyLock to edit body proportions.' };
+    }
+    if (typeof patch.body.muscleDefinition === 'number' && Number.isFinite(patch.body.muscleDefinition)) {
+      existing.body.muscleDefinition = Math.max(0, Math.min(1, patch.body.muscleDefinition));
+    }
+    if (typeof patch.body.heightCm === 'number' && Number.isFinite(patch.body.heightCm)) {
+      existing.basicDetails.heightCm = Math.max(40, Math.min(250, Math.round(patch.body.heightCm)));
+    }
+    if (typeof patch.body.weightKg === 'number' && Number.isFinite(patch.body.weightKg)) {
+      existing.basicDetails.weightKg = Math.max(3, Math.min(300, Math.round(patch.body.weightKg)));
+    }
+  }
+  if (patch.hair) {
+    if (existing.consistencyLock.hairLock) {
+      return { ok: false, error: 'hairLock is active. Unlock hairLock to edit hair settings.' };
+    }
+    const h = patch.hair;
+    if (typeof h.hairDensity === 'number' && Number.isFinite(h.hairDensity)) {
+      existing.hair.hairDensity = Math.max(0, Math.min(1, h.hairDensity));
+    }
+    if (typeof h.greyHairRatio === 'number' && Number.isFinite(h.greyHairRatio)) {
+      existing.hair.greyHairRatio = Math.max(0, Math.min(1, h.greyHairRatio));
+    }
+    if (typeof h.hairPhysics === 'boolean') existing.hair.hairPhysics = h.hairPhysics;
+    if (typeof h.wetHair === 'boolean') existing.hair.wetHair = h.wetHair;
+    const hairStringFields = [
+      'hairStyle', 'hairColour', 'hairLength', 'groomingAssetId',
+      'beardSystem', 'moustacheSystem', 'eyebrowSystem',
+    ] as const;
+    for (const key of hairStringFields) {
+      const val = h[key];
+      if (typeof val === 'string' && val.trim()) {
+        existing.hair[key] = val.trim();
+      }
+    }
+  }
+  if (patch.blendshapes && typeof patch.blendshapes === 'object') {
+    for (const [key, value] of Object.entries(patch.blendshapes)) {
+      if (BLENDSHAPES_52.includes(key) && typeof value === 'number' && Number.isFinite(value)) {
+        existing.expressions.blendshapes[key] = Math.max(0, Math.min(1, value));
+      }
+    }
+  }
   if (patch.textureQuality) existing.skin.textureQuality = patch.textureQuality;
   if (patch.videoQuality) existing.rendering.videoQuality = patch.videoQuality;
   if (patch.fps) existing.rendering.fps = patch.fps;
 
+  void persistCharacterDna(existing);
   return { ok: true, character: existing };
 }
 
