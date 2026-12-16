@@ -1,3 +1,4 @@
+import {CastClip} from './CastClip';
 import {ScenePerformance} from './ScenePerformance';
 import {MotionPicker} from './MotionPicker';
 import type {MotionChoice} from '../../data/characterMotions';
@@ -195,6 +196,7 @@ interface CartoonFilmProject {
 }
 
 export interface StoryVideoLaunch {
+  visualStyle?: 'Realistic 3D'|'3D Stylized Cartoon'|'3D Stylized Family Cartoon';
   premise: string;
   short: boolean;
   durationMinutes?: number;
@@ -271,7 +273,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [castNotes, setCastNotes] = useState('');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
-  const [newStyle, setNewStyle] = useState<string>(filmMaker ? REALISTIC : '3D Stylized Cartoon');
+  const [newStyle, setNewStyle] = useState<string>(launch?.visualStyle ?? (filmMaker ? REALISTIC : '3D Stylized Cartoon'));
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
   const [newDuration, setNewDuration] = useState<number>(launch?.durationMinutes || (launch?.short ? 1 : 20));
   const [newResolution, setNewResolution] = useState<'1280x720' | '1920x1080' | '3840x2160'>(
@@ -1311,8 +1313,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       }`}
     >
       <div className="max-w-7xl mx-auto space-y-6">
-        <SingleSceneStudio projectFetch={projectFetch} />
-        <LongFilmPlanner />
+
         {/* Top Studio Header Bar */}
         <div
           className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b ${
@@ -1422,6 +1423,16 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <fieldset className="min-w-0">
+              <legend className="mb-2 text-xs font-semibold">Visual Style · ದೃಶ್ಯ ಶೈಲಿ</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[REALISTIC,'3D Stylized Cartoon','3D Stylized Family Cartoon'].map(style=>
+                  <button key={style} type="button" aria-pressed={newStyle===style} onClick={()=>setNewStyle(style)}
+                    className={'rounded-xl border py-3 px-2 text-sm font-semibold '+(newStyle===style?'bg-violet-700 border-violet-700 text-white':'border-slate-400/50')}>
+                    {newStyle===style?'✓ ':''}{style}
+                  </button>)}
+              </div>
+            </fieldset>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
               <div className="md:col-span-2 space-y-1">
                 <label htmlFor="new-cartoon-project-name" className="font-medium opacity-75">Story Title</label>
@@ -1442,9 +1453,9 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   onChange={(e) => setNewType(e.target.value as ProjectCategory)}
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
-                  <option value="Cartoon Film">Cartoon Film</option>
+                  <option value="Cartoon Film">{newStyle===REALISTIC?"Realistic 3D Film":"Cartoon Film"}</option>
 
-                  <option value="Short Cartoon Video">Short Cartoon Video</option>
+                  <option value="Short Cartoon Video">{newStyle===REALISTIC?"Realistic 3D Short":"Short Cartoon Video"}</option>
                 </select>
               </div>
               <div className="space-y-1">
@@ -1487,6 +1498,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
               <p className="mt-2 opacity-75">Colorful 2D cartoon · Kannada rhyme narration · 16:9</p>
             </div>
                   </>}
+            <details><summary className="cursor-pointer text-xs">Cartoon presets · ಕಾರ್ಟೂನ್ ಶೈಲಿಗೆ ಬದಲಿಸಿ</summary>
             <div className={`rounded-xl border p-3 text-xs ${mutedSurface}`}>
               <button type="button" className={`rounded-lg border px-3 py-2 font-semibold ${cardSurface}`}
                 onClick={() => {
@@ -1518,14 +1530,16 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <a href="/assets/family-film-production/subtitles.srt" download className="underline text-amber-300">Download Bilingual SRT</a>
                 </div>
             </div>
+            </details>
             {newStyle === REALISTIC && <IndianCast value={leadCast} onChange={setLeadCast} />}
+            {newStyle === REALISTIC && <CastClip key={JSON.stringify([leadCast,newAspect])} cast={leadCast} action={newPremise||'walk'} aspect={newAspect}/>}
             {newStyle === REALISTIC && <label className="block text-xs space-y-2">
               <span>Hero / Heroine · ಪಾತ್ರಗಳ ಹೆಸರು, ಮುಖ, ಕೂದಲು ಮತ್ತು ಉಡುಪು (optional)</span>
               <textarea rows={2} value={castNotes} maxLength={500} onChange={e => setCastNotes(e.target.value)}
                 className={`w-full rounded-lg px-3 py-2 ${inputCls}`} placeholder="ಆರ್ಯ, 28 ವರ್ಷ, ಕಪ್ಪು ಕೂದಲು, ಹಸಿರು ಅಂಗಿ" />
             </label>}
             {newStyle === REALISTIC && <p className="text-xs leading-relaxed">
-              Realistic 3D · ದೃಶ್ಯಗಳಿಗೆ AI ಸೇವೆ ಅಥವಾ ನಿಮ್ಮ ಚಿತ್ರ ಮತ್ತು MP4 ಬಳಸಿ. ಕಾರ್ಟೂನ್ ಕರಡು ಬಳಸುವುದಿಲ್ಲ.
+              Realistic 3D · ಹೀರೋ ಅಥವಾ ಹೀರೋಯಿನ್ ಆಯ್ಕೆ ಮಾಡಿದರೆ 3–30 ಸೆಕೆಂಡಿನ MP4 ತಯಾರಿಸಬಹುದು. ಕಥೆಯ ದೃಶ್ಯಗಳಿಗೆ AI ಸೇವೆ ಅಥವಾ ನಿಮ್ಮ ಚಿತ್ರ ಮತ್ತು MP4 ಬಳಸಬಹುದು.
             </p>}
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
@@ -1534,23 +1548,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`} />
             </label>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-              <label className="space-y-1">
-                <span className="font-medium opacity-75">Visual Style</span>
-                <select
-                  value={newStyle}
-                  onChange={(e) => setNewStyle(e.target.value)}
-                  className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
-                >
 
-                  <option value={REALISTIC}>Realistic 3D</option>
-                  <option value="3D Stylized Cartoon">3D Stylized Cartoon</option>
-
-
-
-
-                  <option value="3D Stylized Family Cartoon">3D Stylized Family Cartoon</option>
-                </select>
-              </label>
               <label className="space-y-1">
                 <span className="font-medium opacity-75">Story and Voice Language</span>
                 <select value={newLanguage} onChange={event => setNewLanguage(event.target.value)}
@@ -1603,6 +1601,8 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
           </form>
         )}
 
+        <SingleSceneStudio projectFetch={projectFetch} />
+        <LongFilmPlanner />
         {/* VIEW 1: MULTI-PROJECT DASHBOARD */}
         {workspaceView === 'dashboard' && (
           <div className="space-y-6">
@@ -2582,6 +2582,12 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                 )}
                               </div>
 
+                              {sc.production && activeStepNumber===7 && activeProject.animationStyle===REALISTIC && activeProject.leadCast && (
+                                <CastClip key={JSON.stringify([activeProject.id,sc.id,activeProject.leadCast,activeProject.aspectRatio,sc.motionChoice,sc.durationSec,sc.videoClipUrl])}
+                                  cast={activeProject.leadCast} action={sc.production.action} choice={sc.motionChoice} duration={sc.durationSec}
+                                  aspect={activeProject.aspectRatio} busy={Boolean(busyAction)} existing={!!sc.videoClipUrl}
+                                  onUse={file=>handleSceneProductionAsset(activeProject.id,sc.sceneNumber,'video',file)}/>
+                              )}
                               {sc.production && activeStepNumber === 7 && sc.imageProvider !== 'Uploaded video frame' && (
                                 <MotionPicker key={sc.id} choice={sc.motionChoice} action={sc.production.action} dialogue={sc.dialogueText}
                                   busy={Boolean(busyAction)} hasClip={Boolean(sc.videoClipUrl)}

@@ -34,6 +34,7 @@ export function Sidebar({activeModule, theme, collapsed, onSelectModule}:React.C
 
 export function StudioDashboard({onNavigate,onStartStoryVideo,theme,activeFilm,onOpenPricing}:React.ComponentProps<typeof OriginalDashboard> & {onOpenPricing? : ()=>void}) {
   const [premise,setPremise]=useState('');
+  const [visualStyle,setVisualStyle]=useState<'Realistic 3D'|'3D Stylized Cartoon'|'3D Stylized Family Cartoon'>('Realistic 3D');
   const [minutes,setMinutes]=useState(1);
   const [short,setShort]=useState(false);
 
@@ -45,13 +46,16 @@ export function StudioDashboard({onNavigate,onStartStoryVideo,theme,activeFilm,o
         <h1 className="text-2xl md:text-3xl font-semibold my-4">ನಿಮ್ಮ 3D ಕಥೆಯನ್ನು ಪ್ರಾರಂಭಿಸಿ</h1>
         <textarea aria-label="Story idea" value={premise} onChange={e=>setPremise(e.target.value)} placeholder="ಕಥೆ, ಪಾತ್ರಗಳು ಮತ್ತು ಸ್ಥಳವನ್ನು ವಿವರಿಸಿ…" className="w-full bg-white/10 rounded-xl border border-white/25 p-4 placeholder:text-slate-300" rows={3}/>
         <div className="mt-4 flex flex-wrap gap-3 items-center">
+          <select aria-label="Visual Style" className="max-w-full bg-slate-800 rounded-lg p-2" value={visualStyle} onChange={e=>setVisualStyle(e.target.value as typeof visualStyle)}>
+            <option>Realistic 3D</option><option>3D Stylized Cartoon</option><option>3D Stylized Family Cartoon</option>
+          </select>
           <select aria-label="Format" className="bg-slate-800 rounded-lg p-2" value={short?'short':'film'} onChange={e=>setShort(e.target.value==='short')}>
             <option value="film">3D Film · 16:9</option><option value="short">3D Short · 9:16</option>
           </select>
           <select aria-label="Duration" className="bg-slate-800 rounded-lg p-2" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
             {[1,5,10,20,30,60].map(n=><option key={n} value={n}>{n} ನಿಮಿಷ</option>)}
           </select>
-          <button className="flex items-center gap-2 bg-white text-indigo-950 px-4 py-2 rounded-lg font-semibold" onClick={()=>onStartStoryVideo('ai_wizard',{premise,short,durationMinutes:minutes})}>Continue <ArrowRight size={16}/></button>
+          <button className="flex items-center gap-2 bg-white text-indigo-950 px-4 py-2 rounded-lg font-semibold" onClick={()=>onStartStoryVideo('ai_wizard',{premise,short,durationMinutes:minutes,visualStyle})}>Continue <ArrowRight size={16}/></button>
         </div>
       </section>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
