@@ -428,6 +428,7 @@ function StudioApp() {
                   key={activeFilm.id}
                   activeFilm={activeFilm}
                   initialAssistant={openAnimationAssistant}
+                  onVideoSetup={premise => handleStartStoryVideo('ai_wizard', { premise, short: false, durationMinutes: 1 })}
                   theme={theme}
                   onSendToEditor={() => handleSelectModule('editor')}
                   onNavigate={handleSelectModule}
