@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   FileText, 
   Sparkles, 
@@ -19,14 +19,37 @@ import { useAuth } from '../../context/AuthContext';
 
 interface ScreenplayWriterProps {
   activeFilm: FilmProject;
+  onOpenStoryboard?: (screenplay: string) => void;
+  assistantMode?: boolean;
 }
 
-export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }) => {
+export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm, onOpenStoryboard, assistantMode = false }) => {
   const { firebaseUser } = useAuth();
-  const [elements, setElements] = useState<ScreenplayElement[]>(INITIAL_SCREENPLAY);
+  const draftKey = `zkmap-screenplay-draft:${activeFilm.id}`;
+  const [elements, setElements] = useState<ScreenplayElement[]>(() => {
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        const draft = JSON.parse(saved);
+        if (Array.isArray(draft)) return draft;
+      }
+    } catch {
+      // Start with the sample screenplay if storage is unavailable.
+    }
+    return INITIAL_SCREENPLAY;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(elements));
+    } catch {
+      // The current draft remains editable when storage is unavailable.
+    }
+  }, [draftKey, elements]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [suggestedScene, setSuggestedScene] = useState<ScreenplayElement[]>([]);
   const [aiPrompt, setAiPrompt] = useState('Commander Valerie Chen confronts an ancient AI guardian awakened inside the monolith');
   const [copied, setCopied] = useState(false);
 
@@ -76,6 +99,7 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }
           genre: activeFilm.genre,
           logline: activeFilm.tagline,
           scenePrompt: aiPrompt,
+          ...(assistantMode && { screenplayContext: elements.map(({ text }) => text).join('\n').slice(0, 12000) }),
         }),
       });
 
@@ -109,7 +133,8 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }
       });
 
       if (parsedElements.length > 0) {
-        setElements(parsedElements);
+        if (assistantMode) setSuggestedScene(parsedElements);
+        else setElements(parsedElements);
         soundFx.playCinematicImpact();
       }
     } catch (e) {
@@ -148,6 +173,22 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }
 
   return (
     <div className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-slate-950 text-slate-100">
+      {assistantMode && suggestedScene.length > 0 && (
+        <aside className="max-h-80 overflow-y-auto border border-violet-700 bg-slate-900 p-4 lg:w-80 lg:max-h-none">
+          <h2 className="font-bold">Assistant draft</h2>
+          <pre className="my-3 whitespace-pre-wrap text-sm">{suggestedScene.map(({ text }) => text).join('\n')}</pre>
+          <button type="button" className="rounded bg-violet-600 px-3 py-2 text-sm"
+            onClick={() => {
+              setElements((current) => [...current, ...suggestedScene]);
+              setSuggestedScene([]);
+            }}>
+            Append to screenplay
+          </button>
+          <button type="button" className="ml-2 px-3 py-2 text-sm" onClick={() => setSuggestedScene([])}>
+            Dismiss
+          </button>
+        </aside>
+      )}
       {/* Left Main Screenplay Editor Page */}
       <div className="flex-1 flex flex-col overflow-hidden border-r border-slate-800">
         {/* Screenplay Formatting Toolbar */}
@@ -193,6 +234,21 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onOpenStoryboard && (
+              <button
+                type="button"
+                disabled={!elements.some(({ text }) => text.trim())}
+                onClick={() => onOpenStoryboard(elements.map(({ type, text }) => {
+                  if (type === 'scene_heading') return `\n${text.trim()}`;
+                  if (type === 'character') return `\n                    ${text.trim().toUpperCase()}`;
+                  if (type === 'dialogue' || type === 'parenthetical') return `          ${text.trim()}`;
+                  return text.trim();
+                }).join('\n').trim())}
+                className="px-2.5 py-1 text-xs font-bold bg-violet-600 rounded disabled:opacity-50"
+              >
+                Open in Storyboard
+              </button>
+            )}
             <button
               onClick={handleCopyScript}
               className="flex items-center gap-1 px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 rounded border border-slate-700 text-slate-300"
@@ -378,7 +434,7 @@ export const ScreenplayWriter: React.FC<ScreenplayWriterProps> = ({ activeFilm }
           ) : (
             <Wand2 className="w-4 h-4" />
           )}
-          <span>{isAiLoading ? 'Writing Scene...' : 'Generate Hollywood Scene'}</span>
+          <span>{isAiLoading ? 'Writing Scene...' : assistantMode ? 'Draft with Assistant' : 'Generate Hollywood Scene'}</span>
         </button>
         {aiError && <p role="alert" className="text-xs text-red-300">{aiError}</p>}
 
