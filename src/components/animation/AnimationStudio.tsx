@@ -40,6 +40,7 @@ interface AnimationStudioProps {
   onSendToEditor?: () => void;
   onNavigate?: (module: StudioModule) => void;
   initialAssistant?: boolean;
+  onVideoSetup?: (prompt: string) => void;
 }
 
 type DimensionMode = '2D Animation' | '3D Animation' | 'AI Character Animation';
@@ -68,6 +69,7 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
   onSendToEditor,
   onNavigate,
   initialAssistant,
+  onVideoSetup,
 }) => {
   const { addAssetToTimeline, addQueueItem } = useStudioAi();
   const [workspaceTab, setWorkspaceTab] = useState<'themes' | 'hub' | 'lottie' | 'canvas'>('canvas');
@@ -154,6 +156,38 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
   const showNotice = (msg: string) => {
     setStatusNotice(msg);
     setTimeout(() => setStatusNotice((prev) => (prev === msg ? '' : prev)), 5000);
+  };
+
+  const previewCharacter = (prompt: string, line: string) => {
+    const hero = actors.find(a => a.kind === 'hero_rig' || a.kind === 'rival_rig');
+    if (!hero) {
+      setProductionTab('rig');
+      showNotice('Add a character rig first.');
+      return;
+    }
+    const action: MovementAction = /\brun(?:s|ning)?\b|ಓಡ/i.test(prompt) ? 'running'
+      : /hover|float|ತೇಲ/i.test(prompt) ? 'hovering' : /walk|ನಡೆ/i.test(prompt) ? 'walking' : 'idle';
+    const expression: FacialExpression = /angry|anger|ಕೋಪ/i.test(prompt) ? 'fierce'
+      : /sad|cry|ದುಃಖ|ಅಳು/i.test(prompt) ? 'sorrow' : /brave|ಧೈರ್ಯ/i.test(prompt) ? 'heroic' : 'calm';
+    setActors(prev => prev.map(a => a.id === hero.id ? { ...a, action, expression } : a));
+    setSelectedActorId(hero.id);
+    setStyleId('realistic_3d');
+    setDimensionMode('3D Animation');
+    setCameraMotion(/orbit|ಸುತ್ತು/i.test(prompt) ? 'orbit_sway' : /\bpan\b|ಪ್ಯಾನ್/i.test(prompt) ? 'pan_sweep' : 'dolly_push');
+    setEnvironment(/storm|rain|ಮಳೆ|ಮಿಂಚು/i.test(prompt) ? 'lightning_storm' : /sunset|ಸೂರ್ಯಾಸ್ತ/i.test(prompt) ? 'sacred_sunset' : 'celestial_sanctum');
+    setWorkspaceTab('canvas');
+    setProductionTab('rig');
+    setCurrentFrame(0);
+    setIsPlaying(true);
+    setLipSyncEnabled(Boolean(line));
+    setLipSyncText(line);
+    if (line) {
+      const lang = /[\u0c80-\u0cff]/.test(line) ? 'kn-IN' : 'en-US';
+      setLipSyncLang(lang);
+      setIsSpeakingLipSync(true);
+      soundFx.speakDialogue(line, lang, 0.92, 0.96, () => setIsSpeakingLipSync(false));
+    }
+    showNotice('Canvas preview · ' + action + ' · ' + expression);
   };
 
   // Apply scene animation preset
@@ -772,6 +806,8 @@ export const AnimationStudio: React.FC<AnimationStudioProps> = ({
           <ScreenplayWriter
             key={activeFilm.id}
             activeFilm={activeFilm}
+            onPreviewCharacter={previewCharacter}
+            onVideoSetup={onVideoSetup}
             assistantMode={productionTab === 'assistant'}
             onOpenStoryboard={(draft) => {
               setScreenplayDraft(draft);
