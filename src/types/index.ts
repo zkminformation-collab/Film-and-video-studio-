@@ -4,6 +4,9 @@ export type StudioModule =
   | 'ott_portal'
   
 | 'human_loop_studio'
+  
+  | 'realistic_3d_character'
+
 
 
   | 'cartoon_creator'
