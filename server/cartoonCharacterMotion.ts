@@ -6,6 +6,7 @@ export async function generateCartoonCharacterMotion(input: {
   output: string;
   prompt: string;
   duration: number;
+  aspect?: '16:9' | '9:16';
 }) {
   const apiKey = process.env.CARTOON_MOTION_API_KEY?.trim();
   if (!apiKey) {
@@ -21,7 +22,7 @@ export async function generateCartoonCharacterMotion(input: {
       { type: 'text' as const, text: input.prompt },
     ],
     response_format: {
-      type: 'video' as const, aspect_ratio: '9:16' as const,
+      type: 'video' as const, aspect_ratio: input.aspect ?? '9:16' as const,
       duration: `${Math.min(15, Math.max(3, Math.round(input.duration)))}s`,
     },
     generation_config: { video_config: { task: 'image_to_video' as const } },

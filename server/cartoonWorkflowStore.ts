@@ -1316,7 +1316,8 @@ export function openCartoonStoryProduction(projectId: string, unitNumber: number
     ownerUserId: parent.ownerUserId,
     name: plan.title + ' · ' + unit.number + ' · ' + unit.title,
     movieTitle: unit.title,
-    storyPrompt: unit.story,
+    storyPrompt: realistic(parent.animationStyle) && parent.storyPrompt.startsWith('Consistent cast: ')
+      ? parent.storyPrompt.split('\n')[0] + '\n' + unit.story : unit.story,
     language: parent.language,
     animationStyle: parent.animationStyle,
     aspectRatio: parent.aspectRatio,
@@ -1361,7 +1362,13 @@ export function updateCartoonProjectMeta(
   }
   if (patch.movieTitle !== undefined) p.movieTitle = patch.movieTitle.trim().slice(0, 120);
   if (patch.language !== undefined) p.language = patch.language.trim();
-  if (patch.animationStyle !== undefined) p.animationStyle = patch.animationStyle.trim();
+  if (patch.animationStyle !== undefined) {
+    const style = patch.animationStyle.trim();
+    if (realistic(style) !== realistic(p.animationStyle) && (p.scenes.length || p.storyPlan)) {
+      throw new Error('Create a new project from this story to change visual style without reusing incompatible media.');
+    }
+    p.animationStyle = style;
+  }
   if (patch.durationMinutes !== undefined) p.durationMinutes = Math.max(1, Math.min(180, Number(patch.durationMinutes) || 20));
   if (patch.resolution !== undefined) p.resolution = patch.resolution;
   if (patch.frameRate !== undefined) p.frameRate = patch.frameRate;
@@ -1690,6 +1697,7 @@ export async function uploadCartoonSceneVideo(projectId: string, sceneNumber: nu
     await extractSceneVideoPoster(source, frame, project.aspectRatio);
     await encodePlannedCartoonScene({ source, motion: true, output: clip,
       duration: scene.durationSec, aspect: project.aspectRatio, effect: scene.production.effect });
+    if (realistic(project.animationStyle)) await verifySceneClip(clip);
     const latest = getCartoonProject(projectId);
     if (!latest) throw new Error('Episode or chapter production was removed.');
     return saveSingleProject(resetPlannedPreview({
@@ -1765,13 +1773,29 @@ function resetPlannedPreview(project: CartoonFilmProject): CartoonFilmProject {
   };
 }
 
+async function verifySceneClip(file: string) {
+  const { stdout } = await execFileAsync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=nb_frames,duration,codec_name',
+    '-of', 'json', file,
+  ], { timeout: 15000 });
+  const stream = JSON.parse(stdout).streams?.[0];
+  if (stream?.codec_name !== 'h264' || !(Number(stream.duration) > 0) || !(Number(stream.nb_frames) > 1)) {
+    throw new Error('Scene MP4 verification failed. Retry the clip or upload a video.');
+  }
+}
+
+function realistic(style: string) {
+  return /(?:photo)?realistic[ -]*3d|3d[ -]*(?:photo)?realistic/i.test(style);
+}
+
 function requiresCharacterMotion(project: CartoonFilmProject) {
+  if (realistic(project.animationStyle)) return true;
   return Boolean(project.storyProduction) && project.projectType === 'Short Cartoon Video' &&
     project.animationStyle === '3D Stylized Cartoon' && project.aspectRatio === '9:16';
 }
 
 function preservesLiveActionStyle(style: string) {
-  return /photorealistic|live.action|cinematic film/i.test(style);
+  return realistic(style) || /photorealistic|live.action|cinematic film/i.test(style);
 }
 
 function requireCharacterMotionClips(project: CartoonFilmProject) {
@@ -1841,13 +1865,15 @@ export async function preparePlannedCartoonMedia(
             let generated;
             try {
               [generated] = await generateStudioImages({
-                prompt: `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+                prompt: (realistic(project.animationStyle)
+                  ? 'Photorealistic 3D cinematic frame, natural anatomy, realistic textures and lighting. No cartoon, illustration or flat graphics. Keep the same cast and wardrobe. Story context: ' + project.storyPrompt.slice(0, 900) + '\n'
+                  : '') + `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
                 style: project.animationStyle, aspectRatio: project.aspectRatio,
                 resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
                 ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
               });
             } catch (error) {
-              if (!options?.allowStoryboardDraft ||
+              if (realistic(project.animationStyle) || !options?.allowStoryboardDraft ||
                   !(error instanceof Error) || !error.message.startsWith('Scene image generation is unavailable.')) throw error;
               await renderStoryboardDraft({
                 setting: scene.production.location, action: scene.production.action, framing: scene.framing,
@@ -1887,9 +1913,9 @@ export async function preparePlannedCartoonMedia(
             const generateMotion = options?.generateMotion ?? generateCartoonCharacterMotion;
             const framing = project.aspectRatio === '9:16' ? 'vertical' : 'horizontal';
             await generateMotion({
-              image: image.filePath, output: generatedMotion, duration: scene.durationSec,
+              image: image.filePath, output: generatedMotion, duration: scene.durationSec, aspect: project.aspectRatio,
               prompt: [
-                options?.generateMotion
+                options?.generateMotion || realistic(project.animationStyle)
                   ? `Animate the exact opening frame. Preserve the selected ${project.animationStyle} style, composition, character identity, clothes, lighting, and location throughout; do not redesign, restyle, or shift between 2D and 3D. Show clear movement during the described action. Keep the framing ${framing}. Avoid a still frame with only camera zoom. No text, subtitles or speech.`
                   : 'Animate this reference as the opening frame of a cinematic 3D cartoon. Keep character identity, fur, clothes, and location. Animate the characters performing the described action with clear body movement and facial expressions. Keep the framing vertical. Avoid a still frame with only camera zoom. No text, subtitles or speech.',
                 scene.production.location, scene.production.action, scene.production.effectsDirection,
@@ -1898,10 +1924,12 @@ export async function preparePlannedCartoonMedia(
             motion = generatedMotion;
             sourceUrl = '/api/cartoon-assets/' + motionName;
           }
+          if (realistic(project.animationStyle) && !motion) throw new Error('A moving MP4 is required for Realistic 3D.');
           await encodePlannedCartoonScene({
             source: motion || image.filePath, motion: Boolean(motion), output, duration: scene.durationSec,
             aspect: project.aspectRatio, effect: scene.production.effect,
           });
+          if (realistic(project.animationStyle)) await verifySceneClip(output);
           if (options?.generateMotion) {
             const latest = getCartoonProject(projectId);
             const current = latest?.scenes.find(item => item.id === scene.id);
@@ -1969,6 +1997,9 @@ export function runCartoonWorkflowStep(
   }
 
   const targetStep = Number(stepNumber);
+  if (realistic(p.animationStyle) && !p.storyProduction && targetStep >= 5) {
+    throw new Error('Open an episode or chapter in Step 3 to produce Realistic 3D scenes.');
+  }
   if (p.storyProduction && [6, 7, 8].includes(targetStep)) {
     throw new Error('Run the production media step to create this asset.');
   }
@@ -2248,6 +2279,9 @@ export function resolveCartoonQualityIssue(
     };
   }
 
+  if (realistic(p.animationStyle) && ['missing_media', 'corrupted_video', 'character_consistency'].includes(issue.category)) {
+    throw new Error('Prepare the affected image or moving clip in Steps 6–7, then run the quality check again.');
+  }
   const targetSceneNum = issue.sceneNumber;
   const leadSeed = p.characters[0]?.consistencySeed || 882194;
 

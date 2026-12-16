@@ -54,6 +54,7 @@ export type StepStatus =
 import { CartoonStoryPlanner } from './CartoonStoryPlanner';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../../data/cartoonStoryPlan';
 
+const REALISTIC = 'Realistic 3D';
 const showLegacyCreationTools = false;
 
 export type ProjectCategory = 'Cartoon Film' | 'Manhwa Animation' | 'Short Cartoon Video';
@@ -260,9 +261,10 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const [showNewForm, setShowNewForm] = useState(!resumeProjectId && Boolean(filmMaker || launch));
   const [newName, setNewName] = useState<string>('');
   const [newPremise, setNewPremise] = useState(launch?.premise || '');
+  const [castNotes, setCastNotes] = useState('');
   const [newLanguage, setNewLanguage] = useState('Kannada');
   const [newType, setNewType] = useState<ProjectCategory>(launch?.short ? 'Short Cartoon Video' : 'Cartoon Film');
-  const [newStyle, setNewStyle] = useState<string>('3D Stylized Cartoon');
+  const [newStyle, setNewStyle] = useState<string>(filmMaker ? REALISTIC : '3D Stylized Cartoon');
   const [newAspect, setNewAspect] = useState<'16:9' | '9:16'>(launch?.short ? '9:16' : '16:9');
   const [newDuration, setNewDuration] = useState<number>(launch?.durationMinutes || (launch?.short ? 1 : 20));
   const [newResolution, setNewResolution] = useState<'1280x720' | '1920x1080' | '3840x2160'>(
@@ -548,7 +550,17 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
   const createIntent = useRef({ body: '', requestId: '' });
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    const premise = newPremise.trim();
+    const premise = newStyle === REALISTIC && castNotes.trim()
+      ? 'Consistent cast: ' + castNotes.trim().replace(/\s+/g, ' ') + '\n' + newPremise.trim()
+      : newPremise.trim();
+    if (premise.length > 3800) {
+      showToast('error', 'Keep the story and cast together within 3800 characters.');
+      return;
+    }
+    if (newStyle === REALISTIC && !newPremise.trim()) {
+      showToast('error', 'Realistic 3Dಗೆ ಕಥೆ ಮತ್ತು ಪಾತ್ರಗಳ ವಿವರ ಬರೆಯಿರಿ.');
+      return;
+    }
     const derivedName = premise
       ? premise.replace(/\s+/g, ' ').replace(/[.!?].*$/s, '').slice(0, 70).trim()
       : 'Untitled Story';
@@ -574,6 +586,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
       setShowNewForm(false);
       setNewName('');
       setNewPremise('');
+      setCastNotes('');
       setWorkspaceView('workflow');
       setActiveStepNumber(3);
       showToast('success', `Created "${data.project.name}". Ready to generate full story.`);
@@ -1497,6 +1510,14 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   <a href="/assets/family-film-production/subtitles.srt" download className="underline text-amber-300">Download Bilingual SRT</a>
                 </div>
             </div>
+            {newStyle === REALISTIC && <label className="block text-xs space-y-2">
+              <span>Hero / Heroine · ಪಾತ್ರಗಳ ಹೆಸರು, ಮುಖ, ಕೂದಲು ಮತ್ತು ಉಡುಪು (optional)</span>
+              <textarea rows={2} value={castNotes} maxLength={500} onChange={e => setCastNotes(e.target.value)}
+                className={`w-full rounded-lg px-3 py-2 ${inputCls}`} placeholder="ಆರ್ಯ, 28 ವರ್ಷ, ಕಪ್ಪು ಕೂದಲು, ಹಸಿರು ಅಂಗಿ" />
+            </label>}
+            {newStyle === REALISTIC && <p className="text-xs leading-relaxed">
+              Realistic 3D · ದೃಶ್ಯಗಳಿಗೆ AI ಸೇವೆ ಅಥವಾ ನಿಮ್ಮ ಚಿತ್ರ ಮತ್ತು MP4 ಬಳಸಿ. ಕಾರ್ಟೂನ್ ಕರಡು ಬಳಸುವುದಿಲ್ಲ.
+            </p>}
             <label className="block space-y-1 text-xs font-medium">
               <span>Story idea, setting and characters</span>
               <textarea rows={4} maxLength={3800} value={newPremise} onChange={event => setNewPremise(event.target.value)}
@@ -1512,6 +1533,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                   className={`w-full rounded-lg px-3 py-2 outline-none ${inputCls}`}
                 >
 
+                  <option value={REALISTIC}>Realistic 3D</option>
                   <option value="3D Stylized Cartoon">3D Stylized Cartoon</option>
 
 
@@ -2379,7 +2401,22 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs opacity-75">
-                        Each scene card tracks image generation, character seed consistency, and cartoon video clip status.
+                        <strong>{activeProject.animationStyle}</strong>
+                        {activeProject.animationStyle === REALISTIC
+                          ? <p>Step 6 · Generate or upload scene images. Step 7 · Generate motion or upload MP4.</p>
+                          : <button type="button" disabled={Boolean(busyAction)}
+                              className="block mt-2 rounded-lg bg-violet-700 text-white px-3 py-2 font-semibold"
+                              onClick={() => {
+                                setNewStyle(REALISTIC);
+                                setCastNotes('');
+                                setNewName((activeProject.name.slice(0, 100) + ' · Realistic 3D'));
+                                setNewPremise((activeProject.storyPrompt || activeProject.fullStory || activeProject.name).slice(0, 3800));
+                                setNewType(activeProject.projectType === 'Short Cartoon Video' ? 'Short Cartoon Video' : 'Cartoon Film');
+                                setNewLanguage(activeProject.language);
+                                setNewAspect(activeProject.aspectRatio);
+                                setShowNewForm(true);
+                                requestAnimationFrame(() => document.getElementById('new-cartoon-project-name')?.scrollIntoView({block: 'center'}));
+                              }}>Realistic 3D · ಇದೇ ಕಥೆಯಿಂದ ಹೊಸ ಪ್ರಾಜೆಕ್ಟ್</button>}
                       </div>
                         {activeProject.storyProduction && activeStepNumber === 7 && (
                           <p className="text-xs opacity-75">
@@ -2403,9 +2440,9 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             : activeStepNumber === 5
                             ? 'Generate / Refresh Storyboard'
                             : activeStepNumber === 6
-                            ? activeProject.storyProduction ? 'Generate & Cartoonize Images' : 'Generate All Story Images'
-                            : activeProject.projectType === 'Short Cartoon Video' && activeProject.aspectRatio === '9:16' &&
-                              activeProject.animationStyle === '3D Stylized Cartoon'
+                            ? activeProject.animationStyle === REALISTIC ? 'Generate Realistic 3D Images' : activeProject.storyProduction ? 'Generate & Cartoonize Images' : 'Generate All Story Images'
+                            : activeProject.animationStyle === REALISTIC || (activeProject.projectType === 'Short Cartoon Video' && activeProject.aspectRatio === '9:16' &&
+                              activeProject.animationStyle === '3D Stylized Cartoon')
                               ? 'Generate Character Motion' : 'Convert All to Cartoon Video'}
                         </button>
                         {activeStepNumber === 7 && (
@@ -2487,19 +2524,28 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               {sc.videoClipUrl && activeStepNumber === 7 ? (
                                 <video src={sc.videoClipUrl} poster={sc.storyImageUrl || undefined} controls playsInline preload="metadata"
                                   className="w-full h-36 rounded-lg bg-black object-contain" />
+                              ) : activeProject.animationStyle === REALISTIC && sc.imageProvider === 'Studio illustrated storyboard draft' ? (
+                                <p className="rounded-lg border border-amber-500 p-3 text-xs">AI ಚಿತ್ರ ಲಭ್ಯವಾಗಲಿಲ್ಲ. ಇದು ಕರಡು ಮಾತ್ರ. Step 6ರಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.</p>
                               ) : sc.storyImageUrl ? (
                               <img
                                 src={sc.storyImageUrl}
                                 alt={sc.title}
                                 referrerPolicy="no-referrer"
-                                onError={(e) => handleImageError(e, sc.title)}
+                                onError={e => {
+                                  if (activeProject.animationStyle === REALISTIC) {
+                                    e.currentTarget.alt = 'Image unavailable · Retry Step 6';
+                                  } else handleImageError(e, sc.title);
+                                }}
                                 className="w-full h-36 rounded-lg bg-black object-contain border border-neutral-200 dark:border-slate-700"
                               />
                               ) : (
-                                <p className="rounded-lg border border-slate-500/30 px-3 py-5 text-xs">Story image pending</p>
+                                <p className="rounded-lg border border-slate-500/30 px-3 py-5 text-xs">{sc.imageStatus === 'failed' ? 'Image failed · Retry Step 6' : 'Story image pending'}</p>
                               )}
 
                               <div className="text-xs space-y-1">
+                                {sc.imageProvider === 'Studio illustrated storyboard draft' && (
+                                  <p className="font-semibold">ಕರಡು ಚಿತ್ರ ಮಾತ್ರ · AI ಚಿತ್ರ ಲಭ್ಯವಾಗಲಿಲ್ಲ. Step 6ರಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.</p>
+                                )}
                                 <div className="opacity-70">
                                   {sc.framing} · {sc.durationSec}s · Image: {sc.imageStatus} · Clip:{' '}
                                   <span
@@ -2578,7 +2624,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                                   }`}
                                 >
                                   <RefreshCw className="w-3 h-3" />
-                                  <span>{sc.production && sc.imageStatus !== 'ready' ? 'Prepare Scene Image' : hasClipFail ? 'Retry Scene Clip' : 'Regenerate Clip'}</span>
+                                  <span>{sc.production && sc.imageStatus !== 'ready' ? sc.imageStatus === 'failed' ? 'Retry Scene Image' : 'Prepare Scene Image' : hasClipFail ? 'Retry Scene Clip' : sc.videoClipStatus === 'ready' ? 'Regenerate Clip' : 'Generate Clip'}</span>
                                 </button>
                                 {activeStepNumber === 7 && (
                                   <div className="space-y-1">
