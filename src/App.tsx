@@ -29,6 +29,7 @@ import { CreditWalletStudio } from './components/wallet/CreditWalletStudio';
 import { AdminPanel } from './components/views/AdminPanel';
 import { OttViewerPortal } from './components/ott/OttViewerPortal';
 import { HumanLoopStudio } from './components/cartoon/HumanLoopStudio';
+import { Realistic3DCharacterStudio } from './components/ai/Realistic3DCharacterStudio';
 import { CapabilityHub } from './components/capability/CapabilityHub';
 import { CartoonCreatorStudio, type StoryVideoLaunch } from './components/cartoon/CartoonCreatorStudio';
 import { soundFx } from './utils/audioSynth';
@@ -251,7 +252,7 @@ function StudioApp() {
             />
 
             <main className={`flex-1 flex flex-col overflow-hidden ${theme === 'elevenlabs' ? 'bg-white' : 'bg-slate-950'}`}>
-              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'backgrounds' && activeModule !== 'credit_wallet' && activeModule !== 'ott_portal' && activeModule !== 'human_loop_studio' && (
+              {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'backgrounds' && activeModule !== 'credit_wallet' && activeModule !== 'ott_portal' && activeModule !== 'human_loop_studio' && activeModule !== 'realistic_3d_character' && (
                 <div className={`flex-1 flex items-center justify-center p-8 ${theme === 'elevenlabs' ? 'bg-white' : 'bg-[#090b11]'}`}>
                   <div className={`max-w-md w-full border rounded-2xl p-6 text-center space-y-4 shadow-xl ${
                     theme === 'elevenlabs' ? 'bg-[#FAFAFB] border-neutral-200 text-neutral-900' : 'bg-[#0d111c] border-slate-800 text-slate-100'
@@ -313,6 +314,9 @@ function StudioApp() {
 
               {activeModule === 'ott_portal' && (
                 <OttViewerPortal theme={theme} />
+              )}
+              {activeModule === 'realistic_3d_character' && (
+                <Realistic3DCharacterStudio theme={theme} />
               )}
               
 
