@@ -3585,7 +3585,7 @@ cartoonProjectsRouter.post('/:id/az-step', async (req, res) => {
       : stepNum === 10 ? 7
       : [5, 12, 17].includes(stepNum) ? 8 : undefined;
     const project = existing?.storyProduction && mediaStep
-      ? await preparePlannedCartoonMedia(req.params.id, mediaStep, synthesizeCartoonDialogue, { allowStoryboardDraft: true })
+      ? await preparePlannedCartoonMedia(req.params.id, mediaStep, synthesizeCartoonDialogue, { prepareMissingImages: true })
       : runAzWorkflowStep(req.params.id, stepNum, { storyPrompt });
     const syncedLibraryAssets = syncCartoonProjectAssetsToLibrary(project);
     res.json({ success: true, project, syncedLibraryAssets });
@@ -3665,7 +3665,7 @@ cartoonProjectsRouter.post('/:id/run-step', async (req, res) => {
       const project = await preparePlannedCartoonMedia(req.params.id, step, synthesizeCartoonDialogue, {
         sceneNumber: sceneNumber == null ? undefined : Number(sceneNumber),
         restartFailedOnly: Boolean(restartFailedOnly),
-        allowStoryboardDraft: true,
+        prepareMissingImages: true,
         regenerateDialogue: step === 8 && regenerateDialogue === true,
       });
       return res.json({ success: true, project, syncedLibraryAssets: syncCartoonProjectAssetsToLibrary(project) });
@@ -3854,7 +3854,7 @@ cartoonProjectsRouter.post('/:id/auto-produce', async (req, res) => {
     const result = await runProduction<Awaited<ReturnType<typeof preparePlannedCartoonMedia>>>(id, {
       read: () => getCartoonProject(id),
       media: step => preparePlannedCartoonMedia(id, step, synthesizeCartoonDialogue, {
-        restartFailedOnly: true, allowStoryboardDraft: false,
+        restartFailedOnly: true, prepareMissingImages: false,
       }),
       advance: step => runCartoonWorkflowStep(id, step),
       render: () => renderAndVerifyCartoonMp4(id, synthesizeCartoonDialogue),

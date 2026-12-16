@@ -2524,8 +2524,6 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               {sc.videoClipUrl && activeStepNumber === 7 ? (
                                 <video src={sc.videoClipUrl} poster={sc.storyImageUrl || undefined} controls playsInline preload="metadata"
                                   className="w-full h-36 rounded-lg bg-black object-contain" />
-                              ) : activeProject.animationStyle === REALISTIC && sc.imageProvider === 'Studio illustrated storyboard draft' ? (
-                                <p className="rounded-lg border border-amber-500 p-3 text-xs">AI ಚಿತ್ರ ಲಭ್ಯವಾಗಲಿಲ್ಲ. ಇದು ಕರಡು ಮಾತ್ರ. Step 6ರಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.</p>
                               ) : sc.storyImageUrl ? (
                               <img
                                 src={sc.storyImageUrl}
@@ -2543,9 +2541,6 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               )}
 
                               <div className="text-xs space-y-1">
-                                {sc.imageProvider === 'Studio illustrated storyboard draft' && (
-                                  <p className="font-semibold">ಕರಡು ಚಿತ್ರ ಮಾತ್ರ · AI ಚಿತ್ರ ಲಭ್ಯವಾಗಲಿಲ್ಲ. Step 6ರಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಚಿತ್ರ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.</p>
-                                )}
                                 <div className="opacity-70">
                                   {sc.framing} · {sc.durationSec}s · Image: {sc.imageStatus} · Clip:{' '}
                                   <span
@@ -2790,17 +2785,14 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                           {previewScene?.videoClipUrl ? (
                             <video key={previewScene.videoClipUrl + String(isPreviewPlaying)} src={previewScene.videoClipUrl} poster={previewScene.storyImageUrl || undefined}
                               autoPlay={isPreviewPlaying} muted playsInline preload="metadata" className="w-full h-full object-contain" />
-                          ) : (
+                          ) : previewScene?.storyImageUrl ? (
                           <img
-                            src={
-                              activeProject.scenes[previewSceneIdx]?.storyImageUrl ||
-                              activeProject.thumbnailUrl
-                            }
+                            src={previewScene.storyImageUrl}
                             alt="Film Preview Frame"
                             referrerPolicy="no-referrer"
                             className="w-full h-full bg-black object-contain"
                           />
-                          )}
+                          ) : <p className="p-6 text-sm text-white">Scene image pending · Step 6</p>}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/30" />
                           <div className="absolute top-3 left-3 text-xs font-mono-cinema bg-black/70 px-2.5 py-1 rounded">
                             Scene {previewSceneIdx + 1}/{activeProject.scenes.length} ·{' '}

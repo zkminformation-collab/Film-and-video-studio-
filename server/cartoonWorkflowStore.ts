@@ -5,7 +5,6 @@ import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { STORY_EFFECTS, type CartoonStoryPlan, type CartoonStoryProduction, type CartoonStoryScene } from '../src/data/cartoonStoryPlan.ts';
-import { renderStoryboardDraft } from './cartoonStoryboardDraft.ts';
 import { generateCartoonCharacterMotion } from './cartoonCharacterMotion.ts';
 import { cartoonizeSceneImage, encodePlannedCartoonScene, extractSceneVideoPoster } from './cartoonPlannedMedia.ts';
 import { generateStudioImages } from './aiImageStudioStore.ts';
@@ -1158,7 +1157,18 @@ function loadProjectsDb(): CartoonFilmProject[] {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return parsed.map((p) => recomputeProjectSteps(p));
+      return parsed.map((p: CartoonFilmProject) => {
+        // Remove only obsolete draft image links. Preserve uploads, clips and exports.
+        for (const scene of p.scenes || []) {
+          if (scene.imageProvider !== 'Studio illustrated storyboard draft') continue;
+          if (p.thumbnailUrl === scene.storyImageUrl) p.thumbnailUrl = '';
+          scene.storyImageUrl = '';
+          scene.imageProvider = undefined;
+          scene.imageStatus = 'pending';
+          if (!scene.videoClipUrl) scene.lastError = 'Prepare a new image in Step 6 or upload a scene image.';
+        }
+        return recomputeProjectSteps(p);
+      });
     }
   } catch {
     // recreate cleanly if corrupted
@@ -1813,7 +1823,7 @@ export async function preparePlannedCartoonMedia(
   options?: {
     sceneNumber?: number;
     restartFailedOnly?: boolean;
-    allowStoryboardDraft?: boolean;
+    prepareMissingImages?: boolean;
     regenerateDialogue?: boolean;
     generateMotion?: typeof generateCartoonCharacterMotion;
   },
@@ -1823,13 +1833,13 @@ export async function preparePlannedCartoonMedia(
   if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
     throw new Error('Production media is already processing for this project.');
   }
-  if (step === 7 && options?.allowStoryboardDraft) {
+  if (step === 7 && options?.prepareMissingImages) {
     const missingImages = project.scenes.filter(scene =>
       scene.production && (!options.sceneNumber || scene.sceneNumber === options.sceneNumber) &&
       (scene.imageStatus !== 'ready' || !findSceneImage(scene.storyImageUrl)));
     for (const scene of missingImages) {
       project = await preparePlannedCartoonMedia(projectId, 6, synthesizeDialogue, {
-        sceneNumber: scene.sceneNumber, allowStoryboardDraft: true,
+        sceneNumber: scene.sceneNumber, prepareMissingImages: true,
       });
     }
     if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
@@ -1862,30 +1872,14 @@ export async function preparePlannedCartoonMedia(
           let original = reference && findSceneImage(reference) ? reference : existingSource;
           let provider = original === reference && reference ? 'Uploaded reference' : scene.imageProvider;
           if (!original || !findSceneImage(original)) {
-            let generated;
-            try {
-              [generated] = await generateStudioImages({
-                prompt: (realistic(project.animationStyle)
-                  ? 'Photorealistic 3D cinematic frame, natural anatomy, realistic textures and lighting. No cartoon, illustration or flat graphics. Keep the same cast and wardrobe. Story context: ' + project.storyPrompt.slice(0, 900) + '\n'
-                  : '') + `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
-                style: project.animationStyle, aspectRatio: project.aspectRatio,
-                resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
-                ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
-              });
-            } catch (error) {
-              if (realistic(project.animationStyle) || !options?.allowStoryboardDraft ||
-                  !(error instanceof Error) || !error.message.startsWith('Scene image generation is unavailable.')) throw error;
-              await renderStoryboardDraft({
-                setting: scene.production.location, action: scene.production.action, framing: scene.framing,
-                aspect: project.aspectRatio, sceneNumber: scene.sceneNumber, output,
-              });
-              patches.set(scene.id, {
-                originalImageUrl: undefined, imageProvider: 'Studio illustrated storyboard draft',
-                storyImageUrl: url, imageStatus: 'ready', videoClipStatus: 'pending', videoClipUrl: undefined,
-                vfxStatus: 'pending', syncStatus: 'pending', lastError: undefined,
-              });
-              continue;
-            }
+            const [generated] = await generateStudioImages({
+              prompt: (realistic(project.animationStyle)
+                ? 'Photorealistic 3D cinematic frame, natural anatomy, realistic textures and lighting. No cartoon, illustration or flat graphics. Keep the same cast and wardrobe. Story context: ' + project.storyPrompt.slice(0, 900) + '\n'
+                : '') + `Set layout: ${scene.production.location}\nOpening frame: ${scene.production.imagePrompt}`,
+              style: project.animationStyle, aspectRatio: project.aspectRatio,
+              resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
+              ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
+            });
             original = generated?.url;
             provider = generated?.provider;
           }
@@ -2304,6 +2298,7 @@ export function resolveCartoonQualityIssue(
         sc.characterSeedUsed = leadSeed;
         sc.imageStatus = 'ready';
       } else if (issue.category === 'missing_media' || issue.category === 'corrupted_video') {
+        if (p.storyProduction) throw new Error('Generate or upload the missing scene media in Steps 6–7.');
         p.scenes = assignUniqueSceneImages(p.scenes, (p.referenceImages || []).map((asset) => asset.url));
         const repaired = p.scenes[scIdx];
         if (issue.category === 'corrupted_video') {
