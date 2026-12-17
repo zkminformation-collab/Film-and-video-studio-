@@ -64,7 +64,10 @@ export const WORKFLOW_STEP_DEFINITIONS: WorkflowStepDefinition[] = [
   { stepNumber: 17, key: 'download_mp4', label: 'Download Final MP4', phase: 'approval_export' },
 ];
 
+import {readProfile,describe,type Profile} from '../shared/characterProfile.ts';
 export interface CartoonCharacter {
+  profile?: Profile;
+  originalAppearance?: string;
   id: string;
   name: string;
   role: string;
@@ -1510,6 +1513,42 @@ function saveSingleProject(project: CartoonFilmProject): CartoonFilmProject {
   }
   saveProjectsDb(all);
   return recomputed;
+}
+
+export function saveCharacterProfile(projectId:string,body:{
+  id?:string;profile:unknown;image?:{name:string;mimeType:string;dataUrl:string}
+}){
+  const existing=getCartoonProject(projectId);
+  if(!existing)throw Error('Project not found');
+  const p=structuredClone(existing);
+  const profile=readProfile(body.profile);
+  const old=p.characters.find(c=>c.id===body.id);
+  if(body.id!==undefined&&!old)throw Error('Character not found');
+  const originalAppearance=old?.originalAppearance??old?.appearancePrompt??'';
+  const character:CartoonCharacter={
+    id:old?.id??'char-'+randomUUID(),profile,originalAppearance,
+    name:profile.name,role:profile.role,
+    appearancePrompt:[describe(profile),originalAppearance].filter(Boolean).join('. '),
+    voiceStyle:old?.voiceStyle||'Natural',
+    consistencySeed:old?.consistencySeed??Math.floor(100000+Math.random()*900000),
+    avatarUrl:old?.avatarUrl||''
+  };
+  let created:string|undefined;
+  if(body.image){
+    const {name,mimeType,dataUrl}=body.image;
+    const file=decodeLibraryUpload(name,mimeType,dataUrl);
+    if(!['image/jpeg','image/png','image/webp'].includes(file.mime)||file.bytes.length>10485760)
+      throw Error('JPG, PNG or WebP up to 10 MB');
+    ensureDirs();
+    const filename='portrait-'+randomUUID()+'.'+file.extension;
+    created=path.join(ASSETS_DIR,filename);
+    fs.writeFileSync(created,file.bytes);
+    character.avatarUrl='/api/cartoon-assets/'+filename;
+  }
+  if(old)p.characters[p.characters.indexOf(old)]=character;
+  else p.characters.push(character);
+  try{return saveSingleProject(p)}
+  catch(err){if(created)fs.rmSync(created,{force:true});throw err}
 }
 
 export function addReferenceAssetsToProject(

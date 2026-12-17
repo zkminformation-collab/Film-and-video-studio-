@@ -5,7 +5,7 @@ import type { BillingIdentity } from './razorpayStore.ts';
 import type { CartoonFilmProject } from './cartoonWorkflowStore.ts';
 
 type Viewer = Pick<BillingIdentity, 'userId' | 'isAdmin'>;
-type Project = Pick<CartoonFilmProject, 'id' | 'ownerUserId' | 'referenceImages' | 'scenes' | 'thumbnailUrl'>;
+type Project = Pick<CartoonFilmProject, 'id' | 'ownerUserId' | 'referenceImages' | 'scenes' | 'thumbnailUrl'> & Partial<Pick<CartoonFilmProject,'characters'>>;
 type MediaRecord = {
   ownerUserId?: string;
   projectMedia?: boolean;
@@ -83,6 +83,7 @@ export function createStudioMediaAccess(viewer: Viewer | undefined, projects: Pr
   };
   for (const project of projects) {
     index(project.thumbnailUrl, project);
+    for (const character of project.characters || []) index(character.avatarUrl, project);
     for (const asset of project.referenceImages || []) index(asset.url, project);
     for (const scene of project.scenes || []) {
       for (const url of [scene.storyImageUrl, scene.originalImageUrl, scene.originalVideoUrl, scene.videoClipUrl, scene.dialogueAudioUrl, scene.soundtrackUrl]) {

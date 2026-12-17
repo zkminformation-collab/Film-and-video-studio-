@@ -140,6 +140,7 @@ import {
   getCartoonProject,
   createCartoonProject,
   deleteCartoonProject,
+  saveCharacterProfile,
   addReferenceAssetsToProject,
   removeReferenceAssetFromProject,
   runCartoonWorkflowStep,
@@ -3592,6 +3593,15 @@ cartoonProjectsRouter.post('/:id/az-step', async (req, res) => {
     res.json({ success: true, project, syncedLibraryAssets });
   } catch (err: any) {
     res.status(400).json({ success: false, error: err?.message || 'Failed to run A-Z step.' });
+  }
+});
+
+cartoonProjectsRouter.post('/:id/character-profile', (req,res)=>{
+  try {
+    const project=saveCharacterProfile(req.params.id,req.body);
+    res.json({success:true,project});
+  } catch(error){
+    res.status(400).json({success:false,error:error instanceof Error?error.message:'Could not save character'});
   }
 });
 

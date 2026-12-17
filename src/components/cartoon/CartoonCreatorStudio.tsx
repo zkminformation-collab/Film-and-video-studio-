@@ -1,3 +1,4 @@
+import {CharacterEditor} from './CharacterEditor';
 import {CastClip} from './CastClip';
 import {ScenePerformance} from './ScenePerformance';
 import {MotionPicker} from './MotionPicker';
@@ -65,6 +66,7 @@ const showLegacyCreationTools = false;
 export type ProjectCategory = 'Cartoon Film' | 'Manhwa Animation' | 'Short Cartoon Video';
 
 interface CartoonCharacter {
+  profile?: import('../../../shared/characterProfile').Profile;
   id: string;
   name: string;
   role: string;
@@ -2321,9 +2323,18 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 {/* STEP 4: Generate Characters */}
                 {displayedStep === 4 && (
                   <div className="space-y-4">
+                    <CharacterEditor key={activeProject.id} cast={activeProject.characters} save={async body=>{
+                      const res=await projectFetch('/api/cartoon-projects/'+encodeURIComponent(activeProject.id)+'/character-profile',{
+                        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+                      });
+                      const data=await res.json();
+                      if(!res.ok||!data.success)throw Error(data.error||'Save failed');
+                      replaceProjectInState(data.project);
+                      showToast('success','ಪಾತ್ರದ ಮಾಹಿತಿ ಉಳಿಸಲಾಗಿದೆ');
+                    }}/>
                     {activeProject.characters.length === 0 ? (
                       <div className={`p-6 rounded-xl border text-center text-xs space-y-3 ${mutedSurface}`}>
-                        <p>No characters generated yet. Generate consistent seed-locked character sheets.</p>
+                        <p>ಮೇಲೆ ಪಾತ್ರ ಸೇರಿಸಿ ಅಥವಾ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರಚಿಸಿ.</p>
                         <button
                           type="button"
                           onClick={() => void handleRunStep(activeProject.id, 4)}
@@ -2336,13 +2347,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {activeProject.characters.map((ch) => (
                           <div key={ch.id} className={`p-4 rounded-xl border flex gap-3.5 ${mutedSurface}`}>
-                            <img
+                            {ch.avatarUrl ? <img
                               src={ch.avatarUrl}
                               alt={ch.name}
                               referrerPolicy="no-referrer"
                               onError={(e) => handleImageError(e, ch.name)}
                               className="w-16 h-16 rounded-xl object-cover shrink-0 border border-neutral-200 dark:border-slate-700"
-                            />
+                            /> : <span className="grid place-items-center rounded-xl bg-violet-700 text-white h-16 w-16 shrink-0">{ch.name.slice(0,1)}</span>}
                             <div className="min-w-0 space-y-1 text-xs">
                               <div className="font-bold truncate">{ch.name}</div>
                               <div className="opacity-70">
