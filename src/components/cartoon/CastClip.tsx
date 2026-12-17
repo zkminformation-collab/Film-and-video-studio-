@@ -1,3 +1,4 @@
+import {AutoFace} from './AutoFace';
 import React,{useEffect,useRef,useState} from 'react';
 import type {Cast} from './IndianCast';
 import {MotionPicker} from './MotionPicker';
@@ -7,6 +8,7 @@ export function CastClip({cast,aspect,action,choice,duration,onUse,busy,existing
   cast:Cast;aspect:string;action:string;choice?:MotionChoice;duration?:number;
   onUse?:(file:File)=>Promise<void>;busy?:boolean;existing?:boolean;
 }){
+  const preview=useRef<HTMLVideoElement>(null);
   const [length,setLength]=useState(5);
   const [pick,setPick]=useState<MotionChoice>();
   const [speaker,setSpeaker]=useState<keyof Cast>(cast.hero?'hero':'heroine');
@@ -63,8 +65,11 @@ export function CastClip({cast,aspect,action,choice,duration,onUse,busy,existing
     {progress!==null&&<div role="status" className="my-2">Rendering {progress}% <button type="button" className="underline" onClick={()=>running.current?.abort()}>Cancel</button></div>}
     {error&&<p role="alert" className="my-2 text-rose-500">{error}</p>}
     {result&&<>
-      <video key={result.url} className="my-3 w-full max-h-80 bg-black" controls playsInline src={result.url} preload="auto"
+      <video ref={preview} key={result.url} className="my-3 w-full max-h-80 bg-black" controls playsInline src={result.url} preload="auto"
         onLoadedData={e=>{if(Math.abs(e.currentTarget.duration-seconds)<.25)setValid(true);else setError('Check clip duration.')}} onError={()=>setError('Cannot decode MP4.')}/>
+      {valid&&(['hero','heroine'] as const).map(role=>cast[role]&&
+        <AutoFace key={result.url+role+cast[role]} role={role} id={cast[role]!} video={result.url}
+          seek={time=>{if(preview.current){preview.current.pause();preview.current.currentTime=time}}}/>)}
       {valid&&<div className="flex flex-wrap gap-3 items-center">
         <a className="underline" download={result.file.name} href={result.url}>Download MP4</a>
         {onUse&&<button type="button" disabled={busy||result.file.size>10*1024*1024} className="rounded bg-teal-700 text-white px-3 py-2"

@@ -1,3 +1,4 @@
+import {AutoFace} from './AutoFace';
 import React,{useState,useRef} from 'react';
 import type {Cast} from './IndianCast';
 import {resolveMotion,type MotionChoice} from '../../data/characterMotions';
@@ -43,6 +44,9 @@ function Compare({role,id,video}:{role:keyof Cast;id:number;video:string}){
       <video key={video} playsInline controls preload="metadata" className="min-w-0 flex-1 max-h-48" ref={ref}
         onLoadedMetadata={()=>setReady(true)} onError={()=>setFailed(true)} src={video}/>
     </div>
+    {ready&&!failed&&<AutoFace auto role={role} id={id} video={video} seek={time=>{
+      if(ref.current){ref.current.pause();ref.current.currentTime=time}
+    }}/>}
     {failed?<p>ಕ್ಲಿಪ್ ಲಭ್ಯವಿಲ್ಲ.</p>:<div className="flex flex-wrap gap-1">
       {[0,.25,.5,.75,1].map(t=><button type="button" key={t} disabled={!ready} className="border rounded px-2 py-1" onClick={()=>{
         const v=ref.current;if(!v||!Number.isFinite(v.duration))return;

@@ -9,3 +9,5 @@ coverage/
 .data/
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+
+/public/face-v1/
