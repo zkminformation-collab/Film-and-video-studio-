@@ -1,3 +1,5 @@
+import {ProfileModel} from './ProfileModel';
+import {leadShapes} from './bodyShape';
 import {CharacterEditor} from './CharacterEditor';
 import {CastClip} from './CastClip';
 import {ScenePerformance} from './ScenePerformance';
@@ -2323,6 +2325,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 {/* STEP 4: Generate Characters */}
                 {displayedStep === 4 && (
                   <div className="space-y-4">
+                    <p className="text-xs">Step 7 MP4ಗೆ ಮೊದಲು ಉಳಿಸಿದ Hero ಮತ್ತು Heroine ಪಾತ್ರಗಳ ದೇಹದ ಅಳತೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ. ಹಿಂದಿನ ಕ್ಲಿಪ್ ಬದಲಿಸಲು ಮತ್ತೆ ರೆಂಡರ್ ಮಾಡಿ.</p>
                     <CharacterEditor key={activeProject.id} cast={activeProject.characters} save={async body=>{
                       const res=await projectFetch('/api/cartoon-projects/'+encodeURIComponent(activeProject.id)+'/character-profile',{
                         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
@@ -2354,12 +2357,13 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               onError={(e) => handleImageError(e, ch.name)}
                               className="w-16 h-16 rounded-xl object-cover shrink-0 border border-neutral-200 dark:border-slate-700"
                             /> : <span className="grid place-items-center rounded-xl bg-violet-700 text-white h-16 w-16 shrink-0">{ch.name.slice(0,1)}</span>}
-                            <div className="min-w-0 space-y-1 text-xs">
+                            <div className="min-w-0 flex-1 space-y-1 text-xs">
                               <div className="font-bold truncate">{ch.name}</div>
                               <div className="opacity-70">
                                 {ch.role} · Seed #{ch.consistencySeed}
                               </div>
                               <p className="opacity-80 line-clamp-2">{ch.appearancePrompt}</p>
+                              {ch.profile&&<ProfileModel profile={ch.profile} cast={activeProject.leadCast}/>}
                             </div>
                           </div>
                         ))}
@@ -2594,7 +2598,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               </div>
 
                               {sc.production && activeStepNumber===7 && activeProject.animationStyle===REALISTIC && activeProject.leadCast && (
-                                <CastClip key={JSON.stringify([activeProject.id,sc.id,activeProject.leadCast,activeProject.aspectRatio,sc.motionChoice,sc.durationSec,sc.videoClipUrl])}
+                                <CastClip shapes={leadShapes(activeProject.characters)} key={JSON.stringify([leadShapes(activeProject.characters),activeProject.id,sc.id,activeProject.leadCast,activeProject.aspectRatio,sc.motionChoice,sc.durationSec,sc.videoClipUrl])}
                                   cast={activeProject.leadCast} action={sc.production.action} choice={sc.motionChoice} duration={sc.durationSec}
                                   aspect={activeProject.aspectRatio} busy={Boolean(busyAction)} existing={!!sc.videoClipUrl}
                                   onUse={file=>handleSceneProductionAsset(activeProject.id,sc.sceneNumber,'video',file)}/>
@@ -2735,7 +2739,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                               Dialogue: &ldquo;{sc.dialogueText || 'No dialogue'}&rdquo;
                             </div>
                             {activeProject.leadCast && (activeStepNumber===8||activeStepNumber===11) && (
-                              <ScenePerformance cast={activeProject.leadCast} video={sc.videoClipUrl} audio={sc.dialogueAudioUrl}
+                              <ScenePerformance shapes={leadShapes(activeProject.characters)} cast={activeProject.leadCast} video={sc.videoClipUrl} audio={sc.dialogueAudioUrl}
                                 choice={sc.motionChoice} action={sc.production?.action||sc.description} dialogue={sc.dialogueText}/>
                             )}
                             {sc.dialogueAudioUrl && <audio controls preload="metadata" src={sc.dialogueAudioUrl} className="max-w-full" />}

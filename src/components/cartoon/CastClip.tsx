@@ -4,8 +4,8 @@ import type {Cast} from './IndianCast';
 import {MotionPicker} from './MotionPicker';
 import {resolveMotion,type MotionChoice} from '../../data/characterMotions';
 
-export function CastClip({cast,aspect,action,choice,duration,onUse,busy,existing}:{
-  cast:Cast;aspect:string;action:string;choice?:MotionChoice;duration?:number;
+export function CastClip({cast,shapes,aspect,action,choice,duration,onUse,busy,existing}:{
+  shapes?:import('./bodyShape').Shapes;cast:Cast;aspect:string;action:string;choice?:MotionChoice;duration?:number;
   onUse?:(file:File)=>Promise<void>;busy?:boolean;existing?:boolean;
 }){
   const preview=useRef<HTMLVideoElement>(null);
@@ -30,7 +30,7 @@ export function CastClip({cast,aspect,action,choice,duration,onUse,busy,existing
     setProgress(0);setError('');setResult(undefined);setValid(false);
     try{
       const {renderCastClip}=await import('./renderCastClip');
-      const file=await renderCastClip({cast,vertical:aspect==='9:16',motion,seconds,audio,backdrop,speaker,
+      const file=await renderCastClip({cast,shapes,vertical:aspect==='9:16',motion,seconds,audio,backdrop,speaker,
         signal:controller.signal,progress:setProgress});
       if(!controller.signal.aborted)setResult({file,url:URL.createObjectURL(file)});
     }catch(e){

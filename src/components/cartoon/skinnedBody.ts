@@ -1,8 +1,13 @@
+import {proportions,type Measurements} from './bodyShape.ts';
 import * as T from 'three';
 
 // Bind in a neutral downward arm pose. Each ring blends the two adjacent joints.
 type Ring=[number,number,number,number,number?];
-export function buildBody(bust:T.Group){
+export function buildBody(bust:T.Group,shape?:Measurements){
+  const fit=proportions(shape);
+  const shoulders=bust.getObjectByName('Shoulders')!;
+  shoulders.scale.x=fit.chest;
+  shoulders.scale.z=.52*fit.chest;
   const root=new T.Group();
   root.name='Performance';
   const joints:T.Bone[]=[];
@@ -21,11 +26,11 @@ export function buildBody(bust:T.Group){
   const female=bust.name.startsWith('heroine');
   const limbs=[-1,1].map(s=>{
     const side=s>0?'Left':'Right';
-    const arm=bone(side+'Arm',chest,s*.177,.158);
+    const arm=bone(side+'Arm',chest,s*.177*fit.chest,.158);
     const elbow=bone(side+'ForeArm',arm,0,-.283);
     const hand=bone(side+'Hand',elbow,0,-.242);
     const fingers=Array.from({length:5},(_,i)=>bone(side+'Finger'+i,hand,i===0?-s*.024:0,i===0?-.022:-.075,(i-2)*.016));
-    const leg=bone(side+'UpLeg',hips,s*.091,0);
+    const leg=bone(side+'UpLeg',hips,s*.091*fit.hips,0);
     const knee=bone(side+'Leg',leg,0,-.414);
     const foot=bone(side+'Foot',knee,0,-.389);
     const toe=bone(side+'Toe',foot,0,-.035,.105);
@@ -38,9 +43,14 @@ export function buildBody(bust:T.Group){
     const off=a.getWorldPosition(new T.Vector3()),count=24;
     for(let j=0;j<rings.length;j++){
       const [y,w,d,t,z=0]=rings[j];
+      const blend=Math.min(1,Math.max(0,(y-.11)/.23));
+      const width=name==='Shirt'?fit.waist+(fit.chest-fit.waist)*blend:
+        name==='Waist'?fit.hips:name.endsWith('Trousers')?fit.leg:
+        name.includes('Arm')?fit.arm:1;
+      const depth=name==='Shirt'||name==='Waist'?1+(width-1)*1.12:width;
       for(let i=0;i<count;i++){
         const theta=i*Math.PI*2/count;
-        verts.push(off.x+w*Math.sin(theta),off.y+y,off.z+z+d*Math.cos(theta));
+        verts.push(off.x+w*width*Math.sin(theta),off.y+y,off.z+z+d*depth*Math.cos(theta));
         ids.push(joints.indexOf(a),joints.indexOf(b),0,0);weights.push(1-t,t,0,0);
         if(j){
           const k=(j-1)*count+i,l=(j-1)*count+(i+1)%count;
@@ -70,5 +80,7 @@ export function buildBody(bust:T.Group){
     loft(foot.name+'Shoe',foot,toe,0x29252a,[[.052,0,0,0],[.038,.048,.058,0],[.003,.056,.085,.05,.019],[-.021,.06,.125,.12,.056],[-.048,.062,.129,.18,.058],[-.056,0,0,.18,.058]]);
     loft(foot.name+'Sole',foot,toe,0x141921,[[-.047,0,0,.18],[-.048,.063,.131,.18,.058],[-.062,.063,.131,.18,.058],[-.063,0,0,.18,.058]]);
   }
+  root.scale.setScalar(fit.scale);
+  root.updateMatrixWorld(true);
   return {root,hips,body,chest,neck,limbs,joints};
 }

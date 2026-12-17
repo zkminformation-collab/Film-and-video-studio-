@@ -3,7 +3,7 @@ import React,{useState,useRef} from 'react';
 import type {Cast} from './IndianCast';
 import {resolveMotion,type MotionChoice} from '../../data/characterMotions';
 const Model=React.lazy(()=>import('./CastModel'));
-export function ScenePerformance({cast,video,audio,choice,action,dialogue}:{cast:Cast;video?:string;audio?:string;choice?:MotionChoice;action:string;dialogue:string}){
+export function ScenePerformance({cast,shapes,video,audio,choice,action,dialogue}:{shapes?:import('./bodyShape').Shapes;cast:Cast;video?:string;audio?:string;choice?:MotionChoice;action:string;dialogue:string}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [open,setOpen]=useState(false);
   const [role,setRole]=useState<keyof Cast>(cast.hero?'hero':'heroine');
@@ -23,7 +23,7 @@ export function ScenePerformance({cast,video,audio,choice,action,dialogue}:{cast
         </div>
         {video&&<Compare key={video+role+id} role={role} id={id} video={video}/>}
         <React.Suspense fallback={<p>Loading…</p>}>
-          <Model key={role+id} sceneMode role={role} id={id} audioUrl={audio} initialMotion={{id:resolveMotion(choice,action,dialogue).id}}/>
+          <Model key={role+id} sceneMode shape={shapes?.[role]} role={role} id={id} audioUrl={audio} initialMotion={{id:resolveMotion(choice,action,dialogue).id}}/>
         </React.Suspense>
         <p>3D ಪೂರ್ವವೀಕ್ಷಣೆ. ಮೂಲ MP4 ಬದಲಾಗುವುದಿಲ್ಲ.</p>
       </>}

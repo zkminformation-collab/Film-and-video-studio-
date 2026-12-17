@@ -3,8 +3,8 @@ import type {Mouth,VoiceTrack} from './voiceTrack.ts';
 import * as T from 'three';
 import type {Motion} from '../../data/characterMotions';
 
-export function motionRig(bust:T.Group) {
-  const {root,hips,body,chest,neck,limbs,joints}=buildBody(bust);
+export function motionRig(bust:T.Group,shape?:import("./bodyShape.ts").Measurements) {
+  const {root,hips,body,chest,neck,limbs,joints}=buildBody(bust,shape);
   const face=bust.getObjectByName('Portrait') as T.Mesh<T.BufferGeometry>;
   const attr=face.geometry.getAttribute('position') as T.BufferAttribute;
   // Only lower-face deltas are animated. The portrait texture and rest mesh remain immutable.

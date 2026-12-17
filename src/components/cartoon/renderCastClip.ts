@@ -1,3 +1,4 @@
+import {proportions,type Shapes} from './bodyShape.ts';
 import * as T from 'three';
 import {AudioBufferSource,BufferTarget,CanvasSource,Mp4OutputFormat,Output,canEncodeAudio,canEncodeVideo} from 'mediabunny';
 import {buildBust} from './castBust.ts';
@@ -15,7 +16,7 @@ export function clipSettings(seconds:number,vertical:boolean,cast:Cast){
 }
 
 export async function renderCastClip(options:{
-  cast:Cast;vertical:boolean;seconds:number;motion:Motion;audio?:File;backdrop?:File;
+  shapes?:Shapes;cast:Cast;vertical:boolean;seconds:number;motion:Motion;audio?:File;backdrop?:File;
   speaker:keyof Cast;signal:AbortSignal;progress:(n:number)=>void
 }){
   const {cast,vertical,seconds,motion,audio,backdrop,speaker,signal,progress}=options;
@@ -58,7 +59,8 @@ export async function renderCastClip(options:{
       scene.fog=new T.Fog(0x253449,4,10);
     }
     const camera=new T.PerspectiveCamera(34,width/height,.03,40);
-    const distance=vertical&&ids.length===2?4.85:3.55;
+    const size=Math.max(options.shapes&&ids.some(r=>options.shapes?.[r]?.height)?1.1:1,...ids.map(role=>proportions(options.shapes?.[role]).scale));
+    const distance=(vertical&&ids.length===2?4.85:3.55)*size;
     const key=new T.DirectionalLight(0xffefdc,1.65);
     key.position.set(2,4,3);
     if(!backdrop){renderer.shadowMap.enabled=true;key.castShadow=true;key.shadow.normalBias=.008}
@@ -67,8 +69,8 @@ export async function renderCastClip(options:{
     const actors=[];
     for(const role of ids){
       signal.throwIfAborted();
-      const rig=motionRig(await buildBust(role,cast[role]!));
-      const offset=ids.length===1?0:role==='hero'?-.405:.405;
+      const rig=motionRig(await buildBust(role,cast[role]!),options.shapes?.[role]);
+      const offset=ids.length===1?0:(role==='hero'?-.405:.405)*size;
       rig.root.position.x=offset;rig.root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true});
       scene.add(rig.root);actors.push({role,rig,offset});
     }
@@ -82,8 +84,8 @@ export async function renderCastClip(options:{
         rig.pose(motion,time+(offset>0 ? .15 : 0),mouth);
         rig.root.rotation.y=-offset*.44;
       }
-      camera.position.set(.21*Math.sin(phase*Math.PI*2),1.03,distance-.09*phase);
-      camera.lookAt(0,.86,0);
+      camera.position.set(.21*Math.sin(phase*Math.PI*2),1.03*size,distance-.09*phase);
+      camera.lookAt(0,.86*size,0);
       if(renderer.getContext().isContextLost())throw Error('WebGL context lost. Retry the clip.');
       renderer.render(scene,camera);
       await video.add(time,1/24);

@@ -17,7 +17,7 @@ function release(group:T.Group) {
   });
 }
 
-export default function CastModel({role,id,audioUrl,initialMotion,sceneMode=false}:{role:'hero'|'heroine';id:number;audioUrl?:string;initialMotion?:MotionChoice;sceneMode?:boolean}) {
+export default function CastModel({role,id,shape,audioUrl,initialMotion,sceneMode=false}:{shape?:import('./bodyShape').Measurements;role:'hero'|'heroine';id:number;audioUrl?:string;initialMotion?:MotionChoice;sceneMode?:boolean}) {
   const [full,setFull]=useState(sceneMode);
   const rigRef=useRef<ReturnType<typeof motionRig>|null>(null);
   const voice=useRef<VoiceTrack|null>(null);
@@ -63,15 +63,16 @@ export default function CastModel({role,id,audioUrl,initialMotion,sceneMode=fals
     let closed=false,renderer:T.WebGLRenderer|undefined,observer:ResizeObserver|undefined;
     buildBust(role,id).then(group=>{
       if(closed){release(group);return}
-      const rig=full?motionRig(group):null;
+      const rig=full?motionRig(group,shape):null;
       rigRef.current=rig;
       const subject=rig?.root||group;
       model.current=subject;
       setReady(true);
       const scene=new T.Scene();
       scene.background=new T.Color(0x20283a);
-      const camera=new T.PerspectiveCamera(32,1,.01,5);
-      camera.position.set(0,full ? 0.87:.005,full?3.5:.76);
+      const camera=new T.PerspectiveCamera(32,1,.01,15);
+      const size=Math.max(shape?.height?1.1:1,subject.scale.y);
+      camera.position.set(0,full ? .87*size:.005,full?3.5*Math.max(.8,size):.76);
       scene.add(subject,new T.HemisphereLight(0xfffaff,0xe7e3ef,2.2));
       const key=new T.DirectionalLight(0xfff3dc,1.35);
       key.position.set(2,3,4);
@@ -84,7 +85,7 @@ export default function CastModel({role,id,audioUrl,initialMotion,sceneMode=fals
       const controls=new OrbitControls(camera,webgl.domElement);
       orbit.current=controls;
       controls.enablePan=false;controls.enableDamping=true;
-      controls.target.set(0,full ? 0.86:-.018,0);controls.minDistance=.33;controls.maxDistance=full?4.5:1.2;
+      controls.target.set(0,full ? 0.86*size:-.018,0);controls.minDistance=.33;controls.maxDistance=full?7:1.2;
       controls.minPolarAngle=.25;controls.maxPolarAngle=Math.PI-.25;
       controls.autoRotateSpeed=2.5;controls.update();controls.saveState();
       controls.addEventListener('start',()=>{controls.autoRotate=false;setAuto(false)});
@@ -110,7 +111,7 @@ export default function CastModel({role,id,audioUrl,initialMotion,sceneMode=fals
       model.current=null;rigRef.current=null;
       renderer?.dispose();renderer?.domElement.remove();
     };
-  },[role,id,full]);
+  },[role,id,full,shape?.height,shape?.weight,shape?.bodyType]);
   async function download(){
     const group=model.current;if(!group)return;
     setSaving(true);
