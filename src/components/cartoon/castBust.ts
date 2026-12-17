@@ -1,3 +1,5 @@
+import type {Face} from '../../../shared/faceDesign.ts';
+import {detail} from './faceDetail.ts';
 import * as T from 'three';
 
 // Portrait calibration in percent of a tile: eye midpoint, chin, half-width, eye-line slope.
@@ -48,10 +50,10 @@ async function tile(role:Role,id:number,suffix:string) {
   return ctx.getImageData(0,0,250,250).data;
 }
 
-export async function buildBust(role:Role,id:number) {
+export async function buildBust(role:Role,id:number,design?:Face) {
   if (!marks[role][id-1]) throw Error('Invalid portrait');
   const images=await Promise.all(['','-side','-back'].map(s=>tile(role,id,s)));
-  return makeBust(role,id,images);
+  return makeBust(role,id,images,design);
 }
 
 // Smooth anatomical cross sections from crown to chin: height, width, front and back depth.
@@ -68,7 +70,10 @@ function section(t:number) {
   return [1,2,3].map(k=>mix(a[k],b[k],ease(u))+u*(1-u)*d*((1-u)*(b[k]-p[k])/(b[0]-p[0])-u*(q[k]-a[k])/(q[0]-a[0])));
 }
 
-export function makeBust(role:Role,id:number,[front,side,back]:Pixels[]) {
+export function makeBust(role:Role,id:number,[front,side,back]:Pixels[],p:Face={}) {
+  const n=(key:string)=>Number(p[key]||0)/100;
+  const size=1+.14*n('size');
+  const active=Object.keys(p).length>0;
   const [cx,ey,chin,w,tilt]=marks[role][id-1];
   const female=role==='heroine';
   const beard=!female && [2,5,6,9,15,16,18,22,32,36,38,39,46,48].includes(id);
@@ -102,6 +107,7 @@ export function makeBust(role:Role,id:number,[front,side,back]:Pixels[]) {
     }
   }
   ctx.putImageData(sheet,0,0);
+  if(active)detail(ctx,p);
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshStandardMaterial({map,roughness:.88});
@@ -130,7 +136,27 @@ export function makeBust(role:Role,id:number,[front,side,back]:Pixels[]) {
       const ear = .105*gauss((t-.57)/.082)*gauss((Math.abs(a)-1.52)/.18);
       const bun = female && [3,8,9,15,18,20,25,29,32,34,46,48,50].includes(id)
         ? .38*gauss((t-.615)/.165)*gauss((Math.PI-Math.abs(a))/.45):0;
-      pos.push(width*(x+Math.sign(x)*ear),top-t*height,width*(z-bun));
+      let xx=x+Math.sign(x)*ear,yy=top-t*height,zz=z-bun;
+      if(active){
+        const fore=gauss((t-.32)/.16),jaw=gauss((t-.845)/.1),cheek=gauss((t-.64)/.10);
+        const shape=p.outline==='Round'?.105*jaw+.05*cheek:p.outline==='Oval'?-.075*jaw:
+          p.outline==='Square'?.2*jaw+.04*fore:p.outline==='Diamond'?.11*cheek-.12*jaw-.07*fore:0;
+        xx*=1+shape+.13*n('foreWidth')*fore+.16*n('jaw')*jaw;
+        const side=Math.sign(x),earZone=gauss((Math.abs(a)-1.52)/.22)*gauss((t-.57)/.1);
+        xx+=side*earZone*(.08*n('ear')+(p.earShape==='Pointed'?.12*gauss((t-.51)/.036):p.earShape==='Attached'?-.07:p.earShape==='Round'?.055:0));
+        yy+=(.57-t)*.08*n('ear')*earZone+.012*n('foreHeight')*fore-.012*n('chin')*gauss((t-.96)/.07);
+        if(cos>0){
+          const eye=bump(.38,.52,.25,.065),nose=bump(0,.65,.23,.067),lip=bump(0,.77,.36,.049);
+          xx+=side*(eye*(.065*n('gap')+(m-.38)*.42*n('eye'))+nose*m*.42*n('nostril'));
+          yy+=eye*((.52-t)*(.12*n('eye')+(p.eyeShape==='Round'?.095:p.eyeShape==='Almond'?-.065:0))+
+            (p.eyeShape==='Upturned'?(m-.38)*.03:0))-.009*n('nose')*nose+
+            lip*((.77-t)*.16*n('lip')+(p.curve==='Smile'?m*.028:p.curve==='Downturned'?-m*.025:p.curve==='Bow'?.004*Math.cos(m*22):0));
+          zz+=.12*n('cheek')*bump(.52,.635,.25,.095)+.13*n('tip')*bump(0,.925,.33,.07)+.052*n('lip')*lip+
+            (p.bridge==='Button'?.08*nose-.09*bump(0,.59,.12,.06):p.bridge==='Aquiline'?.16*bump(0,.61,.12,.055):p.bridge==='Straight'?-.1*nose:0);
+        }
+        xx*=size*(1+.13*n('width'));yy=.04+(yy-.04)*size*(1+.11*n('length'));zz*=size;
+      }
+      pos.push(width*xx,yy,width*zz);
       uv.push(i/cols,1-t);
       if(i<cols&&j<rows){
         const k=j*(cols+1)+i;
@@ -141,7 +167,10 @@ export function makeBust(role:Role,id:number,[front,side,back]:Pixels[]) {
   head.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   head.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   head.setIndex(indices);head.computeVertexNormals();
-  const face=new T.Mesh(head,material);face.name='Portrait';group.add(face);
+  const face=new T.Mesh(head,material);face.name='Portrait';
+  face.userData.tongue=n('tongue');
+  face.userData.mouthY=.04+(top-.77*height-.04)*size*(1+.11*n('length'));
+  group.add(face);
   function colorAt(img:Pixels,x:number,y:number) {
     const rgb=[0,0,0];
     for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){

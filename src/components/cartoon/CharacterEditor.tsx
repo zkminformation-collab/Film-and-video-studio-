@@ -1,8 +1,9 @@
+import {FaceEditor} from './FaceEditor';
 import React,{useState} from 'react';
 import {fields,keys,choices,readProfile,type Profile} from '../../../shared/characterProfile.ts';
 
 type Entry={id:string;name:string;role:string;profile?:Profile;avatarUrl:string};
-export function CharacterEditor({cast,save}:{cast:Entry[];save:(body:unknown)=>Promise<void>}){
+export function CharacterEditor({cast,save,leads}:{leads?:import('./IndianCast').Cast;cast:Entry[];save:(body:unknown)=>Promise<void>}){
   const [selected,select]=useState('');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
@@ -29,7 +30,7 @@ export function CharacterEditor({cast,save}:{cast:Entry[];save:(body:unknown)=>P
       const file=data.get('image') as File;
       setBusy(true);setMessage('');
       try{
-        const profile=readProfile(Object.fromEntries(data));
+        const profile=readProfile({...Object.fromEntries(data),face:JSON.parse(String(data.get('faceSettings')||'{}'))});
         if(file?.size&&!preview)throw Error('ಚಿತ್ರವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ');
         await save({id:current?.id,profile,image:preview?{name:file.name,mimeType:file.type,dataUrl:preview}:undefined});
         setMessage(profile.name+' · ಉಳಿಸಲಾಗಿದೆ');setPreview('');select('');
@@ -48,6 +49,7 @@ export function CharacterEditor({cast,save}:{cast:Entry[];save:(body:unknown)=>P
                 min={k==='age'?0:numeric?0.01:undefined} max={k==='age'?100:undefined} step={k==='age'?1:'any'}/>}
           </label>
         })}
+        <FaceEditor initial={current?.profile?.face} cast={leads}/>
         <datalist id="castLanguages"><option value="Kannada"/><option value="English"/><option value="Hindi"/></datalist>
         <label className="min-w-0">ಮಾದರಿ ಚಿತ್ರ · JPG / PNG / WebP · 10 MB
           <input className="block w-full my-2" type="file" name="image" accept="image/jpeg,image/png,image/webp"

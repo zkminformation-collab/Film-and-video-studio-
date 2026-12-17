@@ -1,15 +1,16 @@
+import {readFace,type Face} from './faceDesign.ts';
 export const fields = {
   name:'ಪಾತ್ರದ ಹೆಸರು', role:'ಪಾತ್ರ', gender:'ಲಿಂಗ', age:'ವಯಸ್ಸು (0–100)',
   height:'ಎತ್ತರ (cm)', weight:'ತೂಕ (kg)', bodyType:'ದೇಹದ ಆಕಾರ',
   skin:'ಚರ್ಮದ ಬಣ್ಣ', nationality:'ರಾಷ್ಟ್ರೀಯತೆ', profession:'ಉದ್ಯೋಗ',
   personality:'ವ್ಯಕ್ತಿತ್ವ', language:'ಭಾಷೆ', style:'ಚಿತ್ರ ಶೈಲಿ'
 };
-export type Profile = Record<keyof typeof fields,string>;
-export const choices:Partial<Record<keyof Profile,string[]>> = {
+export type Profile = Record<keyof typeof fields,string> & {face?:Face};
+export const choices:Partial<Record<keyof typeof fields,string[]>> = {
   role:['Hero','Heroine','Supporting'],gender:['Male','Female','Other'],
   bodyType:['Slim','Normal','Athletic','Heavy'],style:['Photorealistic','Cinematic']
 };
-export const keys=Object.keys(fields) as (keyof Profile)[];
+export const keys=Object.keys(fields) as (keyof typeof fields)[];
 export function readProfile(value:unknown):Profile{
   if(!value||typeof value!=='object')throw Error('Invalid profile');
   const profile={} as Profile;
@@ -22,6 +23,7 @@ export function readProfile(value:unknown):Profile{
     if((key==='height'||key==='weight')&&v&&(!/^\d+(\.\d+)?$/.test(v)||Number(v)<=0))throw Error(fields[key]);
     profile[key]=v;
   }
+  if(Object.hasOwn(value,'face'))profile.face=readFace((value as Profile).face);
   return profile;
 }
 export function describe(p:Profile){

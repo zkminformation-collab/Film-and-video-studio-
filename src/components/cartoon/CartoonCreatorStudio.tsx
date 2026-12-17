@@ -2326,7 +2326,7 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                 {displayedStep === 4 && (
                   <div className="space-y-4">
                     <p className="text-xs">Step 7 MP4ಗೆ ಮೊದಲು ಉಳಿಸಿದ Hero ಮತ್ತು Heroine ಪಾತ್ರಗಳ ದೇಹದ ಅಳತೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ. ಹಿಂದಿನ ಕ್ಲಿಪ್ ಬದಲಿಸಲು ಮತ್ತೆ ರೆಂಡರ್ ಮಾಡಿ.</p>
-                    <CharacterEditor key={activeProject.id} cast={activeProject.characters} save={async body=>{
+                    <CharacterEditor leads={activeProject.leadCast} key={activeProject.id} cast={activeProject.characters} save={async body=>{
                       const res=await projectFetch('/api/cartoon-projects/'+encodeURIComponent(activeProject.id)+'/character-profile',{
                         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
                       });

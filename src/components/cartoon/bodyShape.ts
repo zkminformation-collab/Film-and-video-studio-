@@ -1,9 +1,9 @@
-export type Measurements={height?:string;weight?:string;bodyType?:string};
+export type Measurements={face?:import("../../../shared/faceDesign.ts").Face;height?:string;weight?:string;bodyType?:string};
 export type Shapes=Partial<Record<'hero'|'heroine',Measurements>>;
 export function leadShapes(cast:{profile?:Measurements;role:string}[]):Shapes{
   const pick=(role:string)=>{
     const p=cast.find(c=>c.profile&&c.role===role)?.profile;
-    return p?{height:p.height,weight:p.weight,bodyType:p.bodyType}:undefined;
+    return p?{face:p.face,height:p.height,weight:p.weight,bodyType:p.bodyType}:undefined;
   };
   return {hero:pick('Hero'),heroine:pick('Heroine')};
 }

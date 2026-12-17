@@ -69,7 +69,7 @@ export async function renderCastClip(options:{
     const actors=[];
     for(const role of ids){
       signal.throwIfAborted();
-      const rig=motionRig(await buildBust(role,cast[role]!),options.shapes?.[role]);
+      const rig=motionRig(await buildBust(role,cast[role]!,options.shapes?.[role]?.face),options.shapes?.[role]);
       const offset=ids.length===1?0:(role==='hero'?-.405:.405)*size;
       rig.root.position.x=offset;rig.root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true});
       scene.add(rig.root);actors.push({role,rig,offset});

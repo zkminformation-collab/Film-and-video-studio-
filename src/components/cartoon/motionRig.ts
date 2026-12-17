@@ -6,6 +6,7 @@ import type {Motion} from '../../data/characterMotions';
 export function motionRig(bust:T.Group,shape?:import("./bodyShape.ts").Measurements) {
   const {root,hips,body,chest,neck,limbs,joints}=buildBody(bust,shape);
   const face=bust.getObjectByName('Portrait') as T.Mesh<T.BufferGeometry>;
+  const mouthY=face.userData.mouthY??-.015;
   const attr=face.geometry.getAttribute('position') as T.BufferAttribute;
   // Only lower-face deltas are animated. The portrait texture and rest mesh remain immutable.
   const targets=['JawOpen','Round','Wide','Smile'].map(name=>{
@@ -13,9 +14,15 @@ export function motionRig(bust:T.Group,shape?:import("./bodyShape.ts").Measureme
     delta.name=name;
     for(let i=0;i<attr.count;i++){
       const x=attr.getX(i),y=attr.getY(i);
-      if(attr.getZ(i)<.04||Math.abs(x)>.037||y>.009)continue;
-      const w=Math.exp(-((x/.022)**2)-(((y+.016)/.023)**2));
-      if(name==='JawOpen')delta.setY(i,w*.007*Math.tanh((y+.015)*185));
+      if(attr.getZ(i)<.04||Math.abs(x)>.037||y>mouthY+.024)continue;
+      const w=Math.exp(-((x/.022)**2)-(((y-mouthY+.001)/.023)**2));
+      if(name==='JawOpen')delta.setY(i,w*.007*Math.tanh((y-mouthY)*185));
+      if(name==='JawOpen'&&face.userData.tongue){
+        const u=face.geometry.getAttribute('uv');
+        const influence=Math.exp(-(((u.getY(i)-.217)/.013)**2)-(((u.getX(i)-.5)/.025)**2));
+        delta.setZ(i,.008*face.userData.tongue*influence);
+        delta.setY(i,delta.getY(i)+.003*face.userData.tongue*influence);
+      }
       if(name==='Round')delta.setXYZ(i,-w*x*.44,0,w*.005);
       if(name==='Wide')delta.setX(i,w*x*.36);
       if(name==='Smile')delta.setY(i,w*.009*Math.abs(x)/.019);

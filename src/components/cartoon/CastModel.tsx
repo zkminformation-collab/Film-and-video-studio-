@@ -61,7 +61,7 @@ export default function CastModel({role,id,shape,audioUrl,initialMotion,sceneMod
     const el=host.current!;
     setReady(false);setError('');setAuto(false);
     let closed=false,renderer:T.WebGLRenderer|undefined,observer:ResizeObserver|undefined;
-    buildBust(role,id).then(group=>{
+    buildBust(role,id,shape?.face).then(group=>{
       if(closed){release(group);return}
       const rig=full?motionRig(group,shape):null;
       rigRef.current=rig;
@@ -111,7 +111,7 @@ export default function CastModel({role,id,shape,audioUrl,initialMotion,sceneMod
       model.current=null;rigRef.current=null;
       renderer?.dispose();renderer?.domElement.remove();
     };
-  },[role,id,full,shape?.height,shape?.weight,shape?.bodyType]);
+  },[role,id,full,shape?.height,shape?.weight,shape?.bodyType,JSON.stringify(shape?.face)]);
   async function download(){
     const group=model.current;if(!group)return;
     setSaving(true);
