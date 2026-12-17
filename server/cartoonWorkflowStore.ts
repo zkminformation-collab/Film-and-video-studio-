@@ -1870,6 +1870,7 @@ export async function preparePlannedCartoonMedia(
     sceneNumber?: number;
     restartFailedOnly?: boolean;
     prepareMissingImages?: boolean;
+    allowStoryboardDraft?: boolean;
     regenerateDialogue?: boolean;
     generateMotion?: typeof generateCartoonCharacterMotion;
   },
@@ -1879,13 +1880,13 @@ export async function preparePlannedCartoonMedia(
   if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
     throw new Error('Production media is already processing for this project.');
   }
-  if (step === 7 && options?.prepareMissingImages) {
+  if (step === 7 && (options?.prepareMissingImages || options?.allowStoryboardDraft)) {
     const missingImages = project.scenes.filter(scene =>
       scene.production && (!options.sceneNumber || scene.sceneNumber === options.sceneNumber) &&
       (scene.imageStatus !== 'ready' || !findSceneImage(scene.storyImageUrl)));
     for (const scene of missingImages) {
       project = await preparePlannedCartoonMedia(projectId, 6, synthesizeDialogue, {
-        sceneNumber: scene.sceneNumber, prepareMissingImages: true,
+        sceneNumber: scene.sceneNumber, prepareMissingImages: true, allowStoryboardDraft: options?.allowStoryboardDraft,
       });
     }
     if (activePlannedMediaJobs.has(projectId) || activeCartoonRenders.has(projectId)) {
@@ -1925,10 +1926,11 @@ export async function preparePlannedCartoonMedia(
               style: project.animationStyle, aspectRatio: project.aspectRatio,
               leadCast: project.leadCast,
               resolution: '768px', count: 1, projectId, projectName: project.name, titlePrefix: scene.title,
-              ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: true,
+              ownerUserId: project.ownerUserId, projectMedia: true, requireGeneratedImage: !options?.allowStoryboardDraft,
             });
             original = generated?.url;
             provider = generated?.provider;
+            if (options?.allowStoryboardDraft && provider === 'Studio Image Engine (Built-in)') provider = 'Studio illustrated storyboard draft';
           }
           const image = original && findSceneImage(original);
           if (!original || !image) throw new Error('The source image was unavailable.');
@@ -1948,7 +1950,7 @@ export async function preparePlannedCartoonMedia(
             throw new Error('The source MP4 is missing. Upload the clip again.');
           }
           let sourceUrl = scene.originalVideoUrl;
-          if (options?.generateMotion || (!motion && (requiresCharacterMotion(project) || Boolean(scene.motionChoice)))) {
+          if (options?.generateMotion || (!motion && !options?.allowStoryboardDraft && (requiresCharacterMotion(project) || Boolean(scene.motionChoice)))) {
             const motionName = filename.replace(/\.mp4$/, '-motion.mp4');
             generatedMotion = path.join(ASSETS_DIR, motionName);
             const generateMotion = options?.generateMotion ?? generateCartoonCharacterMotion;
