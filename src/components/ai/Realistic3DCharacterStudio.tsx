@@ -13,6 +13,8 @@ import {
 import { StudioTheme } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
+const PerformancePreview = React.lazy(() => import('./Performance'));
+
 interface StorageBudget {
   naive500MbPerCharacterTb: number;
   perCharacterJsonBytes: number;
@@ -334,6 +336,7 @@ export const Realistic3DCharacterStudio: React.FC<{ theme: StudioTheme }> = ({ t
         {/* Selected Character Inspector, Consistency Locks & 25 Expressions */}
         {selectedChar && (
           <div className="lg:col-span-2 space-y-4">
+            <React.Suspense fallback="Loading…"><PerformancePreview key={selectedChar.basicDetails.characterId} /></React.Suspense>
             <div
               className={`rounded-2xl border p-5 space-y-4 ${
                 isLight ? 'bg-white border-neutral-200' : 'bg-[#0f131d] border-slate-800'
