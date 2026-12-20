@@ -7,4 +7,5 @@ for(const model of ['ssd_mobilenetv1','face_landmark_68','face_recognition']){
     copyFileSync(root+'/model/'+file,out+'/'+file);
   }
 }
+copyFileSync(root+'/dist/face-api.js',out+'/face-api.js');
 copyFileSync(root+'/LICENSE',out+'/LICENSE.txt');

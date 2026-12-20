@@ -1,0 +1,372 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<script src="/scene-tools.js"></script><script defer src="/face-v1/face-api.js"></script><title>ZKMAP VR Cinema</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050914;color:white;font:14px system-ui}canvas{position:fixed;width:100%;height:100%;touch-action:none}
+header,footer,aside,section{position:fixed}header,footer{display:flex;align-items:center;gap:6px;left:0;right:0;padding:9px;background:#080e1ddb;overflow:auto;white-space:nowrap}footer{bottom:0}button,select,.btn{color:white;background:#1a2943;border:1px solid #364966;border-radius:12px;padding:9px;font:inherit}b,.on{color:#70f4d6}.btn{background:#69ead0;color:#061126;font-weight:bold}section{top:48%;left:50%;transform:translate(-50%,-50%);text-align:center;width:90%;pointer-events:none}h1{font-size:29px;margin:0;letter-spacing:2px}p{color:#b4c4dc}aside{right:8px;top:60px;bottom:60px;background:#0f1a30ed;padding:14px;border-radius:16px;overflow:auto;width:min(330px,94vw)}aside label{display:block;margin:8px 0}input{accent-color:#5ce3ca;vertical-align:middle}input[type=range]{width:100%}#seek{flex:1;min-width:90px}video{position:absolute;width:1px;opacity:0}#msg{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#112940;border-radius:9px;pointer-events:none}#msg:not(:empty){padding:10px}.clean header,.clean footer,.clean aside{display:none}
+</style>
+<video playsinline></video><canvas></canvas>
+<section><h1>ZKMAP <b>VR</b> CINEMA</h1><p>+ ವಿಡಿಯೋ ಒತ್ತಿ • ನಂತರ ಪಾತ್ರಗಳು ಆಯ್ಕೆ ಮಾಡಿ</p><small>ಸಾಮಾನ್ಯ ವಿಡಿಯೋಗೆ Original ಆಯ್ಕೆ ಮಾಡಿ. 360° ಗೆ ಪೂರ್ಣ ಗೋಳದ ವಿಡಿಯೋ ಬಳಸಿ.</small></section>
+<header><button id="pick">ಪಾತ್ರಗಳು</button><button id="vr" >VR • OFF</button><button id="cfg">⚙</button><select hidden id="role"></select><label class="btn">+ ವಿಡಿಯೋ<input type=file accept="video/*" hidden></label>
+<button id="youtube">YouTube ↗</button><select id="mode"><option>Original</option><option>SBS</option><option>Top-Bottom</option><option>360°</option><option>360° SBS</option><option>360° TB</option></select>
+<button id="center">◎ ಕೇಂದ್ರ</button></header>
+<footer><button id="play">▶</button><button id="back">−10</button><span id="clock">0:00</span><input type=range id="seek" min=0 max=1 step=".01" value=0><button id="next">+10</button><select id="speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><button id="hide">ಪೂರ್ಣ ಪರದೆ</button></footer>
+<aside hidden><b>VR • ಹೊಂದಾಣಿಕೆ</b><label><input type="checkbox" checked id="auto"> ಸ್ವಯಂ ಪೂರ್ಣ ಪರದೆ</label><label><input type="checkbox" id="mask"> ವೃತ್ತಾಕಾರದ ಲೆನ್ಸ್</label><label><input type=checkbox id="gyro"> ತಲೆ ಚಲನೆ / 360°</label><label><input type=checkbox id="swap"> ಕಣ್ಣು ಅದಲು ಬದಲು</label><label><input type=checkbox id="grid"> ಹೊಂದಾಣಿಕೆ ಗೆರೆಗಳು</label><div id="ranges"></div><button id="reset">Reset</button> <button id="done">ಮುಚ್ಚಿ</button><p>ಬದಲಾವಣೆಗಳು ಸ್ವಯಂ ಉಳಿಯುತ್ತವೆ. ಪಾತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಮೂಲ ವಿಡಿಯೋ ಬಳಸಿ. ವಿಡಿಯೋ ಆಯ್ಕೆ ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ.</p></aside><div id="msg"></div>
+<script>
+const $=s=>document.querySelector(s),id=s=>$('#'+s),v=$('video'),c=$('canvas'),panel=$('aside'),role=id('role'),mode=id('mode'),files={},controls={}
+const studio={hidden:true};let busy=false;let timer,dual=false,yaw=0,pitch=0,base=null,latest=null,active=-1,duration=0,waiting=false
+function note(m){id('msg').textContent=m;clearTimeout(timer);timer=setTimeout(()=>id('msg').textContent='',3500)}
+function get(k){try{return localStorage.getItem('zk.vr.'+k)}catch{}}
+function set(k,s){try{localStorage.setItem('zk.vr.'+k,s)}catch{}}
+for(let i=0;i<20;i++)role.add(new Option(['ನಾಯಕ','ನಾಯಕಿ'][i]||'ಪಾತ್ರ '+(i+1),i))
+for(const [key,name,min,max,d] of [['zoom','Zoom %',50,250,100],['sep','ಪರದೆ ಅಂತರ %',-25,25,0],['y','ಎತ್ತರ %',-30,30,0],['tilt','ಬಲ ಪರದೆ ಎತ್ತರ %',-15,15,0],['lens','Lens correction',-30,60,0],['light','ಬೆಳಕು %',20,160,100],['fov','360° FOV',60,120,90]]){
+let l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span')
+l.append(t,r);id('ranges').append(l);r.type='range';r.min=min;r.max=max;r.value=get(key)??d;r.defaultValue=d
+r.oninput=()=>{controls[key]=+r.value;t.textContent=name+'   '+r.value;set(key,r.value)};r.oninput()}
+for(let k of ['swap','gyro']){id(k).checked=get(k)==='true';id(k).onchange=()=>{set(k,id(k).checked);base=null;if(k==='gyro'&&!latest)note('ಸೆನ್ಸರ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದರೆ ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ')}}
+id('reset').onclick=()=>{$('#ranges').querySelectorAll('input').forEach(r=>{r.value=r.defaultValue;r.oninput()});for(let k of ['swap','gyro','grid','mask']){id(k).checked=false;set(k,false)}}
+id('cfg').onclick=()=>{studio.hidden=true;panel.hidden=!panel.hidden};id('done').onclick=()=>panel.hidden=true
+id('vr').onclick=()=>{dual=!dual;id('vr').classList.toggle('on',dual);id('vr').textContent=dual?'VR • ON':'VR • OFF'}
+id('center').onclick=()=>{yaw=pitch=0;base=null}
+window.pose=(a,b)=>{latest=[a,b];if(!base)base=latest}
+function clean(){if(busy||active<0)return;panel.hidden=studio.hidden=true;document.body.classList.toggle('clean')}
+id('hide').onclick=()=>{clean();if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})}
+let start
+c.onpointerdown=e=>{start=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)}
+c.onpointermove=e=>{if(!start||mode.selectedIndex<3)return;yaw=start[2]+(start[0]-e.clientX)*.006;pitch=start[3]+(e.clientY-start[1])*.006}
+c.onpointerup=e=>{if(start&&Math.hypot(start[0]-e.clientX,start[1]-e.clientY)<8)clean();start=null}
+c.onpointercancel=()=>start=null
+function run(){v.play().catch(()=>note('▶ ಒತ್ತಿ ಅಥವಾ ಬೇರೆ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ'))}
+function load(i,file){
+if(waiting)return
+let old=active,ts=0,go=false,src=file?URL.createObjectURL(file):files[i]
+waiting=true;v.pause()
+function fail(){waiting=false;if(file)URL.revokeObjectURL(src);note('ವಿಡಿಯೋ ತೆರೆಯಲಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಹೊಂದಿಲ್ಲ');v.onerror=v.onloadedmetadata=null;if(old>=0){role.value=old;v.src=files[old];v.currentTime=ts;if(go)run()}}
+v.onerror=fail
+v.onloadedmetadata=()=>{
+if(!isFinite(v.duration)||!v.videoWidth||(Object.keys(files).some(k=>+k!==i)&&Math.abs(v.duration-duration)>.5))return fail()
+waiting=false;v.onerror=()=>note('ವಿಡಿಯೋ ದೋಷ');v.onloadedmetadata=null
+if(file&&files[i])URL.revokeObjectURL(files[i]);files[i]=src;active=i;role.value=i;role.options[i].text=role.options[i].text.replace(' ✓','')+' ✓'
+resetScenes();duration=v.duration;id('seek').max=duration;v.currentTime=ts<duration?ts:0;v.playbackRate=parseFloat(id('speed').value);$('section').hidden=true;if(go)run()}
+v.src=src}
+$('input[type=file]').onchange=e=>{if(e.target.files.length)load(+role.value,e.target.files[0]);e.target.value=''}
+role.onchange=()=>{if(waiting){role.value=active;return}if(files[role.value])load(+role.value);else note('ಈ ಪಾತ್ರಕ್ಕೆ + ವಿಡಿಯೋ ಒತ್ತಿ. ಈಗಿನ ದೃಶ್ಯ ಬದಲಾಗಿಲ್ಲ.')}
+id('play').onclick=()=>active<0?note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ'):v.paused?run():v.pause()
+for(let k of ['mask','auto']){id(k).checked=get(k)===null?k==='auto':get(k)==='true';id(k).onchange=()=>set(k,id(k).checked)}
+let autoTimer
+v.addEventListener('playing',()=>{
+clearTimeout(autoTimer)
+if(dual&&id('auto').checked&&!busy)autoTimer=setTimeout(()=>{
+ if(!busy&&dual&&!v.paused&&panel.hidden&&studio.hidden&&id('auto').checked)document.body.classList.add('clean')
+},2400)})
+document.addEventListener('pointerdown',()=>clearTimeout(autoTimer),true)
+document.addEventListener('keydown',e=>{if(id('picker')?.open||busy||active<0||e.target.tagName==='INPUT')return
+if(['MediaPlayPause',' '].includes(e.key)){e.preventDefault();id('play').click()}
+if(e.key==='Escape')document.body.classList.remove('clean')})
+v.addEventListener('ended',()=>document.body.classList.remove('clean'))
+v.onplay=()=>id('play').textContent='Ⅱ';v.onpause=()=>id('play').textContent='▶'
+id('speed').onchange=e=>v.playbackRate=parseFloat(e.target.value)
+function moveTo(t){
+ const max=Number(id('seek').max)
+ t=Math.max(0,Math.min(max,t))
+ v.currentTime=clips?mediaTime(clips,t):t
+}
+id('seek').oninput=e=>moveTo(+e.target.value)
+id('back').onclick=()=>moveTo(+id('seek').value-10)
+id('next').onclick=()=>moveTo(+id('seek').value+10)
+v.ontimeupdate=()=>{if(picker.open)return;let now=clips?filteredTime(clips,v.currentTime):v.currentTime;let t=Math.floor(now);id('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');id('seek').value=now}
+const g=c.getContext('webgl',{alpha:false,antialias:false})
+if(!g){$('section').hidden=true;v.controls=true;v.style='position:fixed;top:20%;width:100%;height:60%;opacity:1;z-index:1';note('WebGL ಇಲ್ಲ • ಸಾಮಾನ್ಯ ಪ್ಲೇಯರ್')}
+else{
+const p=g.createProgram()
+function shader(type,s){let a=g.createShader(type);g.shaderSource(a,s);g.compileShader(a);if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));g.attachShader(p,a)}
+shader(g.VERTEX_SHADER,'attribute vec2 pos; varying vec2 uv; void main(){uv=pos;gl_Position=vec4(pos,0.,1.);}')
+shader(g.FRAGMENT_SHADER,`precision highp float;
+varying vec2 uv;uniform sampler2D tex;uniform vec4 A,B,C,D;
+void main(){
+float eye=A.x>0.5?step(0.,uv.x):0.;
+vec2 q=uv;if(A.x>0.5)q.x=2.*q.x+1.-2.*eye-(eye*2.-1.)*B.x;
+q.y-=B.y+eye*B.z;
+if(D.w>0.5 && A.x>0.5 && length(q*vec2(A.y,1.))>0.99){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+if(D.y>0.5&&(abs(q.x)<.006||abs(q.y)<.006||abs(length(q*vec2(A.y,1.))-.42)<.006)){gl_FragColor=vec4(.2,1.,.8,1.);return;}
+q*=1.+B.w*dot(q,q);q/=A.w;
+vec2 t;
+if(C.x>2.5){
+vec3 r=normalize(vec3(q*vec2(A.y,1.)*C.w,1.));
+r.yz=mat2(cos(C.z),-sin(C.z),sin(C.z),cos(C.z))*r.yz;
+t=vec2(fract(.5+(atan(r.x,r.z)+C.y)/6.2831853),.5-asin(clamp(r.y,-1.,1.))/3.14159265);
+}else{
+t=.5+.5*q*vec2(max(1.,A.y/A.z),-max(1.,A.z/A.y));
+if(any(lessThan(t,vec2(0.)))||any(greaterThan(t,vec2(1.)))){gl_FragColor=vec4(0.,0.,0.,1.);return;}}
+if(D.x>.5)eye=1.-eye;
+if(mod(C.x,3.)==1.)t.x=(eye+t.x)*.5;
+if(mod(C.x,3.)==2.)t.y=(eye+t.y)*.5;
+gl_FragColor=vec4(texture2D(tex,t).rgb*D.z,1.);}`)
+g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p)
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW)
+const a=g.getAttribLocation(p,'pos');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0)
+g.bindTexture(g.TEXTURE_2D,g.createTexture());for(let k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE)
+g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR)
+g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([7,13,27,255]))
+const [A,B,C,D]=[...'ABCD'].map(k=>g.getUniformLocation(p,k))
+let prev=-1
+v.onloadeddata=()=>prev=-1
+c.onwebglcontextlost=e=>{e.preventDefault();v.pause();note('WebGL ನಿಂತಿದೆ')};c.onwebglcontextrestored=()=>location.reload()
+function draw(){
+requestAnimationFrame(draw)
+let scale=Math.min(devicePixelRatio,1920/innerWidth),w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
+if(c.width!==w||c.height!==h){c.width=w;c.height=h;g.viewport(0,0,w,h)}
+if((!window.allowed||allowed())&&v.readyState>=2&&prev!==v.currentTime){prev=v.currentTime;g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,v)}
+let m=mode.selectedIndex,z=controls,track=id('gyro').checked&&base
+g.uniform4f(A,+dual,w/h/(dual?2:1),(v.videoWidth/v.videoHeight||1)*[1,.5,2][m%3],z.zoom/100)
+g.uniform4f(B,z.sep/100,z.y/100,z.tilt/100,z.lens/100)
+g.uniform4f(C,m,yaw+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,pitch+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
+g.uniform4f(D,+id('swap').checked,+id('grid').checked,z.light/100,+id("mask").checked);g.drawArrays(g.TRIANGLES,0,3)}
+draw()}
+</script>
+<style>
+dialog{background:#101d32;color:white;border:1px solid #34506e;border-radius:18px;width:min(580px,96vw);max-height:92dvh;padding:16px}dialog::backdrop{background:#000b}
+#shot{position:static;width:100%;height:auto;border-radius:10px;cursor:crosshair}dialog input{background:#071323;color:white;padding:8px;border:1px solid #385270;border-radius:8px;max-width:45%}dialog button{margin:3px}dialog img{width:40px;vertical-align:middle}#rows div{border-bottom:1px solid #304661;padding:6px 0}#log{color:#ffce82}#rows small{display:block;overflow-wrap:anywhere}#rows button{padding:6px}
+</style>
+<dialog id="picker">
+<button style="float:right" onclick="picker.close()">✕</button><b>ಪಾತ್ರಗಳ ದೃಶ್ಯಗಳು</b>
+<p>ಸ್ಕ್ಯಾನ್ ಈ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ. ಮುಖ ಮುಚ್ಚಿದಾಗ ಅಥವಾ ಕ್ಷಣಿಕ ದೃಶ್ಯಗಳಲ್ಲಿ ತಪ್ಪುಗಳಾಗಬಹುದು.</p>
+<select aria-label="ಮಾದರಿ ಅಂತರ" id="sample"><option value=".5">0.5 ಸೆ.</option><option value="1">1 ಸೆ.</option><option value="2">2 ಸೆ.</option></select>
+<button class="btn" id="detect">ಮುಖಗಳನ್ನು ಹುಡುಕಿ</button><button id="cancel" hidden>ನಿಲ್ಲಿಸಿ</button>
+<p id="log" role="status"></p><p>ಮುಖ ಅಥವಾ ಉಡುಪಿನ ವಿಶಿಷ್ಟ ಭಾಗವನ್ನು ಚೌಕದಲ್ಲಿ ಎಳೆಯಿರಿ. ಹೆಸರು ನೀಡಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಹೋಲಿಕೆಯ ಫಲಿತಾಂಶವನ್ನು ಪರಿಶೀಲಿಸಿ.</p>
+<canvas id="shot" width="192"></canvas>
+<input type="range" id="frame" min="0" step=".05"><span id="stamp"></span>
+<input id="person" value="ನಾಯಕ" maxlength="40"><button id="scan">ಚೌಕದ ಹೋಲಿಕೆ</button>
+<p>ಅಥವಾ ಸಮಯವನ್ನು ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಸೇರಿಸಿ. ಒಂದೇ ಹೆಸರಿಗೆ ಹಲವು ಭಾಗಗಳನ್ನು ಸೇರಿಸಬಹುದು.</p>
+<input id="from" type="number" step=".01" min="0" placeholder="ಆರಂಭ"><input id="to" type="number" step=".01" min="0" placeholder="ಅಂತ್ಯ"><button id="add">+ ಸೇರಿಸಿ</button>
+<b id="count"></b><div id="rows"></div>
+<select id="logic"><option>ಯಾರಾದರೂ</option><option>ಎಲ್ಲರೂ ಒಟ್ಟಿಗೆ</option></select>
+<button id="watch" class="btn">▶ ಆಯ್ಕೆ ವೀಕ್ಷಿಸಿ</button><button id="saveCuts">ಸಮಯ ಪಟ್ಟಿ ↓</button><button id="all">ಪೂರ್ಣ ವಿಡಿಯೋ</button>
+</dialog>
+<script>
+const picker=id('picker'),shot=id('shot'),ctx=shot.getContext('2d',{willReadFrequently:true}),frame=id('frame'),log=id('log')
+let people=new Map(),clips=null,finished=false,box,origin,scanning=false,stopScan=false,returnTime=0
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+function merge(a){
+ const out=[]
+ for(const [s,e] of a.slice().sort((a,b)=>a[0]-b[0])){
+   const last=out.at(-1)
+   if(last&&s<=last[1])last[1]=Math.max(last[1],e)
+   else if(e>s)out.push([s,e])
+ }
+ return out
+}
+function chosen(){
+ const groups=[...people.values()].filter(p=>p.on).map(p=>p.parts)
+ if(!id('logic').selectedIndex)return merge(groups.flat())
+ return groups.reduce((a,b)=>merge(a.flatMap(([s,e])=>b.map(([l,r])=>[Math.max(s,l),Math.min(e,r)]))),[[0,duration]]).filter(()=>groups.length)
+}
+function renderRows(){
+ const rows=id('rows');rows.replaceChildren()
+ id('count').textContent=people.size+' ಪಾತ್ರದ ಗುಂಪುಗಳು'
+ for(const [name,p] of people){
+  const d=document.createElement('div'),cb=document.createElement('input'),img=new Image()
+  cb.type='checkbox';cb.checked=p.on;cb.onchange=()=>{p.on=cb.checked;summary()}
+  img.src=p.photo;d.append(cb,img,' '+name+' · '+fmt(p.parts.reduce((n,[s,e])=>n+e-s,0)))
+  const rename=document.createElement('button')
+  rename.textContent='ಹೆಸರು / ಸೇರಿಸಿ'
+  rename.onclick=()=>{
+   const next=prompt('ಪಾತ್ರದ ಹೆಸರು · ಇರುವ ಹೆಸರು ನೀಡಿದರೆ ಎರಡು ಗುಂಪುಗಳನ್ನು ಸೇರಿಸಬಹುದು',name)?.trim().slice(0,40)
+   if(!next||next===name)return
+   const prior=people.get(next)
+   if(prior&&!confirm(next+' ಗುಂಪಿಗೆ ಸೇರಿಸಬೇಕೇ?'))return
+   people.delete(name)
+   people.set(next,{...p,parts:merge([...p.parts,...(prior?.parts||[])]),review:false,auto:false,on:p.on||!!prior?.on})
+   id('person').value=next;renderRows()
+  }
+  d.append(rename,p.review?' ಪರಿಶೀಲಿಸಿ':'')
+  const list=document.createElement('details'),label=document.createElement('summary')
+  label.textContent=p.parts.length+' ಭಾಗಗಳು · ಸಮಯ ಪರಿಶೀಲಿಸಿ'
+  list.append(label);d.append(list)
+  for(const [i,[s,e]] of p.parts.entries()){
+   const jump=document.createElement('button'),del=document.createElement('button')
+   jump.textContent=s.toFixed(2)+' – '+e.toFixed(2)
+   jump.onclick=()=>{id('person').value=name;id('from').value=s;id('to').value=e;frame.value=s;frame.oninput()}
+   del.textContent='×';del.onclick=()=>{p.auto=false;p.parts.splice(i,1);if(!p.parts.length)people.delete(name);renderRows()}
+   list.append(jump,del)
+  }
+  rows.append(d)
+ }
+ summary()
+}
+function summary(){
+ const a=chosen()
+ id('watch').disabled=!a.length
+ id('watch').textContent='▶ '+a.length+' ಭಾಗಗಳು · '+fmt(a.reduce((n,[s,e])=>n+e-s,0))
+}
+id('logic').onchange=summary
+function paint(){
+ if(!picker.open||scanning||v.readyState<2)return
+ ctx.drawImage(v,0,0,shot.width,shot.height)
+ if(box){ctx.strokeStyle='#5efaca';ctx.strokeRect(...box)}
+ id('stamp').textContent=fmt(v.currentTime)+' / '+fmt(duration)+' '
+}
+function pos(e){
+ const r=shot.getBoundingClientRect()
+ return [Math.max(0,Math.min(shot.width,Math.round((e.clientX-r.left)*shot.width/r.width))),Math.max(0,Math.min(shot.height,Math.round((e.clientY-r.top)*shot.height/r.height)))]
+}
+shot.onpointerdown=e=>{origin=pos(e);shot.setPointerCapture(e.pointerId)}
+shot.onpointermove=e=>{if(!origin)return;let [x,y]=pos(e),[a,b]=origin;box=[Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)];paint()}
+shot.onpointerup=shot.onpointercancel=()=>origin=null
+frame.oninput=()=>{box=null;v.currentTime=+frame.value}
+v.addEventListener('seeked',paint)
+function resetScenes(){people.clear();renderRows();log.textContent="";clips=null;finished=false;box=null}
+id('pick').onclick=()=>{
+ if(active<0||waiting||v.readyState<2)return note('ಮೊದಲು ವಿಡಿಯೋ ತೆರೆಯಿರಿ')
+ v.pause();clearTimeout(autoTimer);returnTime=v.currentTime
+ frame.max=duration;frame.value=returnTime;shot.height=Math.max(1,Math.round(192*v.videoHeight/v.videoWidth))
+ box=null;log.textContent='';id('from').value=returnTime.toFixed(2);id('to').value=''
+ picker.showModal();paint();renderRows()
+}
+picker.oncancel=e=>{if(scanning)e.preventDefault()}
+picker.onclose=()=>{if(v.paused)v.currentTime=returnTime}
+function saveParts(parts,photo){
+ const name=id('person').value.trim()
+ if(!name||!parts.length){log.textContent='ಹೆಸರು ಅಥವಾ ಹೊಂದುವ ದೃಶ್ಯ ಸಿಕ್ಕಿಲ್ಲ';return}
+ const p=people.get(name)||{photo,parts:[]}
+ p.parts=merge(p.parts.concat(parts));p.on=true;p.auto=false;people.set(name,p);renderRows()
+}
+id('add').onclick=()=>{
+ const s=id('from').valueAsNumber,e=id('to').valueAsNumber
+ if(!(s>=0&&s<e&&e<=duration)){log.textContent='ಆರಂಭ ಮತ್ತು ಅಂತ್ಯದ ಸಮಯ ಪರಿಶೀಲಿಸಿ';return}
+ log.textContent='';saveParts([[s,e]],shot.toDataURL())
+}
+function seekFrame(t){
+ if(Math.abs(v.currentTime-t)<.001&&!v.seeking&&v.readyState>=2)return Promise.resolve()
+ return new Promise((ok,no)=>{
+  const done=()=>{clearTimeout(timer);v.removeEventListener('seeked',done);ok()}
+  const timer=setTimeout(()=>{v.removeEventListener('seeked',done);no()},8000)
+  v.addEventListener('seeked',done);v.currentTime=t
+ })
+}
+id('cancel').onclick=()=>stopScan=true
+id('scan').onclick=async()=>{
+ if(!box||box[2]<10||box[3]<10||v.seeking){log.textContent='ದೊಡ್ಡ ಚೌಕ ಎಳೆಯಿರಿ';return}
+ const [x,y,w,h]=box,W=shot.width,H=shot.height,t=v.currentTime
+ ctx.drawImage(v,0,0,W,H)
+ const ref=ctx.getImageData(x,y,w,h),photo=document.createElement('canvas')
+ photo.width=w;photo.height=h;photo.getContext('2d').putImageData(ref,0,0)
+ // Compare an 8 x 8 RGB descriptor at several scales and positions.
+ const target=[]
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+  let k=4*(Math.floor((j+.5)*h/8)*w+Math.floor((i+.5)*w/8))
+  target.push(...ref.data.slice(k,k+3))
+ }
+ function match(data){
+  for(const scale of [1,.8,1.2]){
+   const a=Math.round(w*scale),b=Math.round(h*scale),step=Math.max(1,Math.floor(Math.min(a,b)/10))
+   const offsets=[]
+   for(let j=0;j<8;j++)for(let i=0;i<8;i++)offsets.push(4*(Math.floor((j+.5)*b/8)*W+Math.floor((i+.5)*a/8)))
+   for(let r=0;r<=H-b;r+=step)for(let l=0;l<=W-a;l+=step){
+    let err=0,n=0
+    for(const offset of offsets){
+     let k=4*(r*W+l)+offset
+     for(let z=0;z<3;z++)err+=Math.abs(data[k++]-target[n++])
+     if(err>192*24)break
+    }
+    if(err<=192*24)return true
+   }
+  }
+  return false
+ }
+ const parts=[];scanning=true;stopScan=false
+ const locks=[...picker.querySelectorAll('button,input,select')].filter(el=>!el.disabled&&el!==id('cancel'))
+ locks.forEach(el=>el.disabled=true);id('cancel').hidden=false;shot.style.pointerEvents='none'
+ try{
+  for(let s=0;s<duration&&!stopScan;s+=.5){
+   await seekFrame(s);ctx.drawImage(v,0,0,W,H)
+   if(match(ctx.getImageData(0,0,W,H).data))parts.push([s,Math.min(s+.5,duration)])
+   log.textContent=fmt(s)+' / '+fmt(duration)
+  }
+  log.textContent=stopScan?'ಸ್ಕ್ಯಾನ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ':'ಪ್ರತಿ 0.5 ಸೆಕೆಂಡಿಗೆ ಹೋಲಿಕೆ ಮಾಡಲಾಗಿದೆ. ತಪ್ಪಾದ ಭಾಗಗಳನ್ನು × ಮೂಲಕ ತೆಗೆದುಹಾಕಿ.'
+  if(!stopScan)saveParts(parts,photo.toDataURL())
+ }catch{log.textContent='ಸ್ಕ್ಯಾನ್ ಪೂರ್ಣವಾಗಿಲ್ಲ'}
+ finally{locks.forEach(el=>el.disabled=false);id('cancel').hidden=true;shot.style.pointerEvents='';scanning=false;v.currentTime=t;summary()}
+}
+function watch(a){
+ id('seek').max=a?filteredTime(a,duration):duration
+ clips=a;finished=false;returnTime=a?a[0][0]:0
+ picker.close();v.currentTime=returnTime;run()
+}
+id('watch').onclick=()=>{let a=chosen();if(a.length)watch(a)}
+id('all').onclick=()=>watch(null)
+function allowed(){
+ if(picker.open)return false
+ if(waiting)return false
+ if(!clips)return true
+ if(v.ended){finished=true;return false}if(finished||v.seeking)return false
+ const part=clips.find(([,end])=>end>v.currentTime)
+ if(!part){finished=true;v.pause();document.body.classList.remove('clean');note('ಆಯ್ಕೆ ಮುಗಿದಿದೆ');return false}
+ if(v.currentTime<part[0]){v.currentTime=part[0];return false}
+ return true
+}
+v.addEventListener('timeupdate',allowed)
+if(!g)setInterval(()=>{if(!v.paused)allowed()},32)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&clips&&!picker.open)v.pause()})
+v.addEventListener('seeking',()=>{finished=false})
+v.addEventListener('play',()=>{if(clips&&(finished||v.currentTime>=clips.at(-1)[1])){finished=false;v.currentTime=clips[0][0]}})
+let detectorReady=false
+id('detect').onclick=async()=>{
+ if(scanning)return
+ const t=v.currentTime, groups=[]
+ scanning=true;stopScan=false
+ const locked=[...picker.querySelectorAll('button,input,select')].filter(el=>!el.disabled&&el!==id('cancel'))
+ locked.forEach(el=>el.disabled=true);id('cancel').hidden=false
+ log.textContent='ಮುಖದ ಮಾದರಿಗಳನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ…'
+ try{
+  if(!window.faceapi)throw Error('ಮುಖದ ಮಾದರಿ ಲಭ್ಯವಿಲ್ಲ. ಸಮಯವನ್ನು ಕೈಯಿಂದ ಸೇರಿಸಿ.')
+  if(!detectorReady){
+   await Promise.all([faceapi.nets.ssdMobilenetv1,faceapi.nets.faceLandmark68Net,faceapi.nets.faceRecognitionNet].map(net=>net.loadFromUri('/face-v1')))
+   detectorReady=true
+  }
+  const canvas=document.createElement('canvas'),pen=canvas.getContext('2d')
+  const scale=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight))
+  canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale)
+  function thumbnail(face){
+   const {x,y,width,height}=face.detection.box
+   const crop=document.createElement('canvas');crop.width=76;crop.height=76
+   crop.getContext('2d').drawImage(canvas,x,y,width,height,0,0,76,76)
+   return crop.toDataURL('image/jpeg',.83)
+  }
+  const step=Number(id('sample').value)
+  for(let at=0;at<duration&&!stopScan;at+=step){
+   await seekFrame(at)
+   pen.drawImage(v,0,0,canvas.width,canvas.height)
+   const faces=await faceapi.detectAllFaces(canvas,new faceapi.SsdMobilenetv1Options({minConfidence:.55})).withFaceLandmarks().withFaceDescriptors()
+   groupFrame(groups,faces,at,Math.min(duration,at+step),thumbnail)
+   log.textContent=fmt(at)+' / '+fmt(duration)+' · '+groups.length+' ಮುಖದ ಗುಂಪುಗಳು'
+  }
+  if(stopScan){log.textContent='ಸ್ಕ್ಯಾನ್ ನಿಲ್ಲಿಸಲಾಗಿದೆ';return}
+  for(const [key,p] of people)if(p.auto)people.delete(key)
+  let n=1
+  for(const {parts,photo,review} of groups){
+   while(people.has('ಪಾತ್ರ '+n))n++
+   people.set('ಪಾತ್ರ '+n++,{parts,photo,review,auto:true,on:false})
+  }
+  log.textContent=groups.length+' ಮುಖದ ಗುಂಪುಗಳು · ಅಂದಾಜು ಮಾತ್ರ. ದೃಶ್ಯಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಆಯ್ಕೆ ಮಾಡಿ.'
+  renderRows()
+ }catch{log.textContent='ಸ್ಕ್ಯಾನ್ ಆಗಲಿಲ್ಲ. ಸ್ಥಳೀಯ ಮಾದರಿ ಮತ್ತು ವಿಡಿಯೋ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಸಮಯ ಸೇರಿಸಿ.'}
+ finally{scanning=false;id('cancel').hidden=true;locked.forEach(el=>el.disabled=false);v.currentTime=t;summary()}
+}
+id('saveCuts').onclick=()=>{
+ const ranges=chosen()
+ if(!ranges.length)return
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({duration,ranges})],{type:'application/json'}))
+ link.download='zkmap-scenes.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+id('youtube').onclick=()=>{
+ const url=prompt('YouTube HTTPS ಲಿಂಕ್ · ವೀಕ್ಷಣೆ ಮಾತ್ರ. ಪಾತ್ರಗಳ ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಮೂಲ MP4 ಬಳಸಿ.')
+ if(!url)return
+ try{
+  const token=youtubeId(url)
+  v.pause();window.open('https://www.youtube.com/watch?v='+token,'_blank','noopener')
+ }catch{note('YouTube ಲಿಂಕ್ ಪರಿಶೀಲಿಸಿ')}
+}
+
+window.addEventListener('deviceorientation',e=>{if(e.alpha!=null&&e.beta!=null)window.pose(e.alpha*Math.PI/180,(e.beta-90)*Math.PI/180)})
+</script></html>

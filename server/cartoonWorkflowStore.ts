@@ -1229,7 +1229,7 @@ export function createCartoonProject(input: {
     input.projectType === 'Manhwa Animation' || input.projectType === 'Short Cartoon Video'
       ? input.projectType
       : 'Cartoon Film';
-  const thumb =
+  const thumb = realistic(input.animationStyle || '') ? '' :
     projectType === 'Manhwa Animation'
       ? CARTOON_IMAGE_POOL[4]
       : projectType === 'Short Cartoon Video'

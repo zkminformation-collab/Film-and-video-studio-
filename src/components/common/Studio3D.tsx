@@ -35,9 +35,31 @@ export function Sidebar({activeModule, theme, collapsed, onSelectModule}:React.C
 export function StudioDashboard({onNavigate,onStartStoryVideo,theme,activeFilm,onOpenPricing}:React.ComponentProps<typeof OriginalDashboard> & {onOpenPricing? : ()=>void}) {
   const [premise,setPremise]=useState('');
   const [visualStyle,setVisualStyle]=useState<'Realistic 3D'|'3D Stylized Cartoon'|'3D Stylized Family Cartoon'>('Realistic 3D');
+  const [connection,setConnection]=useState('');
+  async function checkConnection() {
+    setConnection('…');
+    try {
+      const response=await fetch('/api/providers/gemini/check',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if (!response.ok) throw Error();
+      const info=await response.json();
+      const labels:Record<string,string>={connected:'ಮಾದರಿಗಳ ಪಟ್ಟಿ ಲಭ್ಯ',empty:'ಮಾದರಿಗಳಿಲ್ಲ',missing_key:'ಸರ್ವರ್ ಕೀ ಇಲ್ಲ',denied:'ಪ್ರವೇಶ ನಿರಾಕರಿಸಲಾಗಿದೆ',limited:'ವಿನಂತಿ ಮಿತಿ ತಲುಪಿದೆ',unavailable:'ಸಂಪರ್ಕ ಸಾಧ್ಯವಾಗಿಲ್ಲ'};
+      setConnection((labels[info.state] || 'ಫಲಿತಾಂಶ ತಿಳಿದಿಲ್ಲ')+' · '+new Date(info.checkedAt).toLocaleTimeString());
+    } catch {setConnection('Studio API ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ')}
+  }
   const [minutes,setMinutes]=useState(1);
   const [short,setShort]=useState(false);
 
+  function downloadPlan() {
+    const shots=Array.from({length:minutes*12},(_,i)=>({
+      scene:i+1, startSeconds:i*5, endSeconds:(i+1)*5, durationSeconds:5,
+      characters:[], location:'', action:'', camera:'', dialogue:'', music:'', effects:'', subtitle:'', status:'planned'
+    }));
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify({premise,visualStyle,minutes,aspect:short?'9:16':'16:9',shots},null,2)],{type:'application/json'}));
+    link.download='ZKMAP-'+minutes+'min.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  }
   const light=theme==='elevenlabs';
   return <div className={'flex-1 overflow-y-auto px-4 py-8 md:p-10 '+(light?'bg-slate-50 text-slate-900':'bg-slate-950 text-slate-100')}>
     <div className="max-w-4xl mx-auto space-y-7">
@@ -53,11 +75,17 @@ export function StudioDashboard({onNavigate,onStartStoryVideo,theme,activeFilm,o
             <option value="film">3D Film · 16:9</option><option value="short">3D Short · 9:16</option>
           </select>
           <select aria-label="Duration" className="bg-slate-800 rounded-lg p-2" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>
-            {[1,5,10,20,30,60].map(n=><option key={n} value={n}>{n} ನಿಮಿಷ</option>)}
+            {[1,5,10,20,30,60,120,180].map(n=><option key={n} value={n}>{n} ನಿಮಿಷ</option>)}
           </select>
           <button className="flex items-center gap-2 bg-white text-indigo-950 px-4 py-2 rounded-lg font-semibold" onClick={()=>onStartStoryVideo('ai_wizard',{premise,short,durationMinutes:minutes,visualStyle})}>Continue <ArrowRight size={16}/></button>
         </div>
+        <p className="mt-3 text-sm text-indigo-200">5 ಸೆಕೆಂಡಿನ ಲೆಕ್ಕದಲ್ಲಿ {minutes*12} ದೃಶ್ಯಗಳು · {minutes*60} ಸೆಕೆಂಡುಗಳು <button type="button" onClick={downloadPlan} className="ml-2 underline">ದೃಶ್ಯಗಳ ಖಾಲಿ ಯೋಜನೆ ↓ JSON</button></p>
       </section>
+      <div className="flex flex-wrap gap-3 items-center text-sm">
+        <a className="rounded-xl bg-teal-300 text-slate-950 font-semibold px-4 py-3" href="/vr-scenes.html" target="_blank" rel="noopener">ಮೂಲ ವಿಡಿಯೋ · ಪಾತ್ರಗಳು ಮತ್ತು VR ↗</a>
+        <button type="button" className="border rounded-xl px-4 py-3" disabled={connection==='…'} onClick={checkConnection}>Gemini ಸಂಪರ್ಕ ಪರೀಕ್ಷೆ</button>
+        <span role="status">{connection}</span>
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {studioMenu.slice(1).map(([id,label,Icon])=><button key={id} onClick={()=>onNavigate(id)} className={'flex flex-col items-start text-left gap-3 rounded-2xl border border-slate-400/25 hover:border-indigo-400 p-4 '+(light?'bg-white':'bg-slate-900')}>
           <Icon size={22} className={light?'text-indigo-600':'text-indigo-300'}/><span className="font-semibold text-sm">{label}</span>

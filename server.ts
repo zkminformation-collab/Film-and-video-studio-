@@ -348,7 +348,7 @@ app.use('/api/library-uploads', (_req, res) => {
 });
 
 // Shared Gemini Client on server-side
-const apiKey = process.env.GEMINI_API_KEY;
+const apiKey = process.env.GEMINI_API_KEY?.trim();
 let ai: GoogleGenAI | null = null;
 if (apiKey) {
   ai = new GoogleGenAI({
@@ -2193,8 +2193,30 @@ Respond in JSON with:
 });
 
 // 8. Provider Configuration Status Endpoint
+// Metadata only. Coalesce concurrent checks and avoid sending provider errors to clients.
+let geminiCheck: Promise<{state: string; checkedAt: number}> | undefined;
+let validUntil = 0;
+app.get('/api/providers/gemini/check', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!apiKey) return res.json({state:'missing_key', checkedAt:Date.now()});
+  if (!geminiCheck || Date.now() >= validUntil) {
+    validUntil = Date.now() + 30000;
+    geminiCheck = (async () => {
+      try {
+        const result = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+          headers: {'x-goog-api-key': apiKey!}, redirect:'error', signal:AbortSignal.timeout(8000)
+        });
+        const state = result.ok ? ((await result.json()).models?.length ? 'connected' : 'empty')
+          : result.status === 429 ? 'limited' : [400,401,403].includes(result.status) ? 'denied' : 'unavailable';
+        return {state, checkedAt:Date.now()};
+      } catch { return {state:'unavailable', checkedAt:Date.now()}; }
+    })();
+  }
+  return res.json(await geminiCheck);
+});
+
 app.get('/api/providers/status', (_req, res) => {
-  const hasGeminiKey = !!process.env.GEMINI_API_KEY;
+  const hasGeminiKey = Boolean(apiKey);
   const hasOpenRouterKey = Boolean(process.env.OPENROUTER_API_KEY?.trim());
   res.json({
     status: 'operational',
@@ -2207,8 +2229,8 @@ app.get('/api/providers/status', (_req, res) => {
         configured: hasGeminiKey,
         keySource: hasGeminiKey ? 'Environment Secret (Secure Backend)' : 'Missing Server Key',
         models: ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.1-flash-lite'],
-        status: hasGeminiKey ? 'Active & Connected' : 'Requires GEMINI_API_KEY',
-        latency: '340ms',
+        status: hasGeminiKey ? 'Configured · run live check' : 'Requires GEMINI_API_KEY',
+        latency: 'Not measured',
         type: 'Live AI'
       },
       {
@@ -3481,7 +3503,7 @@ cartoonProjectsRouter.post('/', async (req, res) => {
     });
     if (String(storyPrompt || '').trim()) {
       const minutes = Math.max(1, Math.min(180, Number(durationMinutes) || project.durationMinutes || 20));
-      const count = project.projectType === 'Short Cartoon Video'
+      const count = (minutes === 1 && /realistic[ -]*3d|3d[ -]*realistic/i.test(project.animationStyle)) || project.projectType === 'Short Cartoon Video'
         ? 1
         : minutes <= 5 ? 2 : minutes <= 10 ? 4 : minutes <= 15 ? 6 : minutes <= 20 ? 8 : minutes <= 30 ? 12 : minutes <= 60 ? 16 : 25;
       const request = readCartoonStoryRequest({
@@ -3493,6 +3515,7 @@ cartoonProjectsRouter.post('/', async (req, res) => {
       });
       const textProvider = ai;
       const plan = await createCartoonStoryPlan(request, {
+        durationMinutes: project.durationMinutes,
         language: project.language,
         style: project.animationStyle,
         aspect: project.aspectRatio,
@@ -3544,6 +3567,7 @@ cartoonProjectsRouter.post('/:id/story-plan', async (req, res) => {
     const request = readCartoonStoryRequest(req.body || {});
     const textProvider = ai;
     const plan = await createCartoonStoryPlan(request, {
+      durationMinutes: project.durationMinutes,
       language: project.language, style: project.animationStyle, aspect: project.aspectRatio,
     }, textProvider ? async contents => {
       const response = await textProvider.models.generateContent({
