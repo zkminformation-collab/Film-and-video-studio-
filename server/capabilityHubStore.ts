@@ -1,3 +1,4 @@
+import { renderInventory } from './renderInventory.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -89,7 +90,7 @@ function decodeDataUrl(dataUrl: string, maxBytes: number) {
 }
 
 export function getCapabilityHub(ownerUserId: string) {
-  return load(ownerUserId);
+  return {...load(ownerUserId), renders:renderInventory(DATA_DIR,ownerUserId)};
 }
 
 export function savePerformanceCapture(ownerUserId: string, input: Record<string, unknown>) {
@@ -297,13 +298,14 @@ export function runEndToEndTest(ownerUserId: string, input: Record<string, unkno
       project = undefined;
     }
   }
+  const render=renderInventory(DATA_DIR,ownerUserId).find(row=>row.id===projectId);
   const checks = [
     { name: 'Story and screenplay', passed: Boolean(project?.fullStory || project?.storyPlan), detail: project ? '' : 'No project selected' },
     { name: 'Character and scene plan', passed: Boolean(project?.characters?.length || project?.storyProduction) && Boolean(project?.scenes?.length), detail: '' },
     { name: 'Scene image assets', passed: Boolean(project?.scenes?.length && project.scenes.every((scene: any) => scene.storyImageUrl && scene.imageStatus === 'ready')), detail: '' },
     { name: 'Voice and subtitles', passed: Boolean(project?.scenes?.length && project.scenes.every((scene: any) => scene.dialogueAudioStatus === 'ready' && scene.subtitleStatus === 'ready')), detail: '' },
     { name: 'Final preview and approval', passed: Boolean(project?.previewGenerated && project?.finalApprovalConfirmed), detail: '' },
-    { name: 'Verified MP4', passed: Boolean(project?.renderJob?.verified && project?.renderJob?.status === 'completed'), detail: '' },
+    { name: 'Verified MP4', passed: Boolean(project?.renderJob?.verified && project?.renderJob?.status === 'completed' && render?.available), detail: render?.available ? '' : 'Missing local MP4 or size mismatch' },
   ];
   const state = load(ownerUserId);
   const record = {

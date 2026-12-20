@@ -76,3 +76,21 @@ test('provider check handles missing key, denial, throttling, network and a real
    assert.equal(calls,status?1:0)
  }
 })
+import {renderInventory} from '../server/renderInventory.ts'
+import {mkdtempSync,writeFileSync,mkdirSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+test('render inventory isolates owners and checks local files without deleting expired media',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'zk-inventory-'))
+ try{
+  const job={verified:true,status:'completed',renderedAt:'2026-01-01T00:00:00Z',fileSizeBytes:3}
+  const rows=['a','b','c'].map(id=>({id,ownerUserId:id==='b'?'two':'one',renderJob:job}))
+  mkdirSync(join(dir,'renders'))
+  writeFileSync(join(dir,'renders/a.mp4'),'abc')
+  writeFileSync(join(dir,'cartoon-projects.json'),JSON.stringify(rows))
+  const list=renderInventory(dir,'one',Date.parse(job.renderedAt)+81*86400000)
+  assert.deepEqual(list.map(i=>i.id),['a','c'])
+  assert.equal(list[0].remainingDays,0);assert.equal(list[0].available,true);assert.equal(list[1].available,false)
+  assert.equal(readFileSync(join(dir,'renders/a.mp4'),'utf8'),'abc')
+ }finally{rmSync(dir,{recursive:true,force:true})}
+})

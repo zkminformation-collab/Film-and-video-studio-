@@ -3,6 +3,7 @@ import { Activity, Box, Camera, CheckCircle2, Cpu, Database, FileText, ShieldChe
 import { useAuth } from '../../context/AuthContext';
 
 type HubState = {
+  renders?: Array<{id:string;name:string;bytes:number;available:boolean;remainingDays:number|null;expiresAt:string|null}>;
   performanceCaptures: Array<Record<string, any>>;
   transcriptEdits: Array<Record<string, any>>;
   assetVersions: Array<Record<string, any>>;
@@ -105,7 +106,7 @@ export const CapabilityHub: React.FC = () => {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Capability action failed.');
-      setState(data.state);
+      setState(previous=>({...data.state,renders:data.state.renders ?? previous.renders}));
       setNotice('Action completed successfully.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Capability action failed.');
@@ -121,7 +122,7 @@ export const CapabilityHub: React.FC = () => {
     face: state.faceChecks.length,
     providers: state.providerSwitches.length,
     workers: state.workers.length,
-    storage: state.retentionItems.length,
+    storage: state.renders?.length ?? 0,
     test: state.endToEndTests.length,
   }), [state]);
 
@@ -247,7 +248,17 @@ export const CapabilityHub: React.FC = () => {
 
         {tab === 'storage' && (
           <section className={panelClass}>
-            <h2 className="font-bold">Storage and 80-Day Auto Delete</h2>
+            <h2 className="font-bold">ಸ್ಥಳೀಯ MP4 · 80 ದಿನಗಳ ಸಂಗ್ರಹಣೆ</h2>
+            <button type="button" onClick={()=>void load()} className="underline">ಮರುಪರಿಶೀಲಿಸಿ</button>
+            <p>{state.renders?.length ?? 0} ರೆಂಡರ್‌ಗಳು · {((state.renders??[]).reduce((n,item)=>n+item.bytes,0)/1048576).toFixed(2)} MiB</p>
+            {state.renders?.map(row=><div key={row.id} className="rounded-lg border border-slate-700 p-3 text-sm">
+              <div>{row.name} · {(row.bytes/1048576).toFixed(2)} MiB</div>
+              <span className={!row.available || (row.remainingDays??81)<=10?'text-amber-300':'text-teal-300'}>
+                {!row.available?'ಫೈಲ್ ಇಲ್ಲ ಅಥವಾ ಗಾತ್ರ ಬದಲಾಗಿದೆ':row.remainingDays===null?'ದಿನಾಂಕ ಲಭ್ಯವಿಲ್ಲ':row.remainingDays===0?'80 ದಿನಗಳು ಮುಗಿದಿವೆ':row.remainingDays+' ದಿನ ಬಾಕಿ'}
+              </span>
+              {row.expiresAt && <span> · {new Date(row.expiresAt).toLocaleDateString('kn-IN')}</span>}
+            </div>)}
+            <p>ಈ ಪಟ್ಟಿ ಫೈಲ್ ಅಳಿಸುವುದಿಲ್ಲ. ಕೆಳಗಿನ ಮಾದರಿ ದಾಖಲಾತಿಗಳು ಪ್ರತ್ಯೇಕವಾಗಿವೆ.</p>
             <div className="flex gap-2">
               <input className={inputClass} value={retentionName} onChange={e => setRetentionName(e.target.value)} />
               <button disabled={busy} onClick={() => post('retention', { action: 'add', name: retentionName })} className="shrink-0 rounded-lg bg-cyan-500 px-4 py-2 text-sm font-bold text-slate-950">Add 80-Day Item</button>

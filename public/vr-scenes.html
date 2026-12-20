@@ -9,7 +9,7 @@ header,footer,aside,section{position:fixed}header,footer{display:flex;align-item
 <header><button id="pick">ಪಾತ್ರಗಳು</button><button id="vr" >VR • OFF</button><button id="cfg">⚙</button><select hidden id="role"></select><label class="btn">+ ವಿಡಿಯೋ<input type=file accept="video/*" hidden></label>
 <button id="youtube">YouTube ↗</button><select id="mode"><option>Original</option><option>SBS</option><option>Top-Bottom</option><option>360°</option><option>360° SBS</option><option>360° TB</option></select>
 <button id="center">◎ ಕೇಂದ್ರ</button></header>
-<footer><button id="play">▶</button><button id="back">−10</button><span id="clock">0:00</span><input type=range id="seek" min=0 max=1 step=".01" value=0><button id="next">+10</button><select id="speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><button id="hide">ಪೂರ್ಣ ಪರದೆ</button></footer>
+<footer><button id="play">▶</button><button id="prevCut" title="ಹಿಂದಿನ ದೃಶ್ಯ">⏮</button><button id="back">−10</button><span id="clock">0:00</span><input type=range id="seek" min=0 max=1 step=".01" value=0><button id="next">+10</button><button id="nextCut" title="ಮುಂದಿನ ದೃಶ್ಯ">⏭</button><select id="speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><button id="hide">ಪೂರ್ಣ ಪರದೆ</button></footer>
 <aside hidden><b>VR • ಹೊಂದಾಣಿಕೆ</b><label><input type="checkbox" checked id="auto"> ಸ್ವಯಂ ಪೂರ್ಣ ಪರದೆ</label><label><input type="checkbox" id="mask"> ವೃತ್ತಾಕಾರದ ಲೆನ್ಸ್</label><label><input type=checkbox id="gyro"> ತಲೆ ಚಲನೆ / 360°</label><label><input type=checkbox id="swap"> ಕಣ್ಣು ಅದಲು ಬದಲು</label><label><input type=checkbox id="grid"> ಹೊಂದಾಣಿಕೆ ಗೆರೆಗಳು</label><div id="ranges"></div><button id="reset">Reset</button> <button id="done">ಮುಚ್ಚಿ</button><p>ಬದಲಾವಣೆಗಳು ಸ್ವಯಂ ಉಳಿಯುತ್ತವೆ. ಪಾತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಮೂಲ ವಿಡಿಯೋ ಬಳಸಿ. ವಿಡಿಯೋ ಆಯ್ಕೆ ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ.</p></aside><div id="msg"></div>
 <script>
 const $=s=>document.querySelector(s),id=s=>$('#'+s),v=$('video'),c=$('canvas'),panel=$('aside'),role=id('role'),mode=id('mode'),files={},controls={}
@@ -287,6 +287,14 @@ id('scan').onclick=async()=>{
  }catch{log.textContent='ಸ್ಕ್ಯಾನ್ ಪೂರ್ಣವಾಗಿಲ್ಲ'}
  finally{locks.forEach(el=>el.disabled=false);id('cancel').hidden=true;shot.style.pointerEvents='';scanning=false;v.currentTime=t;summary()}
 }
+function jumpCut(direction){
+ if(!clips)return note('ಮೊದಲು ಪಾತ್ರಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ')
+ const current=clips.findIndex(([,end])=>end>v.currentTime)
+ const index=current<0?clips.length:current
+ v.currentTime=clips[Math.max(0,Math.min(clips.length-1,index+direction))][0]
+}
+id('prevCut').onclick=()=>jumpCut(-1)
+id('nextCut').onclick=()=>jumpCut(1)
 function watch(a){
  id('seek').max=a?filteredTime(a,duration):duration
  clips=a;finished=false;returnTime=a?a[0][0]:0
