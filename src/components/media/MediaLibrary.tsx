@@ -1,3 +1,4 @@
+import { scopeMedia, type SourceFilter } from './mediaScope';
 import { ProductionAssetWorkspace, productionLibraryAssetCount } from './ProductionAssetWorkspace';
 import { ManhwaStudio } from '../manhwa/ManhwaStudio';
 import React, { useState, useRef, useEffect } from 'react';
@@ -51,9 +52,10 @@ import {
   COMPLETE_MEDIA_CATALOG,
   UniversalAsset,
   AssetCategory,
-  AssetSource,
   AssetCollection 
 } from '../../data/libraryData';
+
+const sampleIds = new Set(COMPLETE_MEDIA_CATALOG.map(asset => asset.id));
 
 interface MediaLibraryProps {
   backgrounds?: boolean;
@@ -95,11 +97,11 @@ function fromLibraryRecord(item: LibraryUploadedAsset): UniversalAsset {
 
 export const MediaLibrary: React.FC<MediaLibraryProps> = (props) => {
   const { firebaseUser } = useAuth();
-  return <MediaLibraryWorkspace key={firebaseUser?.uid || 'guest'} {...props} />;
+  return <MediaLibraryWorkspace key={(firebaseUser?.uid || 'guest') + (props.backgrounds ? '-backgrounds' : '-media')} {...props} />;
 };
 
 const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSendToEditor, onNavigate, backgrounds }) => {
-  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa' | 'production'>(backgrounds ? 'studio_vault' : 'free_library');
+  const [libraryView, setLibraryView] = useState<'free_library' | 'studio_vault' | 'manhwa' | 'production'>('studio_vault');
   const { firebaseUser, studioMediaReady, cloudAssets, saveLibraryAsset, deleteLibraryAsset } = useAuth();
   const [catalog, setCatalog] = useState<UniversalAsset[]>(COMPLETE_MEDIA_CATALOG);
   const [collections, setCollections] = useState<AssetCollection[]>(INITIAL_COLLECTIONS);
@@ -168,14 +170,14 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
     return () => controller.abort();
   }, [firebaseUser, studioMediaReady]);
   const [selectedCategory, setSelectedCategory] = useState<AssetCategory | 'all'>(backgrounds ? 'background' : 'all');
-  const [selectedSource, setSelectedSource] = useState<AssetSource | 'all'>('all');
+  const [selectedSource, setSelectedSource] = useState<SourceFilter>(backgrounds ? 'all' : 'studio');
   const [selectedCollection, setSelectedCollection] = useState<string | 'all'>('all');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   
   // Active Selected Asset
-  const [selectedAsset, setSelectedAsset] = useState<UniversalAsset | null>(COMPLETE_MEDIA_CATALOG[0] || null);
+  const [selectedAsset, setSelectedAsset] = useState<UniversalAsset | null>(null);
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   
@@ -288,9 +290,9 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
   );
 
   // Filter Catalog
-  const filteredAssets = catalog.filter((asset) => {
+  const visibleCatalog = scopeMedia(catalog, selectedSource, sampleIds);
+  const filteredAssets = visibleCatalog.filter((asset) => {
     const matchCategory = selectedCategory === 'all' || asset.category === selectedCategory;
-    const matchSource = selectedSource === 'all' || asset.source === selectedSource;
     const matchCollection = selectedCollection === 'all' || asset.collection === selectedCollection;
     const matchProject = selectedProjectId === 'all' || asset.projectId === selectedProjectId;
     const matchFav = !showFavoritesOnly || asset.isFavorite;
@@ -303,7 +305,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
       (asset.projectName || '').toLowerCase().includes(q) ||
       asset.tags.some((t) => t.toLowerCase().includes(q));
 
-    return matchCategory && matchSource && matchCollection && matchProject && matchFav && matchSearch;
+    return matchCategory && matchCollection && matchProject && matchFav && matchSearch;
   });
 
   const notify = (msg: string) => {
@@ -330,7 +332,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
     setCatalog((prev) => {
       const next = prev.filter((a) => a.id !== assetId);
       if (selectedAsset?.id === assetId) {
-        setSelectedAsset(next[0] || null);
+        setSelectedAsset(null);
       }
       return next;
     });
@@ -545,6 +547,12 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
   const addLibraryRecord = (record: LibraryUploadedAsset) => {
     const asset = fromLibraryRecord(record);
     setCatalog(prev => [asset, ...prev.filter(item => item.id !== asset.id)]);
+    setSelectedSource('studio');
+    setSelectedProjectId('all');
+    setSelectedCategory('all');
+    setSelectedCollection('all');
+    setShowFavoritesOnly(false);
+    setSearchQuery('');
     setSelectedAsset(asset);
     return asset;
   };
@@ -732,8 +740,8 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
   };
 
   const libraryTabs = [
-    { id: 'free_library', title: 'Unified Free Asset Library (Lottie · 3D · VFX · Audio · Video · Tools)' },
-    { id: 'studio_vault', title: 'Studio Media Vault & Uploads' },
+    { id: 'studio_vault', title: 'Media Library · ಮೀಡಿಯಾ' },
+    { id: 'free_library', title: 'Free Assets' },
 
     { id: 'production', title: 'Production Assets (' + productionLibraryAssetCount.toLocaleString('en-IN') + ')' },
   ] as const;
@@ -851,9 +859,10 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
             )}
           </div>
 
-          {/* 4 Asset Source Selector (Zero-Pill discipline compliant) */}
-          <div className="flex items-center gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-xl">
+          {/* Keep the starter catalog available separately from project media. */}
+          <div className="flex items-center gap-1 p-0.5 bg-slate-950 border border-slate-800 rounded-xl overflow-x-auto max-w-full shrink-0 whitespace-nowrap">
             {[
+              { id: 'studio', label: 'ಸ್ಟುಡಿಯೋ ಮೀಡಿಯಾ' },
               { id: 'all', label: 'All Sources' },
               { id: 'builtin', label: '1. Built-in' },
               { id: 'licensed', label: '2. Licensed Online' },
@@ -865,7 +874,8 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
                 key={src.id}
                 onClick={() => {
                   soundFx.playScannerBeep();
-                  setSelectedSource(src.id as any);
+                  setSelectedSource(src.id as SourceFilter);
+                  setSelectedAsset(null);
                 }}
                 className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-all ${
                   selectedSource === src.id
@@ -945,12 +955,12 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
                 : 'bg-slate-950/80 text-slate-400 hover:text-white hover:bg-slate-900'
             }`}
           >
-            All {ASSET_CATEGORIES.length} Libraries ({catalog.length})
+            ಎಲ್ಲ ವಿಭಾಗಗಳು ({visibleCatalog.length})
           </button>
 
           {ASSET_CATEGORIES.map((cat) => {
             const isCatActive = selectedCategory === cat.id;
-            const countInCat = catalog.filter((c) => c.category === cat.id).length;
+            const countInCat = visibleCatalog.filter((c) => c.category === cat.id).length;
             return (
               <button
                 key={cat.id}
@@ -1003,7 +1013,7 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
                 }`}
               >
                 <span>All Projects</span>
-                <span className="text-[10px] font-mono text-slate-500">{catalog.length}</span>
+                <span className="text-[10px] font-mono text-slate-500">{visibleCatalog.length}</span>
               </button>
 
               {collections.map((col) => (
@@ -1030,22 +1040,9 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
             </div>
           </div>
 
-          {/* Storage & Licensing Status Bar */}
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-2 text-[10px] font-mono text-slate-400">
-            <div className="flex items-center justify-between text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Cloud Storage</span>
-              </span>
-              <span className="text-cyan-400 font-bold">4.2 / 50 GB</span>
-            </div>
-            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-500 to-cyan-400 h-full w-[12%]" />
-            </div>
-            <div className="flex items-center justify-between text-[9px] text-slate-500 pt-1">
-              <span>Sync: Real-time</span>
-              <span className="text-emerald-400 font-bold">● Connected</span>
-            </div>
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300">
+            <HardDrive className="inline w-4 h-4 mr-2" />
+            ಸ್ಟುಡಿಯೋ ಮೀಡಿಯಾ · {scopeMedia(catalog, 'studio', sampleIds).length}
           </div>
         </div>
 
@@ -1071,14 +1068,16 @@ const MediaLibraryWorkspace: React.FC<MediaLibraryProps> = ({ activeFilm, onSend
             {filteredAssets.length === 0 ? (
               <div className="p-16 border-2 border-dashed border-slate-800 rounded-2xl text-center space-y-3">
                 <FolderOpen className="w-10 h-10 text-purple-400 mx-auto" />
-                <h3 className="text-sm font-bold text-white">No Assets Match Filters</h3>
+                <h3 className="text-sm font-bold text-white">ಈ ಆಯ್ಕೆಯಲ್ಲಿ ಮೀಡಿಯಾ ಲಭ್ಯವಿಲ್ಲ</h3>
+                <button type="button" className="rounded-lg bg-amber-400 px-4 py-2 text-black" onClick={()=>openUpload('auto')}>+ ಅಪ್‌ಲೋಡ್</button>
                 <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Try clearing search filters or use "AI Asset Creator" above to synthesize brand new assets on demand.
+                  ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಬೇರೆ ವಿಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
                 </p>
                 <button
                   onClick={() => {
                     setSelectedCategory('all');
                     setSelectedSource('all');
+                    setSelectedProjectId('all');
                     setSelectedCollection('all');
                     setShowFavoritesOnly(false);
                     setSearchQuery('');

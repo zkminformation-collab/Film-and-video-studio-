@@ -15,7 +15,7 @@ export const studioMenu = [
   ['vfx','SFX & VFX',Sparkles],
   ['ai_wizard','3D Video Creator',Clapperboard],
   ['editor','Video Editor',Film],
-  ['media','Asset Library',Library],
+  ['media','Media Library',Library],
   ['cartoon_creator','My Projects',FolderOpen],
   ['export','Downloads',Download],
   ['settings','Settings',Settings],

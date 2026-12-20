@@ -1,9 +1,9 @@
 import { ScenePictureLibrary } from './ScenePictureLibrary';
 import { useMemo, useState } from 'react';
 import { builtinProductionAssets, type ProductionAssetFolder } from '../../data/builtinProductionAssets';
-import { productionAssetVariants } from '../../data/productionAssetVariants';
 
-const assets = [...builtinProductionAssets, ...productionAssetVariants];
+
+const assets = builtinProductionAssets;
 const folders = ['VFX', 'Audio', 'Video', 'Film Production'] as const;
 const pageSize = 24;
 
@@ -30,7 +30,7 @@ export function ProductionAssetWorkspace() {
         <h2 className="text-lg font-semibold">Production Assets · {assets.length.toLocaleString('en-IN')}</h2>
         <div className="flex flex-wrap gap-2 text-sm">
           <label className="grid gap-1">Search assets
-            <input value={query} placeholder="Fire, rain, WAV, variant 032"
+            <input value={query} placeholder="Fire, rain, WAV, storyboard"
               onChange={event => { setQuery(event.target.value); setPage(0); }}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" />
           </label>
