@@ -104,6 +104,7 @@ export interface CartoonSceneItem {
   production?: CartoonStoryScene;
   originalImageUrl?: string;
   imageProvider?: string;
+  explicitStoryboardDraft?: boolean;
   motionChoice?: MotionChoice;
   originalVideoUrl?: string;
   videoClipUrl?: string;
@@ -1168,6 +1169,8 @@ function loadProjectsDb(): CartoonFilmProject[] {
         // Remove only obsolete draft image links. Preserve uploads, clips and exports.
         for (const scene of p.scenes || []) {
           if (scene.imageProvider !== 'Studio illustrated storyboard draft') continue;
+          // Step 7 reloads Step 6. Only retain explicitly requested, present draft files.
+          if (scene.explicitStoryboardDraft && plannedAssetPath(scene.storyImageUrl, '.png')) continue;
           if (p.thumbnailUrl === scene.storyImageUrl) p.thumbnailUrl = '';
           scene.storyImageUrl = '';
           scene.imageProvider = undefined;
@@ -1938,6 +1941,7 @@ export async function preparePlannedCartoonMedia(
             requiresCharacterMotion(project) || preservesLiveActionStyle(project.animationStyle));
           patches.set(scene.id, {
             originalImageUrl: original, imageProvider: provider, storyImageUrl: url, imageStatus: 'ready',
+            explicitStoryboardDraft: Boolean(options?.allowStoryboardDraft && provider === 'Studio illustrated storyboard draft'),
             videoClipStatus: 'pending', videoClipUrl: undefined, vfxStatus: 'pending', syncStatus: 'pending',
             lastError: undefined,
           });
