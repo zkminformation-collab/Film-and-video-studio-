@@ -1,3 +1,4 @@
+import { BloggerDraftPanel } from './BloggerDraftPanel';
 import {ProfileModel} from './ProfileModel';
 import {leadShapes} from './bodyShape';
 import {CharacterEditor} from './CharacterEditor';
@@ -3409,6 +3410,9 @@ const CartoonCreatorWorkspace: React.FC<CartoonCreatorStudioProps & { user: User
                             </span>
                           )}
                         </div>
+                        {activeProject.renderJob.verified && (
+                          <BloggerDraftPanel key={activeProject.id} filmTitle={activeProject.name} />
+                        )}
                       </div>
                     </div>
                   </div>
