@@ -1,0 +1,1 @@
+{"name":"zkmap-shorts","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"start":"node server.mjs","build":"node --check server.mjs && node --check studio.js"}}
