@@ -75,3 +75,18 @@ assert.equal(blend({},{timestamp:0,duration:.04},true).length,1)
 assert.equal(blend({},{timestamp:.04,duration:.04},false)[0].timestamp,.02)
 assert.equal(blend({},{timestamp:.08,duration:.04},true).length,1)
 console.log('Motion, tracking, cuts, detection decoding and intermediate timestamps passed')
+import {stereoPair,calibrate} from './stereo.mjs'
+const rgb=new Uint8ClampedArray(400*4)
+for(let i=0;i<400;i++){rgb[4*i]=i%200;rgb[4*i+3]=255}
+const depth={W:2,H:1,data:new Uint8Array([255,255])}
+const params={baseline:64,offset:0,fill:true,strength:.02,swap:false}
+const pair=opt=>stereoPair(rgb,200,2,depth,opt,calibrate(depth,false))
+assert.equal(pair(params)[400],98)
+assert.equal(pair(params)[1200],102)
+assert.equal(pair({...params,swap:true})[400],102)
+assert.equal(pair({...params,strength:0})[400],100)
+assert.equal(pair({...params,offset:.25})[400],99)
+assert.equal(pair(params)[4*(200+199)],199)
+assert.equal(pair({...params,fill:false})[4*(200+199)],0)
+assert.equal(calibrate(depth,true).center,1)
+console.log('Stereo direction, convergence, strength, eye order, filling and calibration passed')

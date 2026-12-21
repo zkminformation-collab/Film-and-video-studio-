@@ -1,7 +1,8 @@
+import {renderStereo} from './stereo.mjs'
+let stillStereo
 import {surface,gray,motion,follow,detect} from './vision.mjs'
 import {processing,cadence} from './process.mjs'
 import {presets,dimensions,atTime,playerModes} from './modes.mjs'
-import {estimator} from './depth.mjs'
 let keys=[],transfer
 const newView=f=>['interactive','scene'].includes(f)
 const special=f=>['ai','180','180sbs','180tb','360','360sbs','360tb'].includes(f)
@@ -12,11 +13,16 @@ import {createProjector} from './panorama.mjs'
 const $=id=>document.getElementById(id),v=$('movie'),c=$('screen'),ctx=c.getContext('2d',{alpha:false}),out=$('output')
 const note=t=>$('status').textContent=t
 let file,ready=false,original=false,busy=false,job,cancelled=false,raf,project,link,result
-const settings=()=>({format:$('format').value,encode:special($('format').value),strength:+$('strength').value/1000,mode:$('mode').value,zoom:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
+const outputMode=()=> $('format').value==='ai'?$('projection').value:$('format').value
+function stereo(target,source,opt,previous,eye='pair'){
+ if(opt.projection!=='sbs'&&eye==='pair')project??=createProjector()
+ return renderStereo(target,source,opt,previous,eye,project)
+}
+const settings=()=>({projection:$('projection').value,format:$('format').value,encode:special($('format').value),strength:+$('strength').value/1000,baseline:+$('baseline').value,offset:+$('offset').value/100,auto:$('autoDepth').checked,fill:$('fill').checked,mode:$('mode').value,zoom:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
 const time=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
 const pano=m=>/^(180|360)/.test(m)
 function frame(target,source,w,h,opt,sample=false){
- if((pano(opt.mode)||opt.encode)&&!newView(opt.format)&&!["tb","full"].includes(opt.format)){
+ if(opt.format!=='ai'&&(pano(opt.mode)||opt.encode)&&!newView(opt.format)&&!["tb","full"].includes(opt.format)){
   project??=createProjector()
   project(source,target,opt)
  }else{
@@ -31,6 +37,9 @@ function preview(){
  if(!ready||v.readyState<2||original)return
  try{
   const opt=settings()
+  if(opt.format==='ai'&&v.paused&&stillStereo&&Math.abs(stillStereo.t-v.currentTime)<.0001){
+   stereo(ctx,stillStereo.img,{...opt,depth:stillStereo.depth},null,$('eye').value);return
+  }
   if(opt.format==='pov'&&!v.paused)Object.assign(opt,atTime(keys,v.currentTime,opt))
   frame(ctx,v,v.videoWidth,v.videoHeight,opt)
  }catch(e){v.pause();note(e.message)}
@@ -82,12 +91,22 @@ $('estimate').onclick=async()=>{
  if(!ready||busy||v.readyState<2)return note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')
  v.pause();switchView(false);lock(true);cancelled=false;note('AI ಆಳವನ್ನು ಅಂದಾಜಿಸುತ್ತಿದೆ…')
  try{
-  const depth=await estimator()(v,v.videoWidth,v.videoHeight)
-  if(!cancelled){frame(ctx,v,v.videoWidth,v.videoHeight,{...settings(),depth});note('ಈ ಫ್ರೇಮ್‌ನ AI ನೋಟ ಸಿದ್ಧ.')}
+  const fx=effects(),t=v.currentTime
+  if(fx.up&&v.videoWidth*v.videoHeight>1280*720)throw Error('AI 2× ಗೆ 720p ಅಥವಾ ಚಿಕ್ಕ ಮೂಲ ಆರಿಸಿ.')
+  const {img,depth}=await processing(fx)(v,t)
+  if(!cancelled){stillStereo={t,img,depth};preview();note('AI ನೋಟ ಸಿದ್ಧ. ಎಡ ಮತ್ತು ಬಲ ಕಣ್ಣುಗಳ ನೋಟ ಪರಿಶೀಲಿಸಿ.')}
  }catch(e){note('AI ಪೂರ್ವವೀಕ್ಷಣೆ ವಿಫಲ. '+e.message)}
  finally{lock(false);if(cancelled)note('ರದ್ದು ಮಾಡಲಾಗಿದೆ.')}
 }
+$('standard').onclick=()=>{
+ $('projection').value='sbs';$('baseline').value=64;$('strength').value=12;$('offset').value=0;$('eye').value='pair'
+ $('autoDepth').checked=$('fill').checked=true;$('swap').checked=false;change()
+}
 function change(){
+ $('gaintext').textContent=$('strength').value+' / 25'
+ $('basetext').textContent=$('baseline').value+' mm'
+ $('offsettext').textContent=$('offset').value+'%'
+
  const m=$('mode').value
  $('hint').textContent=pano(m)?'Equirectangular ವಿಡಿಯೋ ಮಾತ್ರ. ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ. ಆಯ್ದ ದಿಕ್ಕಿನ ಒಂದೇ ನೋಟ ಎರಡೂ ಕಣ್ಣುಗಳಿಗೆ ಉಳಿಯುತ್ತದೆ.':m==='flat'?'ಎರಡೂ ಕಣ್ಣುಗಳಿಗೆ ಒಂದೇ ದೃಶ್ಯ. ಹೊಸ ಆಳ ಅಥವಾ 360° ದೃಶ್ಯ ಸೃಷ್ಟಿಯಾಗುವುದಿಲ್ಲ.':'ಎರಡು ಕ್ಯಾಮೆರಾಗಳ ಮೂಲ ದೃಶ್ಯಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಜೋಡಿಸಲಾಗುತ್ತದೆ.'
  const opt=settings()
@@ -104,9 +123,9 @@ function change(){
  else if(opt.encode)$('hint').textContent='ಮೂಲದಲ್ಲಿ ಕಾಣದ ಭಾಗಗಳು ಕಪ್ಪಾಗಿರುತ್ತವೆ. ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಸರಿಯಾದ 180° ಅಥವಾ 360° ಮೋಡ್ ಆರಿಸಿ.'
  else if(f==='tb'||f==='full')$('hint').textContent='ಪ್ರತಿ ಕಣ್ಣಿಗೆ 16∶9 ಚೌಕಟ್ಟು. ಮೂಲದ ಅನುಪಾತ ಉಳಿಯುತ್ತದೆ.'
  $('size').disabled=$('sound').disabled=$('zoom').disabled=live
- $('sphere').hidden=!pano(m)||live;$('swaprow').hidden=['flat','180','360'].includes(m)
- for(const o of $('size').options)o.textContent=dimensions(+o.value,opt.format).join(' × ')
- const [cw,ch]=dimensions(1280,opt.format)
+ $('sphere').hidden=!pano(m)||live;$('swaprow').hidden=f!=='ai'&&['flat','180','360'].includes(m)
+ for(const o of $('size').options)o.textContent=dimensions(+o.value,outputMode()).join(' × ')
+ const [cw,ch]=dimensions(1280,outputMode())
  if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  $('yaw').min=m.startsWith('180')?-90:-180;$('yaw').max=m.startsWith('180')?90:180
  $('angle').textContent=$('yaw').value+'° / '+$('pitch').value+'°';$('percent').textContent=$('zoom').value+'%'
@@ -116,6 +135,8 @@ function change(){
 $('settings').oninput=e=>{
  const id=e.target.id
  if(id==='analysis')return
+ if(id==='eye'){switchView(false);return}
+ if(['layer','expand','up','threshold','mode','preset','format'].includes(id))stillStereo=null
  if(id==='preset'&&e.target.value!==''){
   const [m,f]=presets[e.target.value]
   $('mode').value=m;$('format').value=f;$('yaw').value=$('pitch').value=0;$('zoom').value=100;$('swap').checked=false
@@ -150,10 +171,11 @@ function effects(){
  stable:flat&&$('stable').checked,expand:flat&&$('expand').checked,up:flat&&$('up').checked,blend:flat&&$('blend').checked,stereo:$('format').value==='ai'}
 }
 function cleanLab(){
+ stillStereo=null
  anchor=null;visual.hidden=true;$('png').hidden=true;$('cuts').replaceChildren();report('')
  if(stillURL)URL.revokeObjectURL(stillURL);stillURL=null
 }
-$('resetfx').onclick=()=>{for(const k of ['stable','blend','expand','up'])$(k).checked=false;$('layer').value='none';change()}
+$('resetfx').onclick=()=>{stillStereo=null;for(const k of ['stable','blend','expand','up'])$(k).checked=false;$('layer').value='none';change()}
 function photo(img){
  const width=512,height=Math.max(1,Math.round(width*(img.videoHeight||img.height)/(img.videoWidth||img.width)))
  visual.width=width;visual.height=height;visual.hidden=false;paint.drawImage(img,0,0,width,height)
@@ -367,13 +389,14 @@ $('action').onclick=async()=>{
  const f=$('format').value
  if(newView(f)){v.pause();openCinema(file,playerModes[$('mode').value],f==='scene');return}
  v.pause();clearResult();lock(true);cancelled=false;$('progress').value=0;note('ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿ ಪರಿಶೀಲನೆ…')
- const opt=settings(),[w,h]=dimensions(+$('size').value,opt.format)
+ const opt=settings(),[w,h]=dimensions(+$('size').value,outputMode())
  let input,check,wake,storage
  try{
   const start=$('begin').valueAsNumber,end=$('end').valueAsNumber
   checkClip(start,end,v.duration)
   const fx=effects(),processImage=fx.stereo||fx.mask||fx.map||fx.up||fx.stable||fx.expand||fx.blend?processing(fx):null
   if(fx.up&&v.videoWidth*v.videoHeight>1280*720)throw Error('AI 2× ಗೆ 720p ಅಥವಾ ಚಿಕ್ಕ ಮೂಲ ಆರಿಸಿ.')
+  let calibration
   const interpolate=fx.blend?cadence(VideoSample):null
   const path=keys
   if(opt.format==='pov'&&!path.length)throw Error('ಕನಿಷ್ಠ ಒಂದು ದಿಕ್ಕಿನ ಗುರುತು ಸೇರಿಸಿ.')
@@ -403,8 +426,8 @@ $('action').onclick=async()=>{
      const img=fxFrame?.img||temp
      if(cancelled)return null
      cut=fxFrame?.flow.cut
-     if(fx.stereo)view.depth=fxFrame.depth
-     frame(dst,img,img.width,img.height,view)
+     if(fx.stereo)calibration=stereo(dst,img,{...view,depth:fxFrame.depth},cut?null:calibration)
+     else frame(dst,img,img.width,img.height,view)
     }else frame(dst,sample,sw,sh,opt,true)
     return interpolate?interpolate(cv,sample,cut):cv
    }
@@ -415,7 +438,7 @@ $('action').onclick=async()=>{
   job.onProgress=p=>{if(!cancelled){$('progress').value=p;note('MP4 ತಯಾರಾಗುತ್ತಿದೆ · '+Math.floor(p*100)+'%')}}
   await job.execute()
   if(cancelled)return
-  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB',normal:'2D',ai:'AI-3D-SBS',tb:'TB',full:'Full-SBS','360':'360-Mono','360sbs':'360-SBS','360tb':'360-TB',pov:'POV'})[opt.format]+'.mp4'
+  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB',normal:'2D',ai:'AI-3D-'+opt.projection.toUpperCase(),tb:'TB',full:'Full-SBS','360':'360-Mono','360sbs':'360-SBS','360tb':'360-TB',pov:'POV'})[opt.format]+'.mp4'
   const mp4=new File([storage.handle?await storage.handle.getFile():output.target.buffer],name,{type:'video/mp4'})
   check=read(mp4)
   const video=await check.getPrimaryVideoTrack(),sound=await check.getPrimaryAudioTrack()
@@ -438,7 +461,7 @@ function openCinema(file,index,scene=false){
  player=window.open('/cinema/?receive=1','zkmapCinema')
  if(!player){transfer=null;note('Cinema ತೆರೆಯಲು ಪಾಪ್‌ಅಪ್ ಅನುಮತಿಸಿ.')}
 }
-$('watch').onclick=()=>{out.pause();openCinema(result,playerModes[$('format').value])}
+$('watch').onclick=()=>{out.pause();openCinema(result,playerModes[outputMode()])}
 window.addEventListener('message',e=>{
  if(transfer&&player&&e.origin===location.origin&&e.source===player&&e.data==='vr-ready'){
   player.postMessage(transfer,location.origin);transfer=null

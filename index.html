@@ -30,7 +30,20 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 <option value="360">360° Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option>
 <option value="full">Full SBS</option><option value="tb">Top-Bottom</option><option value="normal">ಸಾಮಾನ್ಯ MP4</option><option value="pov">POV · ದಿಕ್ಕಿನ ಗುರುತುಗಳು</option>
 <option value="ai">AI 3D · SBS</option><option value="interactive">Interactive VR</option><option value="scene">3D ಪರಿಸರ · PLY</option></select>
-<div id="depthpanel" hidden><label>AI ಆಳ <input type="range" min="1" max="25" value="12" id="strength"></label><button id="estimate">ಈ ಫ್ರೇಮ್‌ಗೆ AI ಪ್ರಯೋಗಿಸಿ</button><p class="muted">ಮೊದಲ ಬಾರಿ ಸುಮಾರು 24 MB ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. AI ಪೂರ್ವವೀಕ್ಷಣೆ ಒಂದೇ ಫ್ರೇಮ್‌ಗೆ. ರಫ್ತಿನಲ್ಲಿ ಪ್ರತಿ ಫ್ರೇಮ್‌ಗೆ ಆಳ ಅಂದಾಜಿಸಲಾಗುತ್ತದೆ.</p></div>
+<div id="depthpanel" hidden>
+<h2>04 · AI Stereo 3D</h2>
+<p class="muted">ಒಂದು ಕ್ಯಾಮೆರಾದ ವಿಡಿಯೋದಿಂದ ಅಂದಾಜು ಎಡ ಮತ್ತು ಬಲ ನೋಟಗಳನ್ನು ತಯಾರಿಸಿ. ಎರಡು ಕ್ಯಾಮೆರಾಗಳ ವಿಡಿಯೋ ಇದ್ದರೆ ಮೂಲ ಪ್ರಕಾರದಲ್ಲಿ 3D SBS ಅಥವಾ Top-Bottom ಆಯ್ಕೆ ಮಾಡಿ.</p>
+<label for="projection">3D ಕ್ಯಾಮೆರಾ ಪ್ರೊಜೆಕ್ಷನ್</label><select id="projection"><option value="sbs">ಹೆಡ್‌ಸೆಟ್ SBS</option><option value="180sbs">180° SBS</option><option value="360tb">360° Top-Bottom</option></select>
+<p class="muted">180° ಮತ್ತು 360° ರಫ್ತಿನಲ್ಲಿ ಮೂಲ ವಿಡಿಯೋ ಮುಂಭಾಗದಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಕಾಣದ ಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ. ಪ್ರತ್ಯೇಕ ಕಣ್ಣುಗಳ ಪೂರ್ವವೀಕ್ಷಣೆ ಪ್ರೊಜೆಕ್ಷನ್‌ಗೆ ಮುಂಚಿನದು.</p>
+<label>ಆಳದ ತೀವ್ರತೆ <span id="gaintext"></span><input type="range" min="0" max="25" value="12" id="strength"></label>
+<label>ವರ್ಚುವಲ್ ಕ್ಯಾಮೆರಾ ಅಂತರ <span id="basetext"></span><input type="range" min="50" max="78" value="64" id="baseline"></label>
+<label>ಪ್ಯಾರಲ್ಯಾಕ್ಸ್ · ಹೊಂದಾಣಿಕೆ <span id="offsettext"></span><input type="range" min="-30" max="30" value="0" id="offset"></label>
+<label><input id="autoDepth" type="checkbox" checked> ಆಳ ಸ್ವಯಂ ಸರಿಪಡಿಸಿ</label>
+<label><input id="fill" type="checkbox" checked> ಅಂಚಿನ ಖಾಲಿ ಜಾಗ ತುಂಬಿಸಿ</label>
+<label for="eye">ಪೂರ್ವವೀಕ್ಷಣೆ ಮಾತ್ರ</label><select id="eye"><option value="pair">ಎಡ + ಬಲ · SBS</option><option value="left">ಎಡ ಕಣ್ಣು</option><option value="right">ಬಲ ಕಣ್ಣು</option></select>
+<button id="estimate">ಈ ಫ್ರೇಮ್‌ಗೆ AI ಪ್ರಯೋಗಿಸಿ</button> <button id="standard">ಮರುಹೊಂದಿಸಿ</button>
+<p class="muted">ಮೊದಲ ಬಾರಿ ಸುಮಾರು 24 MB ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. ವಿರಾಮದಲ್ಲಿರುವ ಫ್ರೇಮ್‌ಗೆ AI ಅನ್ವಯಿಸಿ. ಸಾಮಾನ್ಯ ಪ್ಲೇ ವೇಳೆ ಮೂಲ ದೃಶ್ಯ ಎರಡೂ ಕಡೆ ಕಾಣುತ್ತದೆ. MP4ಯಲ್ಲಿ ಎರಡೂ ನೋಟಗಳನ್ನು ಪ್ರತಿ ಫ್ರೇಮ್‌ಗೆ ತಯಾರಿಸಲಾಗುತ್ತದೆ.</p>
+</div>
 <div id="pathpanel" hidden><button id="mark">ಈ ಸಮಯದ ದಿಕ್ಕು ಸೇರಿಸಿ</button> <button id="clearpath">ಅಳಿಸಿ</button><p id="marks" class="muted"></p></div>
 <p id="hint"></p>
 <div id="sphere" hidden><div class="row"><label for="yaw">ಎಡ / ಬಲ</label><span id="angle"></span></div><input id="yaw" type="range" min="-180" max="180" value="0"><label for="pitch">ಮೇಲೆ / ಕೆಳಗೆ</label><input id="pitch" type="range" min="-75" max="75" value="0"><button id="reset">ಮಧ್ಯಕ್ಕೆ</button></div>
