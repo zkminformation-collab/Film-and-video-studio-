@@ -1,4 +1,5 @@
-import {Input,Output,Conversion,BlobSource,ALL_FORMATS,Mp4OutputFormat,BufferTarget,canEncodeVideo} from 'mediabunny'
+import {inspect,sizeText,maxSeconds,checkClip} from './imports.mjs'
+import {Input,Output,Conversion,BlobSource,ALL_FORMATS,Mp4OutputFormat,BufferTarget,StreamTarget,canEncodeVideo} from 'mediabunny'
 import {paintFlat} from './layout.mjs'
 import {createProjector} from './panorama.mjs'
 const $=id=>document.getElementById(id),v=$('movie'),c=$('screen'),ctx=c.getContext('2d',{alpha:false}),out=$('output')
@@ -19,9 +20,32 @@ function preview(){
 }
 function tick(){preview();if(!v.paused&&!v.ended)raf=requestAnimationFrame(tick)}
 function switchView(value){original=value;c.hidden=value;v.hidden=!value;$('view').textContent=value?'VR ನೋಟ':'ಮೂಲ ವಿಡಿಯೋ';preview()}
+let discardOutput
+async function outputStorage(estimate){
+ if(estimate<64*1024*1024)return {target:new BufferTarget()}
+ if(!navigator.storage?.getDirectory){
+  if(estimate>384*1024*1024)throw Error('ದೊಡ್ಡ ಫೈಲ್‌ಗೆ ಸ್ಥಳೀಯ ಸಂಗ್ರಹ ಬೆಂಬಲ ಬೇಕು. ಚಿಕ್ಕ ಭಾಗ ಆರಿಸಿ.')
+  return {target:new BufferTarget()}
+ }
+ const {quota,usage}=await navigator.storage.estimate()
+ if(quota-usage<estimate*1.15)throw Error('ಸ್ಥಳೀಯ ಜಾಗ ಸಾಲದು. ಸುಮಾರು '+sizeText(estimate*1.15)+' ಬೇಕು. ಚಿಕ್ಕ ಭಾಗ ಆರಿಸಿ.')
+ const dir=await navigator.storage.getDirectory(),path='zkmap-'+crypto.randomUUID()+'.mp4'
+ const handle=await dir.getFileHandle(path,{create:true})
+ let writer
+ const release=async()=>{
+  try{await writer?.abort()}catch{}
+  try{await dir.removeEntry(path)}catch{}
+ }
+ try{
+  writer=await handle.createWritable()
+  const stream=new WritableStream({write:chunk=>writer.write(chunk),close:()=>writer.close(),abort:()=>writer.abort()})
+  return {handle,release,target:new StreamTarget(stream,{chunked:true,chunkSize:4194304})}
+ }catch(e){await release();throw e}
+}
 function clearResult(){
  out.pause();out.removeAttribute('src');out.load()
  if(link)URL.revokeObjectURL(link)
+ discardOutput?.();discardOutput=null
  result=link=null;$('result').hidden=true;$('download').removeAttribute('href')
 }
 function dimensions(w,fmt){
@@ -57,28 +81,87 @@ function choose(f){
  if(!f||busy)return
  v.pause();clearResult();ready=false;$('action').disabled=true;$('clip').hidden=$('transport').hidden=true
  if(v.src)URL.revokeObjectURL(v.src)
- file=f;$('name').textContent=f.name;$('change').hidden=false
+ file=f;drawList();$('name').textContent=f.name;$('change').hidden=false
  $('drop').hidden=true;ctx.clearRect(0,0,c.width,c.height)
  $('mode').value='flat';$('swap').checked=false;$('zoom').value=100;$('yaw').value=$('pitch').value=0
  change();note('ವಿಡಿಯೋ ತೆರೆಯುತ್ತಿದೆ…');v.src=URL.createObjectURL(f);v.preload='auto';v.load()
 }
-$('file').onchange=e=>{choose(e.target.files[0]);e.target.value=''}
+const entries=[]
+let scanning=false,done=0,total=0
+function drawList(){
+ $('library').hidden=!entries.length
+ $('count').textContent='ವಿಡಿಯೋ ಪಟ್ಟಿ · '+entries.length+' · '+sizeText(entries.reduce((n,e)=>n+e.f.size,0))
+ $('items').replaceChildren()
+ for(const e of entries){
+  const row=document.createElement('div'),select=document.createElement('button'),remove=document.createElement('button')
+  const title=document.createElement('b'),meta=document.createElement('span')
+  title.textContent=e.f.name
+  meta.textContent=sizeText(e.f.size)+' · '+(e.status||'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…')
+  select.append(title,meta);select.disabled=busy||!e.ok
+  select.setAttribute('aria-pressed',String(file===e.f))
+  select.onclick=()=>{if(file!==e.f||!ready)choose(e.f)}
+  remove.textContent='×';remove.disabled=busy;remove.setAttribute('aria-label',e.f.name+' ಪಟ್ಟಿಯಿಂದ ತೆಗೆದುಹಾಕಿ')
+  remove.onclick=()=>{
+   if(busy)return
+   entries.splice(entries.indexOf(e),1)
+   if(file===e.f){
+    ready=false;v.pause();clearResult();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();file=null
+    $('clip').hidden=$('transport').hidden=true;$('drop').hidden=false;$('action').disabled=true
+    $('name').textContent='ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ';$('change').hidden=!entries.length
+    ctx.clearRect(0,0,c.width,c.height);note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')
+    const next=entries.find(t=>t.ok)
+    if(next)choose(next.f)
+   }
+   drawList()
+  }
+  row.append(select,remove);$('items').append(row)
+ }
+}
+async function addFiles(files){
+ if(busy||!files.length)return
+ for(const f of files){entries.push({f});total++}
+ $('change').hidden=false;drawList()
+ if(scanning)return
+ scanning=true
+ $('scan').hidden=false
+ while(true){
+  const e=entries.find(t=>!t.status)
+  if(!e)break
+  $('scanbar').max=total;$('scanbar').value=done
+  $('scantxt').textContent='ಫೈಲ್ ಪರಿಶೀಲನೆ · '+done+' / '+total
+  try{
+   const {width,height,duration,fps,codec,avi}=await inspect(e.f,read)
+   e.status=[width+' × '+height,time(duration),Number.isFinite(fps)&&fps>0?'≈ '+Number(fps.toFixed(2))+' FPS':'FPS ಲಭ್ಯವಿಲ್ಲ',codec?.toUpperCase(),duration>maxSeconds?'3 ಗಂಟೆಯ ಭಾಗ ಆರಿಸಿ':'',avi?'AVI · ರಫ್ತಿಗೆ ಮೊದಲು H.264 MP4ಗೆ ಬದಲಿಸಿ':''].filter(Boolean).join(' · ')
+   e.ok=true;e.avi=avi
+   if(!file&&!busy&&entries.includes(e)&&!avi)choose(e.f)
+  }catch{e.status='ವಿಡಿಯೋ ಓದಲಾಗಲಿಲ್ಲ. H.264 MP4 ಪ್ರಯತ್ನಿಸಿ.'}
+  done++;drawList()
+ }
+ if(!file&&!busy&&entries.some(e=>e.ok))choose(entries.find(e=>e.ok).f)
+ $('scanbar').value=$('scanbar').max
+ $('scantxt').textContent='ಪರಿಶೀಲನೆ ಮುಗಿದಿದೆ · '+entries.filter(e=>e.ok).length+' / '+entries.length+' ಫೈಲ್‌ಗಳ ವಿವರ ಸಿಕ್ಕಿದೆ'
+ done=total=0;scanning=false
+}
+$('file').onchange=e=>{addFiles([...e.target.files]);e.target.value=''}
 $('drop').onclick=$('change').onclick=()=>{if(!busy)$('file').click()}
 const area=$('area')
-area.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
-area.ondragleave=()=>$('drop').classList.remove('over')
-area.ondrop=e=>{e.preventDefault();area.ondragleave();choose(e.dataTransfer.files[0])}
-function fullClip(){$('begin').value=0;$('end').value=v.duration;$('begin').max=$('end').max=v.duration}
+area.ondragover=e=>{e.preventDefault();area.classList.add('over')}
+area.ondragleave=()=>area.classList.remove('over')
+area.ondrop=e=>{e.preventDefault();area.ondragleave();addFiles([...e.dataTransfer.files])}
+function fullClip(){$('begin').value=0;$('end').value=Math.min(v.duration,maxSeconds);$('all').textContent=v.duration>maxSeconds?'ಮೊದಲ 3 ಗಂಟೆ':'ಪೂರ್ಣ ವಿಡಿಯೋ';$('begin').max=$('end').max=v.duration}
 $('all').onclick=()=>{fullClip();change()}
 $('clip').oninput=()=>change()
 v.onloadedmetadata=()=>{
  if(!Number.isFinite(v.duration)||!v.videoWidth){note('ಈ ವಿಡಿಯೋ ಓದಲು ಆಗಲಿಲ್ಲ. H.264 MP4 ಬಳಸಿ.');$('drop').hidden=false;return}
- fullClip();$('clip').hidden=false;ready=true;$('action').disabled=false;$('transport').hidden=false
+ fullClip();$('clip').hidden=false;ready=true;$('action').disabled=!!entries.find(e=>e.f===file)?.avi;$('transport').hidden=false
  $('seek').max=v.duration;$('seek').value=0;$('time').textContent=time(0)+' / '+time(v.duration)
  $('name').textContent=file.name+' · '+v.videoWidth+' × '+v.videoHeight
- note('ನೋಟ ಪರಿಶೀಲಿಸಿ. ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ.');preview()
+ note($('action').disabled?'AVI ವೀಕ್ಷಣೆ ಮಾತ್ರ. ರಫ್ತಿಗೆ MP4 ಬಳಸಿ.':v.duration>maxSeconds?'ಮೊದಲ 3 ಗಂಟೆ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ.':'ನೋಟ ಪರಿಶೀಲಿಸಿ. ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ.');preview()
 }
-v.onerror=()=>{ready=false;$('drop').hidden=false;$('clip').hidden=$('transport').hidden=true;$('action').disabled=true;note('ವಿಡಿಯೋ ತೆರೆಯಲಿಲ್ಲ. ಬೇರೆ MP4 ಆಯ್ಕೆ ಮಾಡಿ.')}
+v.onerror=()=>{if(!file)return
+ const entry=entries.find(e=>e.f===file)
+ if(entry&&!entry.failed){entry.status+=' · ಪ್ಲೇ ಆಗಲಿಲ್ಲ';entry.failed=true;drawList()}
+ ready=false;$('drop').hidden=false;$('clip').hidden=$('transport').hidden=true;$('action').disabled=true;note('ವಿಡಿಯೋ ತೆರೆಯಲಿಲ್ಲ. ಬೇರೆ MP4 ಆಯ್ಕೆ ಮಾಡಿ.')}
 v.onloadeddata=v.onseeked=preview
 v.ontimeupdate=()=>{$('seek').value=v.currentTime;$('time').textContent=time(v.currentTime)+' / '+time(v.duration)}
 v.onplay=()=>{out.pause();$('play').textContent='Ⅱ ವಿರಾಮ';cancelAnimationFrame(raf);tick()}
@@ -94,7 +177,7 @@ $('exit').onclick=()=>document.exitFullscreen()
 $('cancel').onclick=async()=>{cancelled=true;note('ರದ್ದು ಮಾಡಲಾಗುತ್ತಿದೆ…');await job?.cancel().catch(()=>{})}
 $('share').onclick=async()=>{try{await navigator.share({files:[result]})}catch(e){if(e.name!=='AbortError')note('ಹಂಚಲು ಆಗಲಿಲ್ಲ. ಡೌನ್‌ಲೋಡ್ ಬಳಸಿ.')}}
 function lock(on){
- busy=on
+ busy=on;drawList()
  for(const id of ['action','settings','change','play','seek','view','full','begin','end','all'])$(id).disabled=on
  $('progress').hidden=$('cancel').hidden=!on
 }
@@ -103,10 +186,10 @@ $('action').onclick=async()=>{
  if(!ready||busy)return
  v.pause();clearResult();lock(true);cancelled=false;$('progress').value=0;note('ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿ ಪರಿಶೀಲನೆ…')
  const opt=settings(),[w,h]=dimensions(+$('size').value,opt.format)
- let input,check,wake
+ let input,check,wake,storage
  try{
   const start=$('begin').valueAsNumber,end=$('end').valueAsNumber
-  if(!(start>=0&&end>start&&end<=v.duration+.001))throw Error('ಆರಂಭ ಮತ್ತು ಅಂತ್ಯದ ಸಮಯ ಪರಿಶೀಲಿಸಿ.')
+  checkClip(start,end,v.duration)
   const trim=start>0||end<v.duration-.001?{start,end}:undefined
   wake=await navigator.wakeLock?.request('screen').catch(()=>{})
   if(!await canEncodeVideo('avc',{width:w,height:h}))throw Error('H.264 ರಫ್ತು ಲಭ್ಯವಿಲ್ಲ. ಕಡಿಮೆ ಗಾತ್ರ ಅಥವಾ ಮತ್ತೊಂದು ಬ್ರೌಸರ್ ಬಳಸಿ.')
@@ -116,7 +199,9 @@ $('action').onclick=async()=>{
   const keep=$('sound').checked&&!!audio
   const cv=document.createElement('canvas');cv.width=w;cv.height=h
   const dst=cv.getContext('2d',{alpha:false}),temp=document.createElement('canvas')
-  const output=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()})
+  storage=await outputStorage((end-start)*(w*h*4.5+256000)/8)
+  if(cancelled)return
+  const output=new Output({format:new Mp4OutputFormat({fastStart:storage.handle?false:'in-memory'}),target:storage.target})
   const dur=trim?end-start:await track.computeDuration()
   job=await Conversion.init({input,output,trim,tracks:'primary',audio:keep?{}:{discard:true},video:{
    codec:'avc',bitrate:Math.round(w*h*4.5),allowRotationMetadata:false,processedWidth:w,processedHeight:h,
@@ -137,19 +222,19 @@ $('action').onclick=async()=>{
   await job.execute()
   if(cancelled)return
   const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB'})[opt.format]+'.mp4'
-  const mp4=new File([output.target.buffer],name,{type:'video/mp4'})
+  const mp4=new File([storage.handle?await storage.handle.getFile():output.target.buffer],name,{type:'video/mp4'})
   check=read(mp4)
   const video=await check.getPrimaryVideoTrack(),sound=await check.getPrimaryAudioTrack()
   if(!video||video.displayWidth!==w||video.displayHeight!==h||Math.abs(await video.computeDuration()-dur)>.35)throw Error('MP4 ಗಾತ್ರ ಅಥವಾ ಅವಧಿ ಸರಿಯಾಗಿಲ್ಲ.')
   if(keep&&(!sound||Math.abs((trim?Math.max(0,Math.min(end,await audio.computeDuration())-start):await audio.computeDuration())-await sound.computeDuration())>.4))throw Error('ಧ್ವನಿ ಟ್ರ್ಯಾಕ್ ಪರಿಶೀಲನೆ ವಿಫಲ.')
   if(cancelled)return
-  result=mp4;link=URL.createObjectURL(result);out.src=link
+  discardOutput=storage.release;storage=null;result=mp4;link=URL.createObjectURL(result);out.src=link
   $('info').textContent=w+' × '+h+' · '+time(dur)+' · '+(mp4.size/1048576).toFixed(1)+' MB · '+(sound?'ಧ್ವನಿ ಇದೆ':'ಮೌನ')
   $('download').href=link;$('download').download=name;$('result').hidden=false
   $('share').hidden=!navigator.canShare?.({files:[mp4]})
   note('VR MP4 ಸಿದ್ಧ. ಪುಟ ಮುಚ್ಚುವ ಮೊದಲು ಉಳಿಸಿ.');$('result').scrollIntoView({block:'nearest'})
  }catch(e){if(!cancelled)note('ರಫ್ತು ಆಗಲಿಲ್ಲ. '+(e.message||'ಗಾತ್ರ ಕಡಿಮೆ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.').slice(0,160))}
- finally{if(cancelled)note('ರದ್ದು ಮಾಡಲಾಗಿದೆ.');job=null;input?.dispose();check?.dispose();wake?.release().catch(()=>{});lock(false)}
+ finally{if(cancelled)note('ರದ್ದು ಮಾಡಲಾಗಿದೆ.');job=null;input?.dispose();check?.dispose();await storage?.release?.();wake?.release().catch(()=>{});lock(false)}
 }
 change()
 
@@ -159,3 +244,5 @@ window.addEventListener('message',e=>{
  if(result&&player&&e.origin===location.origin&&e.source===player&&e.data==='vr-ready')
   player.postMessage({file:result,index:({sbs:1,'180':6,'180sbs':7,'180tb':8})[$('format').value]},location.origin)
 })
+
+window.addEventListener('pagehide',e=>{if(!e.persisted)discardOutput?.()})
