@@ -14,6 +14,7 @@ export const presets=[
 ]
 export const playerModes={flat:0,normal:0,pov:0,sbs:1,ai:1,full:1,tb:2,'360':3,'360sbs':4,'360tb':5,'180':6,'180sbs':7,'180tb':8,half:9}
 export function dimensions(w,fmt){
+ if(fmt==="cube"){const side=2*Math.floor(w/6);return [side*3,side*2]}
  if(fmt==='180tb')return [w/2,w]
  if(fmt==='180')return [w/2,w/2]
  if(fmt==='360tb')return [w,w]

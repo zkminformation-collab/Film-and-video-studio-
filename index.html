@@ -9,6 +9,7 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 #drop span{color:var(--sub);font-size:13px}.muted,footer,#hint,#note{font-size:13px;color:var(--sub)}#name{overflow-wrap:anywhere;color:var(--mint);max-width:100%}input[type=range],progress{width:100%;accent-color:var(--mint);cursor:pointer}fieldset{border:0;padding:0;margin:0;min-width:0}label{display:block;margin:14px 0 4px}#action,#download,#share{width:100%;margin-top:12px}#status{margin-top:12px;color:var(--mint);overflow-wrap:anywhere}#time{font-variant-numeric:tabular-nums;font-size:13px}#result{margin-top:18px;border-top:1px solid var(--edge);padding-top:12px}#result video{width:100%;max-height:50vh;background:black}footer{margin-top:20px;border-top:1px solid var(--edge);padding-top:14px}a{color:var(--mint)}[hidden]{display:none!important}#area:fullscreen #exit{display:block;position:absolute;right:10px;top:10px;opacity:.6}#exit{display:none}#note{margin-top:16px}.tools{justify-content:start}#angle{color:var(--mint)}@media(max-width:750px){#grid{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header{padding:14px}aside,article{padding:14px}header{font-size:11px}strong{font-size:16px}button,.btn{padding:8px 11px;font-size:14px}#drop{gap:6px}#drop svg{height:30px}#area{margin:10px 0}}
 #area.over{outline:3px dashed var(--mint)}#library{margin-top:18px;border-top:1px solid var(--edge);padding-top:14px}#items{max-height:330px;overflow:auto}#items>div{display:flex;gap:6px;margin-top:8px}#items button:first-child{text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}#items span{display:block;font-size:12px;color:var(--sub)}#items [aria-pressed=true]{border-color:var(--mint);background:#173933}#items button:last-child{font-size:20px}#scanbar{height:6px;display:block}#scantxt{font-size:12px;color:var(--sub)}
 #lab{background:#10191b;border:1px solid #476563;padding:12px;border-radius:14px;margin:14px 0}#lab summary{color:var(--mint);font-weight:700;cursor:pointer}#lab button,#lab select{margin:6px 0}#visual{position:static;width:100%;height:auto;display:block;cursor:crosshair}#visual[hidden]{display:none}#report{color:var(--mint);overflow-wrap:anywhere;font-size:13px}#cuts{max-height:120px;overflow:auto}#lab hr{border:0;border-top:1px solid var(--edge)}
+#optics{background:#102527;border:1px solid #416460;border-radius:14px;padding:12px;margin:12px 0}#optics summary{color:var(--mint);font-weight:700;cursor:pointer}#optics button{padding:6px 10px}#optics p{margin:10px 0}#optics output{color:var(--mint)}
 </style>
 <header><strong><svg width="38" height="28" viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3H34Q38 3 38 8V18Q38 22 34 22H27L22 17H18L13 22H6Q2 22 2 18V8Q2 3 6 3Z"/><circle cx="11" cy="12" r="4"/><circle cx="29" cy="12" r="4"/></svg>ZKMAP VR</strong><span>ವಿಡಿಯೋ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತದೆ</span><a class="btn" href="/cinema/">▶ VR Cinema · 180° / 360°</a></header>
 <main><h1>ವಿಡಿಯೋದಿಂದ VR ಹೆಡ್‌ಸೆಟ್‌ಗೆ</h1><p>ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ, ಎರಡೂ ಕಣ್ಣುಗಳ ನೋಟ ಪರಿಶೀಲಿಸಿ ಮತ್ತು MP4 ಉಳಿಸಿ.</p>
@@ -25,10 +26,10 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 </article>
 <aside><small>VR VIDEO GENERATOR</small><h2>VR ಆಯ್ಕೆಗಳು</h2><fieldset id="settings">
 <label for="preset">ಪರಿವರ್ತನೆ ಆಯ್ಕೆ ಮಾಡಿ</label><select id="preset"><option value="">ಕೈಯಾರೆ ಹೊಂದಿಸಿ</option></select><p id="guide" class="muted"></p>
-<label for="mode">ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ</label><select id="mode"><option value="flat">ಸಾಮಾನ್ಯ 2D ವಿಡಿಯೋ</option><option value="sbs">3D · ಎಡ / ಬಲ (Full SBS)</option><option value="half">3D · ಎಡ / ಬಲ (Half SBS)</option><option value="tb">3D · ಮೇಲೆ / ಕೆಳಗೆ</option><option value="180">180° ಪನೋರಮಾ · Mono</option><option value="180sbs">180° SBS</option><option value="180tb">180° Top-Bottom</option><option value="360">360° ಪನೋರಮಾ · Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option></select>
+<label for="mode">ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ</label><select id="mode"><option value="flat">ಸಾಮಾನ್ಯ 2D ವಿಡಿಯೋ</option><option value="sbs">3D · ಎಡ / ಬಲ (Full SBS)</option><option value="half">3D · ಎಡ / ಬಲ (Half SBS)</option><option value="tb">3D · ಮೇಲೆ / ಕೆಳಗೆ</option><option value="180">180° ಪನೋರಮಾ · Mono</option><option value="180sbs">180° SBS</option><option value="180tb">180° Top-Bottom</option><option value="360">360° ಪನೋರಮಾ · Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option><option value="fish">ಫಿಶ್‌ಐ · ಒಂದೇ ವೃತ್ತ</option><option value="dual">Dual fisheye · ಮುಂಭಾಗ + ಹಿಂಭಾಗ</option><option value="cube">Cubemap · 3×2</option></select>
 <label for="format">ತಯಾರಿಸುವ ವಿಡಿಯೋ</label><select id="format"><option value="sbs">ಹೆಡ್‌ಸೆಟ್ · SBS</option><option value="180sbs">180° SBS · ಎಡ / ಬಲ</option><option value="180tb">180° Top-Bottom</option><option value="180">180° Mono</option>
 <option value="360">360° Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option>
-<option value="full">Full SBS</option><option value="tb">Top-Bottom</option><option value="normal">ಸಾಮಾನ್ಯ MP4</option><option value="pov">POV · ದಿಕ್ಕಿನ ಗುರುತುಗಳು</option>
+<option value="cube">Cubemap · 3×2 Mono</option><option value="full">Full SBS</option><option value="tb">Top-Bottom</option><option value="normal">ಸಾಮಾನ್ಯ MP4</option><option value="pov">POV · ದಿಕ್ಕಿನ ಗುರುತುಗಳು</option>
 <option value="ai">AI 3D · SBS</option><option value="interactive">Interactive VR</option><option value="scene">3D ಪರಿಸರ · PLY</option></select>
 <div id="depthpanel" hidden>
 <h2>04 · AI Stereo 3D</h2>
@@ -46,6 +47,20 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 </div>
 <div id="pathpanel" hidden><button id="mark">ಈ ಸಮಯದ ದಿಕ್ಕು ಸೇರಿಸಿ</button> <button id="clearpath">ಅಳಿಸಿ</button><p id="marks" class="muted"></p></div>
 <p id="hint"></p>
+<details id="optics" open>
+<summary>05 · VR 180° / 360°</summary>
+<p class="muted" id="opticshelp"></p>
+<div class="row"><button id="tohalf">180°</button><button id="tofull">360°</button><button id="tocube">Cube 3×2</button></div>
+<div id="camera">
+<label>ಕ್ಷಿತಿಜ ತಿದ್ದುಪಡಿ · <output id="rolltext"></output><input id="roll" type="range" min="-180" max="180" value="0"></label>
+<label id="fovrow">ದೃಷ್ಟಿಕೋನ (FOV) · <output id="fovtext"></output><input id="fov" type="range" min="40" max="150" value="110"></label>
+<label id="lensrow">ಫಿಶ್‌ಐ ಲೆನ್ಸ್ · <output id="lenstext"></output><input id="lens" type="range" min="140" max="240" value="190"></label>
+<label id="seamrow">ಜೋಡಣೆಯ ಅಂಚು ಮೃದುಗೊಳಿಸಿ · <output id="seamtext"></output><input id="seam" type="range" min="0" max="15" step=".5" value="3"></label>
+<label id="bgrow"><input type="checkbox" id="backdrop"> ಖಾಲಿ ಜಾಗಕ್ಕೆ ಮಸುಕಾದ ಹಿನ್ನೆಲೆ</label>
+<button id="level">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
+</div>
+<p class="muted">ತಲೆ ಚಲನೆಗೆ MP4 ಸಿದ್ಧವಾದ ನಂತರ VR Cinema → ⚙ → ತಲೆ ಚಲನೆ ಆಯ್ಕೆ ಮಾಡಿ. ಸೆನ್ಸರ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದರೆ ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ.</p>
+</details>
 <div id="sphere" hidden><div class="row"><label for="yaw">ಎಡ / ಬಲ</label><span id="angle"></span></div><input id="yaw" type="range" min="-180" max="180" value="0"><label for="pitch">ಮೇಲೆ / ಕೆಳಗೆ</label><input id="pitch" type="range" min="-75" max="75" value="0"><button id="reset">ಮಧ್ಯಕ್ಕೆ</button></div>
 <label id="swaprow" hidden><input type="checkbox" id="swap"> ಎಡ ಮತ್ತು ಬಲ ಬದಲಿಸಿ</label>
 <details id="lab"><summary>03 · AI Video Processing</summary>

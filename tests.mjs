@@ -90,3 +90,10 @@ assert.equal(pair(params)[4*(200+199)],199)
 assert.equal(pair({...params,fill:false})[4*(200+199)],0)
 assert.equal(calibrate(depth,true).center,1)
 console.log('Stereo direction, convergence, strength, eye order, filling and calibration passed')
+for(const w of [960,1280,1920]){
+ const [x,y]=dimensions(w,'cube')
+ assert(x<=w&&x/3===y/2&&y%4===0)
+}
+for(const mode of ['fish','dual','cube'])assert(html.includes('value="'+mode+'"'))
+assert.equal(html.match(/value="cube"/g).length,2)
+console.log('Projection inputs and square cube faces verified')

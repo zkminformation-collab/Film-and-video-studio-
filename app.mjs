@@ -5,7 +5,7 @@ import {processing,cadence} from './process.mjs'
 import {presets,dimensions,atTime,playerModes} from './modes.mjs'
 let keys=[],transfer
 const newView=f=>['interactive','scene'].includes(f)
-const special=f=>['ai','180','180sbs','180tb','360','360sbs','360tb'].includes(f)
+const special=f=>['cube','ai','180','180sbs','180tb','360','360sbs','360tb'].includes(f)
 import {inspect,sizeText,maxSeconds,checkClip} from './imports.mjs'
 import {VideoSample,Input,Output,Conversion,BlobSource,ALL_FORMATS,Mp4OutputFormat,BufferTarget,StreamTarget,canEncodeVideo} from 'mediabunny'
 import {paintFlat} from './layout.mjs'
@@ -18,9 +18,10 @@ function stereo(target,source,opt,previous,eye='pair'){
  if(opt.projection!=='sbs'&&eye==='pair')project??=createProjector()
  return renderStereo(target,source,opt,previous,eye,project)
 }
-const settings=()=>({projection:$('projection').value,format:$('format').value,encode:special($('format').value),strength:+$('strength').value/1000,baseline:+$('baseline').value,offset:+$('offset').value/100,auto:$('autoDepth').checked,fill:$('fill').checked,mode:$('mode').value,zoom:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
+const settings=()=>({roll:+$('roll').value,lens:+$('lens').value,seam:+$('seam').value,backdrop:$('backdrop').checked,
+ fov:pano($('mode').value)&&special($('format').value)?90:+$('fov').value,projection:$('projection').value,format:$('format').value,encode:special($('format').value),strength:+$('strength').value/1000,baseline:+$('baseline').value,offset:+$('offset').value/100,auto:$('autoDepth').checked,fill:$('fill').checked,mode:$('mode').value,zoom:$('zoom').disabled?1:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
 const time=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
-const pano=m=>/^(180|360)/.test(m)
+const pano=m=>/^(180|360)/.test(m)||['fish','dual','cube'].includes(m)
 function frame(target,source,w,h,opt,sample=false){
  if(opt.format!=='ai'&&(pano(opt.mode)||opt.encode)&&!newView(opt.format)&&!["tb","full"].includes(opt.format)){
   project??=createProjector()
@@ -40,6 +41,7 @@ function preview(){
   if(opt.format==='ai'&&v.paused&&stillStereo&&Math.abs(stillStereo.t-v.currentTime)<.0001){
    stereo(ctx,stillStereo.img,{...opt,depth:stillStereo.depth},null,$('eye').value);return
   }
+  if(opt.format==='ai'&&opt.projection!=='sbs'){opt.format=opt.projection;opt.encode=true}
   if(opt.format==='pov'&&!v.paused)Object.assign(opt,atTime(keys,v.currentTime,opt))
   frame(ctx,v,v.videoWidth,v.videoHeight,opt)
  }catch(e){v.pause();note(e.message)}
@@ -102,6 +104,19 @@ $('standard').onclick=()=>{
  $('projection').value='sbs';$('baseline').value=64;$('strength').value=12;$('offset').value=0;$('eye').value='pair'
  $('autoDepth').checked=$('fill').checked=true;$('swap').checked=false;change()
 }
+function cameraReset(){
+ $('yaw').value=$('pitch').value=$('roll').value=0;$('zoom').value=100
+ $('lens').value=190;$('fov').value=pano($('mode').value)?90:110;$('seam').value=3;$('backdrop').checked=false
+}
+$('level').onclick=()=>{cameraReset();change()}
+for(const [button,fmt] of [['tohalf','180'],['tofull','360'],['tocube','cube']]){
+ $(button).onclick=()=>{
+  const m=$('mode').value,stereoInput=m.endsWith('sbs')||m.endsWith('tb')||['half','sbs','tb'].includes(m)
+  if($('format').value==='ai'&&fmt!=='cube')$('projection').value=fmt==='180'?'180sbs':'360tb'
+  else $('format').value=stereoInput&&fmt!=='cube'?fmt+'sbs':fmt
+  $('preset').value='';resetKeys();change()
+ }
+}
 function change(){
  $('gaintext').textContent=$('strength').value+' / 25'
  $('basetext').textContent=$('baseline').value+' mm'
@@ -123,12 +138,30 @@ function change(){
  else if(opt.encode)$('hint').textContent='ಮೂಲದಲ್ಲಿ ಕಾಣದ ಭಾಗಗಳು ಕಪ್ಪಾಗಿರುತ್ತವೆ. ಪ್ಲೇಯರ್‌ನಲ್ಲಿ ಸರಿಯಾದ 180° ಅಥವಾ 360° ಮೋಡ್ ಆರಿಸಿ.'
  else if(f==='tb'||f==='full')$('hint').textContent='ಪ್ರತಿ ಕಣ್ಣಿಗೆ 16∶9 ಚೌಕಟ್ಟು. ಮೂಲದ ಅನುಪಾತ ಉಳಿಯುತ್ತದೆ.'
  $('size').disabled=$('sound').disabled=$('zoom').disabled=live
- $('sphere').hidden=!pano(m)||live;$('swaprow').hidden=f!=='ai'&&['flat','180','360'].includes(m)
+ const converted=special(outputMode()),active=(pano(m)||converted)&&!live
+ $('zoom').disabled=live||(pano(m)&&converted)
+ $('camera').hidden=!active;$('optics').hidden=live
+ $('fovrow').hidden=pano(m)&&converted
+ $('lensrow').hidden=!['fish','dual'].includes(m)
+ $('seamrow').hidden=m!=='dual'&&!m.startsWith('360')
+ $('bgrow').hidden=pano(m)
+ for(const k of ['roll','lens','seam','fov'])$(k+'text').textContent=$(k).value+'°'
+ $('sphere').hidden=!active
+ $('opticshelp').textContent=[
+  m==='dual'?'ಎಡಕ್ಕೆ ಮುಂಭಾಗ, ಬಲಕ್ಕೆ ಹಿಂಭಾಗ. ಸಮಾನ ಗಾತ್ರದ ಎರಡು ವೃತ್ತಗಳು ಬೇಕು. ಅಂಚು ಮಿಶ್ರಣಕ್ಕೆ 180°ಗಿಂತ ಹೆಚ್ಚು ವ್ಯಾಪ್ತಿ ಬೇಕು.':'',
+  m==='fish'?'ಮಧ್ಯದಲ್ಲಿರುವ ವೃತ್ತಾಕಾರದ ಫಿಶ್‌ಐ ಮೂಲಕ್ಕೆ ಲೆನ್ಸ್ ಕೋನ ಹೊಂದಿಸಿ.':'',
+  m==='cube'||f==='cube'?'3×2 ಕ್ರಮದಲ್ಲಿ ಮೇಲಿನ ಸಾಲು ಬಲ, ಎಡ, ಮೇಲೆ. ಕೆಳಗಿನ ಸಾಲು ಕೆಳಗೆ, ಮುಂದೆ, ಹಿಂದೆ.':'',
+  f==='cube'?'ಒಂದೇ ಕಣ್ಣಿನ MP4. ಮರಳಿ ನೋಡಲು ಮೂಲ ಪ್ರಕಾರ Cubemap ಆಯ್ಕೆ ಮಾಡಿ.':'',
+  !pano(m)&&converted?'ಕ್ಯಾಮೆರಾ ವ್ಯಾಪ್ತಿಯ ಹೊರಗೆ ಮೂಲ ದೃಶ್ಯ ಇರುವುದಿಲ್ಲ. ಮಸುಕು ಆಯ್ಕೆಯು ಹೊಸ ದೃಶ್ಯ ಸೃಷ್ಟಿಸುವುದಿಲ್ಲ.':'',
+  !active?'180°, 360° ಅಥವಾ Cubemap ರಫ್ತು ಆರಿಸಿ.':''
+ ].filter(Boolean).join(' ')
+ if(active)$('hint').textContent=converted?'ಪ್ರೊಜೆಕ್ಷನ್ ನಕ್ಷೆ ಕಾಣುತ್ತಿದೆ. ದಿಕ್ಕು ಮತ್ತು ಕ್ಷಿತಿಜ ಹೊಂದಿಸಿ.':'ಬೇಕಾದ ದಿಕ್ಕಿಗೆ ತಿರುಗಿಸಿ. ಆ ನೋಟ MP4ಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.'
+ $('swaprow').hidden=f!=='ai'&&['flat','180','360','fish','dual','cube'].includes(m)
  for(const o of $('size').options)o.textContent=dimensions(+o.value,outputMode()).join(' × ')
  const [cw,ch]=dimensions(1280,outputMode())
  if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
  $('yaw').min=m.startsWith('180')?-90:-180;$('yaw').max=m.startsWith('180')?90:180
- $('angle').textContent=$('yaw').value+'° / '+$('pitch').value+'°';$('percent').textContent=$('zoom').value+'%'
+ $('angle').textContent=$('yaw').value+'° / '+$('pitch').value+'°';$('percent').textContent=($('zoom').disabled?100:$('zoom').value)+'%'
  if(link){clearResult();note('ಬದಲಾವಣೆ ಉಳಿಸಲು ಮತ್ತೆ MP4 ತಯಾರಿಸಿ.')}
  switchView(false)
 }
@@ -148,17 +181,19 @@ $('settings').oninput=e=>{
    if(f==='ai'||(['full','tb'].includes(f)&&pano(m)))$('mode').value='flat'
    if(f==='pov'&&!pano(m))$('mode').value='360'
   }else if(id==='mode'&&((f==='ai'&&m!=='flat')||(['tb','full'].includes(f)&&pano(m))||(f==='pov'&&!pano(m))))$('format').value='sbs'
+  if(['fish','dual','cube'].includes($('mode').value)&&newView($('format').value))$('format').value='360'
+  if(id==='mode'||id==='preset')cameraReset()
   resetKeys()
  }
  change()
 }
 $('reset').onclick=()=>{$('yaw').value=$('pitch').value=0;change()}
 let drag
-c.onpointerdown=e=>{if(busy||!pano(settings().mode))return;c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,+$('yaw').value,+$('pitch').value]}
+c.onpointerdown=e=>{if(busy||$('sphere').hidden)return;c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,+$('yaw').value,+$('pitch').value]}
 c.onpointermove=e=>{
  if(!drag||!c.hasPointerCapture(e.pointerId))return
  const x=drag[2]+(drag[0]-e.clientX)*180/c.clientWidth
- $('yaw').value=settings().mode.startsWith('360')?((x+540)%360)-180:x
+ $('yaw').value=!settings().mode.startsWith('180')?((x+540)%360)-180:x
  $('pitch').value=drag[3]+(e.clientY-drag[1])*90/c.clientHeight;change()
 }
 c.onlostpointercapture=()=>drag=null
@@ -438,7 +473,7 @@ $('action').onclick=async()=>{
   job.onProgress=p=>{if(!cancelled){$('progress').value=p;note('MP4 ತಯಾರಾಗುತ್ತಿದೆ · '+Math.floor(p*100)+'%')}}
   await job.execute()
   if(cancelled)return
-  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB',normal:'2D',ai:'AI-3D-'+opt.projection.toUpperCase(),tb:'TB',full:'Full-SBS','360':'360-Mono','360sbs':'360-SBS','360tb':'360-TB',pov:'POV'})[opt.format]+'.mp4'
+  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({cube:'Cube-3x2',sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB',normal:'2D',ai:'AI-3D-'+opt.projection.toUpperCase(),tb:'TB',full:'Full-SBS','360':'360-Mono','360sbs':'360-SBS','360tb':'360-TB',pov:'POV'})[opt.format]+'.mp4'
   const mp4=new File([storage.handle?await storage.handle.getFile():output.target.buffer],name,{type:'video/mp4'})
   check=read(mp4)
   const video=await check.getPrimaryVideoTrack(),sound=await check.getPrimaryAudioTrack()
@@ -448,6 +483,7 @@ $('action').onclick=async()=>{
   discardOutput=storage.release;storage=null;result=mp4;link=URL.createObjectURL(result);out.src=link
   $('info').textContent=w+' × '+h+' · '+time(dur)+' · '+(mp4.size/1048576).toFixed(1)+' MB · '+(sound?'ಧ್ವನಿ ಇದೆ':'ಮೌನ')
   $('download').href=link;$('download').download=name;$('result').hidden=false
+  $('watch').hidden=opt.format==='cube'
   $('share').hidden=!navigator.canShare?.({files:[mp4]})
   note('VR MP4 ಸಿದ್ಧ. ಪುಟ ಮುಚ್ಚುವ ಮೊದಲು ಉಳಿಸಿ.');$('result').scrollIntoView({block:'nearest'})
  }catch(e){if(!cancelled)note('ರಫ್ತು ಆಗಲಿಲ್ಲ. '+(e.message||'ಗಾತ್ರ ಕಡಿಮೆ ಮಾಡಿ ಪ್ರಯತ್ನಿಸಿ.').slice(0,160))}

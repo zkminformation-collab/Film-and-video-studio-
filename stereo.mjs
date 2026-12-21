@@ -62,7 +62,7 @@ export function renderStereo(target,source,opt,previous,eye='pair',project=null)
  const pixels=stereoPair(ctx.getImageData(0,0,w,h).data,w,h,opt.depth,opt,cal)
  temp.width=2*w;ctx.putImageData(new ImageData(pixels,2*w,h),0,0)
  if(sphere){
-  project(temp,target,{...opt,mode:'sbs',format:opt.projection,swap:false,yaw:0,pitch:0})
+  project(temp,target,{...opt,mode:'sbs',format:opt.projection,swap:false})
   return cal
  }
  target.fillStyle='black';target.fillRect(0,0,W,H)
