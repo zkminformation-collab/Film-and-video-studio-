@@ -29,7 +29,7 @@ for(const [name,digest] of Object.entries({'model.onnx':'fcf51f1b230362b28690bb9
  assert.equal(createHash('sha256').update(gunzipSync(stream)).digest('hex'),digest)
 }
 const screen=readFileSync('cinema/index.html','utf8')
-const scripts=['main.js','tools.js','sphere.js'].map(f=>readFileSync('cinema/'+f,'utf8')).join('\n;')
+const scripts=['rolelogic.js','main.js','tools.js','sphere.js','roles.js'].map(f=>readFileSync('cinema/'+f,'utf8')).join('\n;')
 new Script(scripts)
 for(const m of scripts.matchAll(/\bid\(['"]([a-zA-Z]+)['"]\)/g))assert(screen.includes('id="'+m[1]+'"'),m[1])
 assert.equal(screen.split('id="mode">')[1].split('</select>')[0].match(/<option>/g).length,10)
@@ -97,3 +97,18 @@ for(const w of [960,1280,1920]){
 for(const mode of ['fish','dual','cube'])assert(html.includes('value="'+mode+'"'))
 assert.equal(html.match(/value="cube"/g).length,2)
 console.log('Projection inputs and square cube faces verified')
+const roleLib=new Script(readFileSync('cinema/rolelogic.js','utf8')+';roleLogic').runInNewContext()
+const ordered=roleLib.merge([[6,8],[2,4],[3,5],[5,5],[-1,2]])
+assert.equal(JSON.stringify(ordered),'[[2,5],[6,8]]')
+assert.equal(roleLib.next(ordered,0),2)
+assert.equal(roleLib.next(ordered,3),3)
+assert.equal(roleLib.next(ordered,5),6)
+assert.equal(roleLib.next(ordered,8),null)
+assert.equal(roleLib.path([{t:1,yaw:3,pitch:0},{t:3,yaw:-3,pitch:1}],2).yaw,Math.PI)
+const testImage=new Uint8Array(80*60*4)
+for(let y=24;y<36;y++)for(let x=34;x<46;x++)testImage[(y*80+x)*4]=255
+const refPatch={r:6,data:roleLib.patch(testImage,80,60,40,30,6)}
+const best=roleLib.match(testImage,80,60,refPatch)
+assert.equal(best.x,40);assert.equal(best.y,30)
+console.log('Role intervals, playback skip, camera interpolation and reference match passed')
+await import('./roles-test.mjs')

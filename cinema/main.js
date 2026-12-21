@@ -1,5 +1,6 @@
 
-const $=s=>document.querySelector(s),id=s=>$('#'+s),v=$('video'),c=$('canvas'),panel=$('aside'),role=id('role'),mode=id('mode'),files={},controls={}
+const $=s=>document.querySelector(s),id=s=>$('#'+s),v=$('video'),c=$('canvas'),panel=$('aside'),role=id('role'),mode=id('mode'),controls={}
+let castController
 let timer,dual=true,yaw=0,pitch=0,base=null,latest=null,active=-1,duration=0,waiting=false
 function note(m){id('msg').textContent=m;clearTimeout(timer);timer=setTimeout(()=>id('msg').textContent='',3500)}
 function get(k){try{return localStorage.getItem('zk.'+k)}catch{}}
@@ -11,39 +12,27 @@ l.append(t,r);id('ranges').append(l);r.type='range';r.min=min;r.max=max;r.value=
 r.oninput=()=>{controls[key]=+r.value;t.textContent=name+'   '+r.value;set(key,r.value)};r.oninput()}
 for(let k of ['swap','gyro']){id(k).checked=get(k)==='true';id(k).onchange=()=>{set(k,id(k).checked);base=null;if(k==='gyro'&&!latest)note('ಸೆನ್ಸರ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದರೆ ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ')}}
 id('reset').onclick=()=>{$('#ranges').querySelectorAll('input').forEach(r=>{r.value=r.defaultValue;r.oninput()});for(let k of ['swap','gyro','grid','mask']){id(k).checked=false;set(k,false)}}
-id('cfg').onclick=()=>{studio.hidden=true;panel.hidden=!panel.hidden};id('done').onclick=()=>panel.hidden=true
+id('cfg').onclick=()=>{if(busy)return;id('cast').hidden=studio.hidden=true;panel.hidden=!panel.hidden};id('done').onclick=()=>panel.hidden=true
 id('vr').onclick=()=>{dual=!dual;id('vr').classList.toggle('on',dual);id('vr').textContent=dual?'VR • ON':'VR • OFF'}
 id('center').onclick=()=>{yaw=pitch=0;base=null}
 window.pose=(a,b)=>{latest=[a,b];if(!base)base=latest}
-function clean(){if(busy||active<0)return;panel.hidden=studio.hidden=true;document.body.classList.toggle('clean')}
+function clean(){if(busy||active<0)return;id('cast').hidden=panel.hidden=studio.hidden=true;document.body.classList.toggle('clean')}
 id('hide').onclick=()=>{clean();if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{})}
 let start
 c.onpointerdown=e=>{start=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)}
-c.onpointermove=e=>{if(!start||mode.selectedIndex<3)return;yaw=start[2]+(start[0]-e.clientX)*.006;if(mode.selectedIndex>=6)yaw=Math.max(-Math.PI/2,Math.min(Math.PI/2,yaw));pitch=start[3]+(e.clientY-start[1])*.006}
+c.onpointermove=e=>{if(!start||mode.selectedIndex<3||mode.selectedIndex===9)return;yaw=start[2]+(start[0]-e.clientX)*.006;if(mode.selectedIndex>=6)yaw=Math.max(-Math.PI/2,Math.min(Math.PI/2,yaw));pitch=start[3]+(e.clientY-start[1])*.006}
 c.onpointerup=e=>{if(start&&Math.hypot(start[0]-e.clientX,start[1]-e.clientY)<8)clean();start=null}
 c.onpointercancel=()=>start=null
 function run(){v.play().catch(()=>note('▶ ಒತ್ತಿ ಅಥವಾ ಬೇರೆ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ'))}
-function load(i,file){
-if(waiting)return
-let old=active,ts=v.currentTime||0,go=old<0||!v.paused,src=file?URL.createObjectURL(file):files[i]
-waiting=true;v.pause()
-function fail(){waiting=false;if(file)URL.revokeObjectURL(src);note('ವಿಡಿಯೋ ತೆರೆಯಲಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಹೊಂದಿಲ್ಲ');v.onerror=v.onloadedmetadata=null;if(old>=0){role.value=old;v.src=files[old];v.currentTime=ts;if(go)run()}}
-v.onerror=fail
-v.onloadedmetadata=()=>{
-if(!isFinite(v.duration)||!v.videoWidth||(Object.keys(files).some(k=>+k!==i)&&Math.abs(v.duration-duration)>.5))return fail()
-waiting=false;v.onerror=()=>note('ವಿಡಿಯೋ ದೋಷ');v.onloadedmetadata=null
-if(file&&files[i])URL.revokeObjectURL(files[i]);files[i]=src;active=i;role.value=i;role.options[i].text=role.options[i].text.replace(' ✓','')+' ✓'
-duration=v.duration;id('seek').max=duration;v.currentTime=ts<duration?ts:0;v.playbackRate=parseFloat(id('speed').value);$('section').hidden=true;if(go)run()}
-v.src=src}
-$('input[type=file]').onchange=e=>{if(e.target.files.length)load(+role.value,e.target.files[0]);e.target.value=''}
-role.onchange=()=>{if(waiting){role.value=active;return}if(files[role.value])load(+role.value);else note('ಈ ಪಾತ್ರಕ್ಕೆ + ವಿಡಿಯೋ ಒತ್ತಿ. ಈಗಿನ ದೃಶ್ಯ ಬದಲಾಗಿಲ್ಲ.')}
+function load(i,file){castController.movie(file)}
+$('input[type=file]').onchange=e=>{if(e.target.files.length)load(0,e.target.files[0]);e.target.value=''}
 id('play').onclick=()=>active<0?note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ'):v.paused?run():v.pause()
 for(let k of ['mask','auto']){id(k).checked=get(k)===null?k==='auto':get(k)==='true';id(k).onchange=()=>set(k,id(k).checked)}
 let autoTimer
 v.addEventListener('playing',()=>{
 clearTimeout(autoTimer)
 if(dual&&id('auto').checked&&!busy)autoTimer=setTimeout(()=>{
- if(!busy&&dual&&!v.paused&&panel.hidden&&studio.hidden&&id('auto').checked)document.body.classList.add('clean')
+ if(id('cast').hidden&&!busy&&dual&&!v.paused&&panel.hidden&&studio.hidden&&id('auto').checked)document.body.classList.add('clean')
 },2400)})
 document.addEventListener('pointerdown',()=>clearTimeout(autoTimer),true)
 document.addEventListener('keydown',e=>{if(busy||active<0||e.target.tagName==='INPUT')return
@@ -101,9 +90,9 @@ requestAnimationFrame(draw)
 let scale=Math.min(devicePixelRatio,1920/innerWidth),w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
 if(c.width!==w||c.height!==h){c.width=w;c.height=h;g.viewport(0,0,w,h)}
 if(v.readyState>=2&&prev!==v.currentTime){prev=v.currentTime;g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,v)}
-let m=mode.selectedIndex,z=controls,track=id('gyro').checked&&base
+let aim=castController?.aim(),m=mode.selectedIndex,z=controls,track=id('gyro').checked&&base
 g.uniform4f(A,+dual,w/h/(dual?2:1),(v.videoWidth/v.videoHeight||1)*[1,.5,2][m%3],z.zoom/100)
 g.uniform4f(B,z.sep/100,z.y/100,z.tilt/100,z.lens/100)
-g.uniform4f(C,m===9?1:m,yaw+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,pitch+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
+g.uniform4f(C,m===9?1:m,(aim?.yaw??yaw)+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,(aim?.pitch??pitch)+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
 g.uniform4f(D,+id('swap').checked,+id('grid').checked,z.light/100,+id("mask").checked);g.drawArrays(g.TRIANGLES,0,3)}
 draw()}

@@ -2,7 +2,7 @@ import http from 'node:http'
 import {readFileSync,readdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 const pages=new Map([['/',['text/html; charset=utf-8',readFileSync('index.html')]],['/vr.js',['text/javascript; charset=utf-8',gunzipSync(readFileSync('vr.gz'))]],['/health',['text/plain','ok']],['/license',['text/plain',readFileSync('licenses.txt')]]])
-for(const f of ['index.html','main.js','tools.js','sphere.js','ort.wasm.min.js','ort-wasm-simd-threaded.mjs','Credits.txt','Apache-2.txt','ORT-License.txt']){
+for(const f of ['index.html','main.js','rolelogic.js','roles.js','tools.js','sphere.js','ort.wasm.min.js','ort-wasm-simd-threaded.mjs','Credits.txt','Apache-2.txt','ORT-License.txt']){
  const mime=f.endsWith('.html')?'text/html':f.endsWith('.txt')?'text/plain':'text/javascript'
  pages.set('/cinema/'+f,[mime+'; charset=utf-8',readFileSync('cinema/'+f)])
 }

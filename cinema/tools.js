@@ -20,14 +20,14 @@ if(!native){
   })
  }
 }
-if(window.opener&&location.search==='?receive=1'){
+window.addEventListener('DOMContentLoaded',()=>{if(window.opener&&location.search==='?receive=1'){
  window.addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==window.opener||!(e.data?.file instanceof File)||![0,1,2,3,4,5,6,7,8,9].includes(e.data.index))return
   mode.selectedIndex=e.data.index;mode.onchange();load(0,e.data.file);if(e.data.scene)studio.hidden=false
  })
  window.opener.postMessage('vr-ready',location.origin)
-}
-id('tools').onclick=()=>{studio.hidden=!studio.hidden;panel.hidden=true}
+}})
+id('tools').onclick=()=>{id('cast').hidden=true;studio.hidden=!studio.hidden;panel.hidden=true}
 function videoId(s){
 let u=new URL(s.trim()),a=u.pathname.split('/')
 if(!['www.youtube.com','youtube.com','m.youtube.com','youtu.be','music.youtube.com'].includes(u.hostname))throw Error()
@@ -86,5 +86,5 @@ rec.ondataavailable=e=>{bytes+=e.data.size;chain=chain.then(()=>write(e.data)).c
 rec.onerror=()=>{failed=true;stop()}
 rec.onstop=async()=>{await chain;resetExport();finish(failed||!bytes?'':mime.includes('mp4')?'mp4':'webm');if(failed||!bytes)note('Export ವಿಫಲ')}
 v.onended=v.onpause=id('stop').onclick=stop;id('stop').hidden=false
-await v.play();rec.start(1000);if(!audio.length)note('Audio track ಇಲ್ಲ')
-}catch(e){if(opened)finish('');resetExport();note('Export ವಿಫಲ • '+e.message);console.error(e)}}
+rec.start(1000);await v.play();if(!audio.length)note('Audio track ಇಲ್ಲ')
+}catch(e){if(rec?.state==='recording'){failed=true;rec.stop();return}if(opened)finish('');resetExport();note('Export ವಿಫಲ • '+e.message);console.error(e)}}

@@ -3,15 +3,44 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050914;color:white;font:14px system-ui}canvas{position:fixed;width:100%;height:100%;touch-action:none}
 header,footer,aside,section{position:fixed}header,footer{display:flex;align-items:center;gap:6px;left:0;right:0;padding:9px;background:#080e1ddb;overflow:auto;white-space:nowrap}footer{bottom:0}button,select,.btn{color:white;background:#1a2943;border:1px solid #364966;border-radius:12px;padding:9px;font:inherit}b,.on{color:#70f4d6}.btn{background:#69ead0;color:#061126;font-weight:bold}section{top:48%;left:50%;transform:translate(-50%,-50%);text-align:center;width:90%;pointer-events:none}h1{font-size:29px;margin:0;letter-spacing:2px}p{color:#b4c4dc}aside{right:8px;top:60px;bottom:60px;background:#0f1a30ed;padding:14px;border-radius:16px;overflow:auto;width:min(330px,94vw)}aside label{display:block;margin:8px 0}input{accent-color:#5ce3ca;vertical-align:middle}input[type=range]{width:100%}#seek{flex:1;min-width:90px}video{position:absolute;width:1px;opacity:0}#msg{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#112940;border-radius:9px;pointer-events:none}#msg:not(:empty){padding:10px}.clean header,.clean footer,.clean aside{display:none}
-header .btn{order:-3}#mode{order:-2}#tools{order:-1}a{color:#70f4d6}header>*{flex-shrink:0}</style>
+header .btn{order:-3}#mode{order:-2}#tools{order:-1}a{color:#70f4d6}header>*{flex-shrink:0}#castToggle{order:-4;color:#7df8da}#role{order:-2;max-width:138px}#cast{width:min(370px,94vw);z-index:3;line-height:1.5}#cast input:not([type=checkbox]),#cast select{background:#172541;color:white;border:1px solid #52647f;border-radius:8px;padding:8px;width:100%;min-width:0}#cast .line{display:flex;align-items:center;justify-content:space-between;gap:6px}#cast button,#cast .btn{display:inline-block;margin:4px 0;cursor:pointer}#cast p{font-size:13px;margin:7px 0}#cast summary{cursor:pointer;color:#70f4d6}#cast details{border-block:1px solid #344963;padding:10px 0;margin:8px 0}#cast #refImage{position:static;width:100%;height:auto;cursor:crosshair}#scenes,#candidates{max-height:180px;overflow:auto}#sourceLabel{overflow-wrap:anywhere;color:#70f4d6}#msg{z-index:5}#cast [hidden]{display:none!important}.clean #cast{display:none}#role,#who{font:inherit}button:disabled{opacity:.5}
+</style>
 <video playsinline></video><canvas></canvas>
 <section><h1>ZKMAP <b>VR</b> CINEMA</h1><p>+ ವಿಡಿಯೋ ಒತ್ತಿ • ಹೆಡ್‌ಸೆಟ್‌ನಲ್ಲಿ ವೀಕ್ಷಿಸಿ</p><small>ಸಾಮಾನ್ಯ ವಿಡಿಯೋಗೆ Original ಆಯ್ಕೆ ಮಾಡಿ. 180° SBS ಫೈಲ್‌ಗೆ 180° SBS ಆಯ್ಕೆ ಮಾಡಿ.</small></section>
-<header><button id="tools">☰ Studio</button><button id="vr" class="on">VR • ON</button><button id="cfg">⚙</button><select id="role"></select><label class="btn">+ ವಿಡಿಯೋ<input type=file accept="video/*" hidden></label>
+<header><button id="castToggle">06 · ಪಾತ್ರಗಳು</button><button id="tools">☰ Studio</button><button id="vr" class="on">VR • ON</button><button id="cfg">⚙</button><select id="role"></select><label class="btn">+ ವಿಡಿಯೋ<input type=file accept="video/*" hidden></label>
 <select id="mode"><option>Original</option><option>SBS</option><option>Top-Bottom</option><option>360°</option><option>360° SBS</option><option>360° TB</option><option>180°</option><option>180° SBS</option><option>180° Top-Bottom</option><option>Half SBS</option></select>
 <button id="center">◎ ಕೇಂದ್ರ</button><a href="/">MP4 ತಯಾರಿಸಿ</a></header>
 <footer><button id="play">▶</button><button id="back">−10</button><span id="clock">0:00</span><input type=range id="seek" min=0 max=1 step=".01" value=0><button id="next">+10</button><select id="speed"><option>0.5×</option><option selected>1×</option><option>1.5×</option><option>2×</option></select><button id="hide">ಪೂರ್ಣ ಪರದೆ</button></footer>
-<aside hidden><b>VR • ಹೊಂದಾಣಿಕೆ</b><label><input type="checkbox" checked id="auto"> ಸ್ವಯಂ ಪೂರ್ಣ ಪರದೆ</label><label><input type="checkbox" id="mask"> ವೃತ್ತಾಕಾರದ ಲೆನ್ಸ್</label><label><input type=checkbox id="gyro"> ತಲೆ ಚಲನೆ / 180° / 360°</label><label><input type=checkbox id="swap"> ಕಣ್ಣು ಅದಲು ಬದಲು</label><label><input type=checkbox id="grid"> ಹೊಂದಾಣಿಕೆ ಗೆರೆಗಳು</label><div id="ranges"></div><button id="reset">Reset</button> <button id="done">ಮುಚ್ಚಿ</button><p>ಬದಲಾವಣೆಗಳು ಸ್ವಯಂ ಉಳಿಯುತ್ತವೆ. ಪ್ರತಿ ಪಾತ್ರಕ್ಕೆ ಅದೇ ಅವಧಿಯ ಪ್ರತ್ಯೇಕ ವಿಡಿಯೋ ಸೇರಿಸಿ. ವಿಡಿಯೋ ಆಯ್ಕೆ ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ.</p></aside><div id="msg"></div>
-<script src="main.js"></script>
+<aside hidden><b>VR • ಹೊಂದಾಣಿಕೆ</b><label><input type="checkbox" checked id="auto"> ಸ್ವಯಂ ಪೂರ್ಣ ಪರದೆ</label><label><input type="checkbox" id="mask"> ವೃತ್ತಾಕಾರದ ಲೆನ್ಸ್</label><label><input type=checkbox id="gyro"> ತಲೆ ಚಲನೆ / 180° / 360°</label><label><input type=checkbox id="swap"> ಕಣ್ಣು ಅದಲು ಬದಲು</label><label><input type=checkbox id="grid"> ಹೊಂದಾಣಿಕೆ ಗೆರೆಗಳು</label><div id="ranges"></div><button id="reset">Reset</button> <button id="done">ಮುಚ್ಚಿ</button><p>ಬದಲಾವಣೆಗಳು ಸ್ವಯಂ ಉಳಿಯುತ್ತವೆ. ಪಾತ್ರಗಳು ವಿಭಾಗದಲ್ಲಿ ದೃಶ್ಯಗಳು ಅಥವಾ ಪ್ರತ್ಯೇಕ POV ವಿಡಿಯೋ ಸೇರಿಸಿ. ವಿಡಿಯೋ ಆಯ್ಕೆ ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ.</p></aside><div id="msg"></div>
+<aside id="cast" hidden>
+<div class="line"><b>06 · ಪಾತ್ರದ ಅನುಭವ</b><button id="closeCast">ಮುಚ್ಚಿ</button></div>
+<select id="who" aria-label="ಪಾತ್ರ"></select>
+<label>ಪಾತ್ರದ ಹೆಸರು <input id="nickname" maxlength="40"></label>
+<div id="sourceLabel"></div>
+<label class="btn">+ ಈ ಪಾತ್ರದ POV ವಿಡಿಯೋ<input id="povfile" type="file" accept="video/*" hidden></label>
+<button id="useMain">ಮೂಲ ಸಿನಿಮಾ</button>
+<p>POV ವಿಡಿಯೋ ಮೂಲ ಸಿನಿಮಾದ ಸಮಯಕ್ಕೆ ಹೊಂದಿರಬೇಕು. ಒಂದೇ ಸಿನಿಮಾ ಇದ್ದರೆ ಪಾತ್ರಕ್ಕೆ ದೃಶ್ಯಗಳನ್ನು ಗುರುತಿಸಿ.</p>
+<div class="line"><button id="inpoint">ಆರಂಭ ↓</button><button id="outpoint">ಅಂತ್ಯ ↓</button></div>
+<div class="line"><input aria-label="ಆರಂಭ ಸೆಕೆಂಡ್" type="number" id="fromsec" min="0" step=".01" value="0"><input aria-label="ಅಂತ್ಯ ಸೆಕೆಂಡ್" type="number" id="tosec" min="0" step=".01"></div>
+<button id="addScene">+ ದೃಶ್ಯ ಸೇರಿಸಿ</button> <button id="whole">ಪೂರ್ಣ ಅವಧಿ</button>
+<p id="total"></p><div id="scenes"></div>
+<label><input id="only" type="checkbox"> ಈ ಪಾತ್ರದ ದೃಶ್ಯಗಳು ಮಾತ್ರ</label>
+<button class="btn" id="playScenes">▶ ಆರಂಭದಿಂದ ನೋಡಿ</button> <button id="recordScenes">ರೆಕಾರ್ಡ್ ಮಾಡಿ</button>
+<p>ರೆಕಾರ್ಡಿಂಗ್ ಪರದೆಯ SBS ನೋಟವನ್ನು MP4 ಅಥವಾ WebM ಆಗಿ ಉಳಿಸುತ್ತದೆ. ಧ್ವನಿ ಬ್ರೌಸರ್ ಬೆಂಬಲಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಸಿಗುತ್ತದೆ.</p>
+<details><summary>ದೃಶ್ಯ ಹುಡುಕಿ · ಪ್ರಾಯೋಗಿಕ</summary>
+<p>ಪಾತ್ರ ಸ್ಪಷ್ಟವಿರುವಾಗ ಫ್ರೇಮ್ ಹಿಡಿದು ಚಿತ್ರದಲ್ಲಿ ವಿಶಿಷ್ಟ ಭಾಗವನ್ನು ಮುಟ್ಟಿ. ಬಣ್ಣ ಮತ್ತು ಆಕಾರ ಹೋಲಿಕೆಯಿಂದ ಸಿಗುವ ಅಂದಾಜುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಇದು ವ್ಯಕ್ತಿಯ ಗುರುತನ್ನು ಖಚಿತಪಡಿಸುವುದಿಲ್ಲ.</p>
+<button id="captureRef">ಫ್ರೇಮ್ ಹಿಡಿಯಿರಿ</button>
+<canvas id="refImage" width="160" height="90" hidden></canvas>
+<label>ಹೋಲಿಕೆ ಮಿತಿ <select id="tolerance"><option value="18">ಕಟ್ಟುನಿಟ್ಟು</option><option value="30" selected>ಮಧ್ಯಮ</option><option value="44">ಸಡಿಲ</option></select></label>
+<button id="scanRoles">ಹುಡುಕಿ</button> <button id="cancelScan" hidden>ರದ್ದು</button>
+<p id="scanInfo" role="status"></p><div id="candidates"></div></details>
+<details><summary>180° / 360° ಕ್ಯಾಮೆರಾ ದಿಕ್ಕು</summary><p>ಪರದೆ ತಿರುಗಿಸಿ ಆ ಸಮಯದ ದಿಕ್ಕನ್ನು ಉಳಿಸಿ. ಪ್ಲೇ ಮಾಡುವಾಗ ಗುರುತುಗಳ ನಡುವೆ ದೃಷ್ಟಿ ಬದಲಾಗುತ್ತದೆ.</p>
+<button id="pinView">ದಿಕ್ಕು ಉಳಿಸಿ</button> <button id="resetView">ಅಳಿಸಿ</button>
+<label><input id="followView" type="checkbox"> ಉಳಿಸಿದ ದಿಕ್ಕನ್ನು ಅನುಸರಿಸಿ</label><div id="pinCount"></div></details>
+<button id="saveCast">ಪಟ್ಟಿ ಉಳಿಸಿ</button> <label class="btn">ಪಟ್ಟಿ ತೆರೆಯಿರಿ<input type="file" id="readCast" accept=".json" hidden></label>
+<p>JSON ಪಟ್ಟಿಯಲ್ಲಿ ಹೆಸರು, ಸಮಯ ಮತ್ತು ದಿಕ್ಕುಗಳು ಉಳಿಯುತ್ತವೆ. ಮತ್ತೆ ತೆರೆಯುವಾಗ ಮೂಲ ಸಿನಿಮಾ ಮತ್ತು POV ಫೈಲ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.</p>
+</aside>
+<script src="rolelogic.js"></script><script src="main.js"></script>
 <aside id="studio" hidden style="left:8px;right:auto"><button id="closeStudio">×</button> <b>VR STUDIO</b><p><a href="/" target="_blank" rel="noopener">180° MP4 ತಯಾರಿಸಿ ↗</a></p><p>360° • 3D ಪರಿಸರ</p><button id="sphere">AI 360° • 2:1 ಫ್ರೇಮ್</button><p>ಅಥವಾ ಒಂದೇ ಸ್ಥಳದಿಂದ ಬಲಕ್ಕೆ ಒಂದೇ ವೇಗದಲ್ಲಿ ಪೂರ್ಣ ಸುತ್ತು ತಿರುಗಿ ತೆಗೆದ ವಿಡಿಯೋ ಮಾತ್ರ</p><label>Camera FOV ° <input type="number" min="40" max="120" value="70" id="camAngle"></label><button id="sweep">360° • ಪೂರ್ಣ ಸುತ್ತಿನ ವಿಡಿಯೋ</button><div id="status"></div><button hidden id="abort">ರದ್ದು</button>
 <p>YouTube • ಒಂದೇ ಪರದೆ • VRಗೆ ಸ್ಥಳೀಯ ಫೈಲ್ ಬಳಸಿ</p><input id="link" type="url" style="padding:10px;width:100%" placeholder="https://youtu.be/…"><button id="yt">▶ YouTube</button>
 <p>ಸ್ಥಳೀಯ ವಿಡಿಯೋ • ಈಗಿನ ಫ್ರೇಮ್</p>
@@ -21,4 +50,4 @@ header .btn{order:-3}#mode{order:-2}#tools{order:-1}a{color:#70f4d6}header>*{fle
 <p>ಈಗಿನ ಸಮಯದಿಂದ ಕೊನೆಯವರೆಗೆ ಎರಡೂ ಪರದೆಗಳನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡುತ್ತದೆ. 180° / 360° ಮೋಡ್‌ನಲ್ಲಿ ನೀವು ನೋಡುವ ದಿಕ್ಕು ಮಾತ್ರ.</p></aside>
 <button id="stop" hidden style="position:fixed;top:8px;left:8px;background:#ad2438">■ Stop & save</button>
 <script src="ort.wasm.min.js"></script>
-<script src="tools.js"></script><script src="sphere.js"></script></html>
+<script src="tools.js"></script><script src="sphere.js"></script><script src="roles.js"></script></html>
