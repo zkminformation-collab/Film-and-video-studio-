@@ -41,7 +41,7 @@ run.onclick=async()=>{
   const r=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Code':el('code').value},body:JSON.stringify({prompt,reference,approved:true})})
   if(!r.ok){state.textContent=({403:'ಪ್ರವೇಶ ಕೋಡ್ ಪರಿಶೀಲಿಸಿ.',429:'ಮಿತಿ ತಲುಪಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.',400:'ಪ್ರಾಂಪ್ಟ್ ಮತ್ತು ಚಿತ್ರ ಪರಿಶೀಲಿಸಿ.'})[r.status]||'ವಿಡಿಯೋ ಸಿಗಲಿಲ್ಲ. ಮರುಪ್ರಯತ್ನಕ್ಕೆ ಮೊದಲು ಬಳಕೆಯ ವಿವರ ಪರಿಶೀಲಿಸಿ.';return}
   const clip=await r.blob()
-  display('result',clip);el('download').href=el('result').src;el('download').hidden=false
+  display('result',clip);window.dispatchEvent(new CustomEvent('newClip',{detail:clip}));el('download').href=el('result').src;el('download').hidden=false
   state.textContent='ವಿಡಿಯೋ ಸಿದ್ಧ. ಪುಟ ಮುಚ್ಚುವ ಮೊದಲು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.'
  }catch{state.textContent='ಸಂಪರ್ಕ ಕಡಿತವಾಗಿದೆ. ಮರುಪ್ರಯತ್ನಕ್ಕೆ ಮೊದಲು ಬಳಕೆಯ ವಿವರ ಪರಿಶೀಲಿಸಿ.'}
  finally{run.disabled=false;el('code').value=''}

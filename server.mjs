@@ -1,14 +1,33 @@
+import {gunzipSync} from 'node:zlib'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
 import {timingSafeEqual,createHash} from 'node:crypto'
 const index=readFileSync('index.html'),js=readFileSync('studio.js')
+const editor=gunzipSync(readFileSync('editor.gz')),rabbit=gunzipSync(readFileSync('pihu.gz'))
+const demo=readFileSync('pihu.mp4')
 const key=process.env.GEMINI_API_KEY, pass=process.env.STUDIO_ACCESS_CODE
 const ready=Boolean(key&&pass&&pass.length>=16)
 const hash=s=>createHash('sha256').update(s).digest()
 let busy=false,next=0
 http.createServer(async(req,res)=>{
- const send=(status,body,type='text/plain; charset=utf-8')=>{res.writeHead(status,{'Content-Type':type,'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; media-src 'self' blob:; img-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"});res.end(body)}
+ const send=(status,body,type='text/plain; charset=utf-8')=>{res.writeHead(status,{'Content-Type':type,'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' blob:; style-src 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"});res.end(body)}
  if(req.method==='GET'||req.method==='HEAD'){
+  if(req.url==='/Pihu.mp4'){
+   res.setHeader('Accept-Ranges','bytes')
+   const part=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
+   if(part){
+    const start=Number(part[1]),end=part[2]?Math.min(Number(part[2]),demo.length-1):demo.length-1
+    if(start>end)return send(416,'')
+    res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+demo.length)
+    res.setHeader('Content-Length',end-start+1)
+    return send(206,demo.subarray(start,end+1),'video/mp4')
+   }
+   res.setHeader('Content-Length',demo.length)
+   return send(200,demo,'video/mp4')
+  }
+  if(req.url==='/editor.js')return send(200,editor,'text/javascript')
+  if(req.url==='/Pihu.glb')return send(200,rabbit,'model/gltf-binary')
+  if(req.url==='/licenses')return send(200,readFileSync('licenses.txt'))
   if(req.url==='/health')return send(200,'ok')
   if(req.url==='/status')return send(200,JSON.stringify({ready}),'application/json')
   if(req.url==='/studio.js')return send(200,js,'text/javascript')
