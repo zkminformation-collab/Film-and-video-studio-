@@ -11,19 +11,38 @@ export function createProjector(){
  vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
  gl_Position=vec4(p*2.-1.,0.,1.);}`)
  shader(gl.FRAGMENT_SHADER,`precision highp float;
- uniform sampler2D image;uniform vec2 dims;uniform float yaw,pitch,zoom,span;
+ uniform sampler2D image;uniform vec2 dims;uniform float yaw,pitch,zoom,span,packing,encode,aspect,swap;
  out vec4 color;
  void main(){
  vec2 p=gl_FragCoord.xy/dims;
+ float eye=step(.5,p.x);
+ if(encode==2.){eye=step(.5,1.-p.y);p.y=fract(p.y*2.);}
+ if(encode>=2.)p.x*=.5;
+ if(encode==3.)eye=0.;
+ if(swap>.5)eye=1.-eye;
  float x=(fract(p.x*2.)*2.-1.)*dims.x*.5/dims.y;
+ const float PI=3.14159265359;
  vec3 d=normalize(vec3(x,p.y*2.-1.,zoom));
+ if(encode>0.){
+ float a=(fract(p.x*2.)-.5)*PI,b=(p.y-.5)*PI;
+ d=vec3(sin(a)*cos(b),sin(b),cos(a)*cos(b));
+ if(span>0.)d=normalize(vec3(d.xy,d.z*zoom));
+ }
  float y=d.y*cos(pitch)+d.z*sin(pitch);
  float z=d.z*cos(pitch)-d.y*sin(pitch);
  float lon=atan(d.x,z)+yaw;
  const float pi=3.14159265359;
  lon=mod(lon+pi,2.*pi)-pi;
  vec2 uv=vec2(.5+lon/span,.5-asin(clamp(y,-1.,1.))/pi);
- color=(uv.x<0.||uv.x>1.)?vec4(0.,0.,0.,1.):texture(image,uv);
+ if(span<0.){
+ float tv=1.428148*min(1.,1./aspect)*zoom;
+ uv=.5+.5*vec2(d.x/aspect,-d.y)/(d.z*tv);
+ }
+ if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))){color=vec4(0.,0.,0.,1.);return;}
+ vec2 pad=.5/vec2(textureSize(image,0));
+ if(packing==1.)uv.x=clamp((eye+uv.x)*.5,eye*.5+pad.x,(eye+1.)*.5-pad.x);
+ if(packing==2.)uv.y=clamp((eye+uv.y)*.5,eye*.5+pad.y,(eye+1.)*.5-pad.y);
+ color=texture(image,uv);
  }`)
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Projection unavailable')
@@ -37,7 +56,9 @@ export function createProjector(){
   if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h;gl.viewport(0,0,w,h)}
   if(gl.isContextLost())throw Error('WebGL ಸಂಪರ್ಕ ಕಡಿತವಾಗಿದೆ.')
   gl.uniform2f(loc('dims'),w,h)
-  for(const [n,v] of Object.entries({yaw:settings.yaw*Math.PI/180,pitch:settings.pitch*Math.PI/180,zoom:settings.zoom,span:settings.mode*Math.PI/180}))gl.uniform1f(loc(n),v)
+  const m=settings.mode,packing=m.endsWith('sbs')||m==='half'?1:m.endsWith('tb')?2:0
+  const aspect=(image.videoWidth||image.width)/(image.videoHeight||image.height)*(m==='half'?1:[1,.5,2][packing])
+  for(const [n,v] of Object.entries({yaw:settings.yaw*Math.PI/180,pitch:settings.pitch*Math.PI/180,zoom:settings.zoom,span:parseInt(m)*Math.PI/180||-1,packing,aspect,swap:+settings.swap,encode:({sbs:0,'180sbs':1,'180tb':2,'180':3})[settings.format]}))gl.uniform1f(loc(n),v)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
   if(gl.getError()!==gl.NO_ERROR)throw Error('ಪನೋರಮಾ ಗಾತ್ರಕ್ಕೆ ಸಾಧನದ ಬೆಂಬಲ ಇಲ್ಲ.')
   gl.drawArrays(gl.TRIANGLES,0,3);ctx.drawImage(surface,0,0)

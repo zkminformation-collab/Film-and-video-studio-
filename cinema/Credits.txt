@@ -1,0 +1,2 @@
+Depth Anything V2 Small, ONNX community quantized model (Apache 2.0) https://huggingface.co/onnx-community/depth-anything-v2-small
+ONNX Runtime Web v1.20.1 (MIT) https://github.com/microsoft/onnxruntime

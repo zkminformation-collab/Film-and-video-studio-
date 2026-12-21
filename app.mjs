@@ -4,11 +4,11 @@ import {createProjector} from './panorama.mjs'
 const $=id=>document.getElementById(id),v=$('movie'),c=$('screen'),ctx=c.getContext('2d',{alpha:false}),out=$('output')
 const note=t=>$('status').textContent=t
 let file,ready=false,original=false,busy=false,job,cancelled=false,raf,project,link,result
-const settings=()=>({mode:$('mode').value,zoom:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
+const settings=()=>({format:$('format').value,encode:$('format').value!=='sbs',mode:$('mode').value,zoom:+$('zoom').value/100,swap:$('swap').checked,yaw:+$('yaw').value,pitch:+$('pitch').value})
 const time=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')
-const pano=m=>m==='180'||m==='360'
+const pano=m=>/^(180|360)/.test(m)
 function frame(target,source,w,h,opt,sample=false){
- if(pano(opt.mode)){
+ if(pano(opt.mode)||opt.encode){
   project??=createProjector()
   project(source,target,opt)
  }else paintFlat(target,w,h,opt.mode,opt.zoom,opt.swap,(dst,...args)=>sample?source.draw(dst,...args):dst.drawImage(source,...args))
@@ -24,11 +24,20 @@ function clearResult(){
  if(link)URL.revokeObjectURL(link)
  result=link=null;$('result').hidden=true;$('download').removeAttribute('href')
 }
+function dimensions(w,fmt){
+ return fmt==='180tb'?[w/2,w]:fmt==='180'?[w/2,w/2]:[w,fmt==='180sbs'?w/2:w*9/16]
+}
 function change(){
  const m=$('mode').value
  $('hint').textContent=pano(m)?'Equirectangular ವಿಡಿಯೋ ಮಾತ್ರ. ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ. ಆಯ್ದ ದಿಕ್ಕಿನ ಒಂದೇ ನೋಟ ಎರಡೂ ಕಣ್ಣುಗಳಿಗೆ ಉಳಿಯುತ್ತದೆ.':m==='flat'?'ಎರಡೂ ಕಣ್ಣುಗಳಿಗೆ ಒಂದೇ ದೃಶ್ಯ. ಹೊಸ ಆಳ ಅಥವಾ 360° ದೃಶ್ಯ ಸೃಷ್ಟಿಯಾಗುವುದಿಲ್ಲ.':'ಎರಡು ಕ್ಯಾಮೆರಾಗಳ ಮೂಲ ದೃಶ್ಯಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಜೋಡಿಸಲಾಗುತ್ತದೆ.'
- $('sphere').hidden=!pano(m);$('swaprow').hidden=pano(m)||m==='flat'
- $('yaw').min=m==='180'?-90:-180;$('yaw').max=m==='180'?90:180
+ const opt=settings()
+ if(pano(m))$('hint').textContent='Equirectangular ಮೂಲ. ಬೆರಳಿನಿಂದ ದಿಕ್ಕು ಆರಿಸಿ. '+(opt.encode?'ಆ ದಿಕ್ಕಿನ 180° ಭಾಗ ಉಳಿಯುತ್ತದೆ.':'ಆ ದಿಕ್ಕಿನ ನೋಟ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.')
+ else if(opt.encode)$('hint').textContent='180° ಪರದೆಯ ಮಧ್ಯದಲ್ಲಿ ವಿಡಿಯೋ ಕಾಣುತ್ತದೆ. ಹೊರಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ. 2D ಮೂಲಕ್ಕೆ ಹೊಸ ಆಳ ಸೃಷ್ಟಿಯಾಗುವುದಿಲ್ಲ.'
+ $('sphere').hidden=!pano(m);$('swaprow').hidden=['flat','180','360'].includes(m)
+ for(const o of $('size').options)o.textContent=dimensions(+o.value,opt.format).join(' × ')
+ const [cw,ch]=dimensions(1280,opt.format)
+ if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+ $('yaw').min=m.startsWith('180')?-90:-180;$('yaw').max=m.startsWith('180')?90:180
  $('angle').textContent=$('yaw').value+'° / '+$('pitch').value+'°';$('percent').textContent=$('zoom').value+'%'
  if(link){clearResult();note('ಬದಲಾವಣೆ ಉಳಿಸಲು ಮತ್ತೆ MP4 ತಯಾರಿಸಿ.')}
  switchView(false)
@@ -40,13 +49,13 @@ c.onpointerdown=e=>{if(busy||!pano(settings().mode))return;c.setPointerCapture(e
 c.onpointermove=e=>{
  if(!drag||!c.hasPointerCapture(e.pointerId))return
  const x=drag[2]+(drag[0]-e.clientX)*180/c.clientWidth
- $('yaw').value=settings().mode==='360'?((x+540)%360)-180:x
+ $('yaw').value=settings().mode.startsWith('360')?((x+540)%360)-180:x
  $('pitch').value=drag[3]+(e.clientY-drag[1])*90/c.clientHeight;change()
 }
 c.onlostpointercapture=()=>drag=null
 function choose(f){
  if(!f||busy)return
- v.pause();clearResult();ready=false;$('action').disabled=true;$('transport').hidden=true
+ v.pause();clearResult();ready=false;$('action').disabled=true;$('clip').hidden=$('transport').hidden=true
  if(v.src)URL.revokeObjectURL(v.src)
  file=f;$('name').textContent=f.name;$('change').hidden=false
  $('drop').hidden=true;ctx.clearRect(0,0,c.width,c.height)
@@ -59,14 +68,17 @@ const area=$('area')
 area.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 area.ondragleave=()=>$('drop').classList.remove('over')
 area.ondrop=e=>{e.preventDefault();area.ondragleave();choose(e.dataTransfer.files[0])}
+function fullClip(){$('begin').value=0;$('end').value=v.duration;$('begin').max=$('end').max=v.duration}
+$('all').onclick=()=>{fullClip();change()}
+$('clip').oninput=()=>change()
 v.onloadedmetadata=()=>{
  if(!Number.isFinite(v.duration)||!v.videoWidth){note('ಈ ವಿಡಿಯೋ ಓದಲು ಆಗಲಿಲ್ಲ. H.264 MP4 ಬಳಸಿ.');$('drop').hidden=false;return}
- ready=true;$('action').disabled=false;$('transport').hidden=false
+ fullClip();$('clip').hidden=false;ready=true;$('action').disabled=false;$('transport').hidden=false
  $('seek').max=v.duration;$('seek').value=0;$('time').textContent=time(0)+' / '+time(v.duration)
  $('name').textContent=file.name+' · '+v.videoWidth+' × '+v.videoHeight
  note('ನೋಟ ಪರಿಶೀಲಿಸಿ. ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ.');preview()
 }
-v.onerror=()=>{ready=false;$('drop').hidden=false;$('transport').hidden=true;$('action').disabled=true;note('ವಿಡಿಯೋ ತೆರೆಯಲಿಲ್ಲ. ಬೇರೆ MP4 ಆಯ್ಕೆ ಮಾಡಿ.')}
+v.onerror=()=>{ready=false;$('drop').hidden=false;$('clip').hidden=$('transport').hidden=true;$('action').disabled=true;note('ವಿಡಿಯೋ ತೆರೆಯಲಿಲ್ಲ. ಬೇರೆ MP4 ಆಯ್ಕೆ ಮಾಡಿ.')}
 v.onloadeddata=v.onseeked=preview
 v.ontimeupdate=()=>{$('seek').value=v.currentTime;$('time').textContent=time(v.currentTime)+' / '+time(v.duration)}
 v.onplay=()=>{out.pause();$('play').textContent='Ⅱ ವಿರಾಮ';cancelAnimationFrame(raf);tick()}
@@ -83,16 +95,19 @@ $('cancel').onclick=async()=>{cancelled=true;note('ರದ್ದು ಮಾಡಲ�
 $('share').onclick=async()=>{try{await navigator.share({files:[result]})}catch(e){if(e.name!=='AbortError')note('ಹಂಚಲು ಆಗಲಿಲ್ಲ. ಡೌನ್‌ಲೋಡ್ ಬಳಸಿ.')}}
 function lock(on){
  busy=on
- for(const id of ['action','settings','change','play','seek','view','full'])$(id).disabled=on
+ for(const id of ['action','settings','change','play','seek','view','full','begin','end','all'])$(id).disabled=on
  $('progress').hidden=$('cancel').hidden=!on
 }
 const read=f=>new Input({formats:ALL_FORMATS,source:new BlobSource(f)})
 $('action').onclick=async()=>{
  if(!ready||busy)return
  v.pause();clearResult();lock(true);cancelled=false;$('progress').value=0;note('ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿ ಪರಿಶೀಲನೆ…')
- const opt=settings(),w=+$('size').value,h=w*9/16
+ const opt=settings(),[w,h]=dimensions(+$('size').value,opt.format)
  let input,check,wake
  try{
+  const start=$('begin').valueAsNumber,end=$('end').valueAsNumber
+  if(!(start>=0&&end>start&&end<=v.duration+.001))throw Error('ಆರಂಭ ಮತ್ತು ಅಂತ್ಯದ ಸಮಯ ಪರಿಶೀಲಿಸಿ.')
+  const trim=start>0||end<v.duration-.001?{start,end}:undefined
   wake=await navigator.wakeLock?.request('screen').catch(()=>{})
   if(!await canEncodeVideo('avc',{width:w,height:h}))throw Error('H.264 ರಫ್ತು ಲಭ್ಯವಿಲ್ಲ. ಕಡಿಮೆ ಗಾತ್ರ ಅಥವಾ ಮತ್ತೊಂದು ಬ್ರೌಸರ್ ಬಳಸಿ.')
   input=read(file)
@@ -102,12 +117,12 @@ $('action').onclick=async()=>{
   const cv=document.createElement('canvas');cv.width=w;cv.height=h
   const dst=cv.getContext('2d',{alpha:false}),temp=document.createElement('canvas')
   const output=new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}),target:new BufferTarget()})
-  const dur=await track.computeDuration()
-  job=await Conversion.init({input,output,tracks:'primary',audio:keep?{}:{discard:true},video:{
+  const dur=trim?end-start:await track.computeDuration()
+  job=await Conversion.init({input,output,trim,tracks:'primary',audio:keep?{}:{discard:true},video:{
    codec:'avc',bitrate:Math.round(w*h*4.5),allowRotationMetadata:false,processedWidth:w,processedHeight:h,
    process:sample=>{
     const sw=sample.displayWidth,sh=sample.displayHeight
-    if(pano(opt.mode)){
+    if(pano(opt.mode)||opt.encode){
      if(temp.width!==sw||temp.height!==sh){temp.width=sw;temp.height=sh}
      sample.draw(temp.getContext('2d'),0,0,sw,sh)
      frame(dst,temp,sw,sh,opt)
@@ -121,12 +136,12 @@ $('action').onclick=async()=>{
   job.onProgress=p=>{if(!cancelled){$('progress').value=p;note('MP4 ತಯಾರಾಗುತ್ತಿದೆ · '+Math.floor(p*100)+'%')}}
   await job.execute()
   if(cancelled)return
-  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-VR-SBS.mp4'
+  const name=(file.name.replace(/\.[^.]*$/,'')||'Video')+'-'+({sbs:'VR-SBS','180':'180-Mono','180sbs':'180-SBS','180tb':'180-TB'})[opt.format]+'.mp4'
   const mp4=new File([output.target.buffer],name,{type:'video/mp4'})
   check=read(mp4)
   const video=await check.getPrimaryVideoTrack(),sound=await check.getPrimaryAudioTrack()
   if(!video||video.displayWidth!==w||video.displayHeight!==h||Math.abs(await video.computeDuration()-dur)>.35)throw Error('MP4 ಗಾತ್ರ ಅಥವಾ ಅವಧಿ ಸರಿಯಾಗಿಲ್ಲ.')
-  if(keep&&(!sound||Math.abs(await audio.computeDuration()-await sound.computeDuration())>.4))throw Error('ಧ್ವನಿ ಟ್ರ್ಯಾಕ್ ಪರಿಶೀಲನೆ ವಿಫಲ.')
+  if(keep&&(!sound||Math.abs((trim?Math.max(0,Math.min(end,await audio.computeDuration())-start):await audio.computeDuration())-await sound.computeDuration())>.4))throw Error('ಧ್ವನಿ ಟ್ರ್ಯಾಕ್ ಪರಿಶೀಲನೆ ವಿಫಲ.')
   if(cancelled)return
   result=mp4;link=URL.createObjectURL(result);out.src=link
   $('info').textContent=w+' × '+h+' · '+time(dur)+' · '+(mp4.size/1048576).toFixed(1)+' MB · '+(sound?'ಧ್ವನಿ ಇದೆ':'ಮೌನ')
@@ -137,3 +152,10 @@ $('action').onclick=async()=>{
  finally{if(cancelled)note('ರದ್ದು ಮಾಡಲಾಗಿದೆ.');job=null;input?.dispose();check?.dispose();wake?.release().catch(()=>{});lock(false)}
 }
 change()
+
+let player
+$('watch').onclick=()=>{out.pause();player=window.open('/cinema/?receive=1','zkmapCinema');if(!player)note('ಪಾಪ್‌ಅಪ್ ಅನುಮತಿಸಿ ಅಥವಾ MP4 ಉಳಿಸಿ Cinema ದಲ್ಲಿ ತೆರೆಯಿರಿ.')}
+window.addEventListener('message',e=>{
+ if(result&&player&&e.origin===location.origin&&e.source===player&&e.data==='vr-ready')
+  player.postMessage({file:result,index:({sbs:1,'180':6,'180sbs':7,'180tb':8})[$('format').value]},location.origin)
+})
