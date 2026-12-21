@@ -1,10 +1,12 @@
+import {surface,gray,motion,follow,detect} from './vision.mjs'
+import {processing,cadence} from './process.mjs'
 import {presets,dimensions,atTime,playerModes} from './modes.mjs'
 import {estimator} from './depth.mjs'
 let keys=[],transfer
 const newView=f=>['interactive','scene'].includes(f)
 const special=f=>['ai','180','180sbs','180tb','360','360sbs','360tb'].includes(f)
 import {inspect,sizeText,maxSeconds,checkClip} from './imports.mjs'
-import {Input,Output,Conversion,BlobSource,ALL_FORMATS,Mp4OutputFormat,BufferTarget,StreamTarget,canEncodeVideo} from 'mediabunny'
+import {VideoSample,Input,Output,Conversion,BlobSource,ALL_FORMATS,Mp4OutputFormat,BufferTarget,StreamTarget,canEncodeVideo} from 'mediabunny'
 import {paintFlat} from './layout.mjs'
 import {createProjector} from './panorama.mjs'
 const $=id=>document.getElementById(id),v=$('movie'),c=$('screen'),ctx=c.getContext('2d',{alpha:false}),out=$('output')
@@ -92,6 +94,7 @@ function change(){
  if(pano(m))$('hint').textContent='Equirectangular ಮೂಲ. ಬೆರಳಿನಿಂದ ದಿಕ್ಕು ಆರಿಸಿ. '+(opt.encode?'ಆ ದಿಕ್ಕಿನ 180° ಭಾಗ ಉಳಿಯುತ್ತದೆ.':'ಆ ದಿಕ್ಕಿನ ನೋಟ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.')
  else if(opt.encode)$('hint').textContent='180° ಪರದೆಯ ಮಧ್ಯದಲ್ಲಿ ವಿಡಿಯೋ ಕಾಣುತ್ತದೆ. ಹೊರಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ. 2D ಮೂಲಕ್ಕೆ ಹೊಸ ಆಳ ಸೃಷ್ಟಿಯಾಗುವುದಿಲ್ಲ.'
  const f=opt.format,live=newView(f)
+ $('lab').hidden=live||m!=='flat'
  $('guide').textContent=presets[$('preset').value]?.[3]||''
  $('depthpanel').hidden=f!=='ai';$('pathpanel').hidden=f!=='pov'
  $('action').textContent=live?(f==='scene'?'3D Studio ತೆರೆಯಿರಿ':'VR Cinema ತೆರೆಯಿರಿ'):'MP4 ತಯಾರಿಸಿ'
@@ -112,6 +115,7 @@ function change(){
 }
 $('settings').oninput=e=>{
  const id=e.target.id
+ if(id==='analysis')return
  if(id==='preset'&&e.target.value!==''){
   const [m,f]=presets[e.target.value]
   $('mode').value=m;$('format').value=f;$('yaw').value=$('pitch').value=0;$('zoom').value=100;$('swap').checked=false
@@ -137,11 +141,126 @@ c.onpointermove=e=>{
  $('pitch').value=drag[3]+(e.clientY-drag[1])*90/c.clientHeight;change()
 }
 c.onlostpointercapture=()=>drag=null
+const visual=$('visual'),paint=visual.getContext('2d')
+let anchor,stillURL
+function report(t){$('report').textContent=t}
+function effects(){
+ const flat=$('mode').value==='flat'
+ return {map:flat&&$('layer').value==='map',mask:flat&&$('layer').value==='mask',threshold:+$('threshold').value,
+ stable:flat&&$('stable').checked,expand:flat&&$('expand').checked,up:flat&&$('up').checked,blend:flat&&$('blend').checked,stereo:$('format').value==='ai'}
+}
+function cleanLab(){
+ anchor=null;visual.hidden=true;$('png').hidden=true;$('cuts').replaceChildren();report('')
+ if(stillURL)URL.revokeObjectURL(stillURL);stillURL=null
+}
+$('resetfx').onclick=()=>{for(const k of ['stable','blend','expand','up'])$(k).checked=false;$('layer').value='none';change()}
+function photo(img){
+ const width=512,height=Math.max(1,Math.round(width*(img.videoHeight||img.height)/(img.videoWidth||img.width)))
+ visual.width=width;visual.height=height;visual.hidden=false;paint.drawImage(img,0,0,width,height)
+}
+function dot(pt){
+ paint.strokeStyle='#41ffbf';paint.lineWidth=3;paint.beginPath();paint.arc(pt.x*visual.width/128,pt.y*visual.height/80,9,0,Math.PI*2);paint.stroke()
+}
+visual.onclick=e=>{
+ if(busy||$('analysis').value!=='track')return
+ const box=visual.getBoundingClientRect()
+ anchor={x:(e.clientX-box.left)*128/box.width,y:(e.clientY-box.top)*80/box.height,t:v.currentTime}
+ photo(v);dot(anchor);report('ಬಿಂದು ಆಯ್ಕೆಯಾಗಿದೆ. ವಿಶ್ಲೇಷಿಸಿ ಒತ್ತಿ.')
+}
+function waitFor(t){
+ return new Promise((ok,fail)=>{
+  if(Math.abs(v.currentTime-t)<.0001&&v.readyState>=2&&!v.seeking)return ok()
+  const end=()=>{clearTimeout(timer);v.removeEventListener('seeked',finish)}
+  const finish=()=>{end();ok()}
+  const timer=setTimeout(()=>{end();fail(Error('ವಿಡಿಯೋ ಸಮಯ ಓದಲು ಆಗಲಿಲ್ಲ.'))},10000)
+  v.addEventListener('seeked',finish);v.currentTime=t
+ })
+}
+async function analyseMotion(kind){
+ const scene=kind==='scene',track=kind==='track'
+ if(track&&!anchor){photo(v);report('ಪಾತ್ರದ ಮೇಲೆ ಮುಟ್ಟಿ ಮತ್ತೆ ವಿಶ್ಲೇಷಿಸಿ ಒತ್ತಿ.');return}
+ const from=scene?$('begin').valueAsNumber:track?anchor.t:v.currentTime
+ const end=Math.min($('end').valueAsNumber,scene?v.duration:from+(track?5:.1))
+ checkClip(from,end,v.duration)
+ const step=scene?Math.max(.25,(end-from)/1500):.05
+ let prev,point=anchor,found=0,flow
+ const small=surface(128,80)
+ for(let i=0;from+i*step<end&&!cancelled;i++){
+  const t=from+i*step
+  await waitFor(t)
+  small.drawImage(v,0,0,128,80)
+  const now=gray(small.getImageData(0,0,128,80).data)
+  $('progress').value=(t-from)/(end-from)
+  if(prev){
+   flow=motion(prev,now,128,80)
+   if(scene&&flow.cut){
+    const b=document.createElement('button');b.textContent=t.toFixed(2)+' s';b.onclick=()=>{if(!busy)v.currentTime=t};$('cuts').append(b);found++
+   }else if(track){
+    point=follow(point,flow)
+    if(!point||point.x<0||point.x>128||point.y<0||point.y>80){report('ಬಿಂದು ಕಳೆದುಹೋಯಿತು. ಹೊಸ ಬಿಂದು ಆಯ್ಕೆ ಮಾಡಿ.');anchor=null;return}
+    photo(v);dot(point)
+   }
+  }
+  prev=now
+ }
+ if(cancelled)return
+ if(scene){report(found+' ಸಂಭಾವ್ಯ ಬದಲಾವಣೆಗಳು · ಪ್ರತಿ '+step.toFixed(2)+' ಸೆಕೆಂಡಿಗೆ ಪರಿಶೀಲನೆ');return}
+ if(track){report('ಬಿಂದುವಿನ ಅಂದಾಜು ಚಲನೆ · '+(v.currentTime-from).toFixed(2)+' s');anchor={...point,t:v.currentTime};return}
+ photo(v)
+ if(!flow||flow.cut)return report('ಚಲನೆ ಅಳೆಯಲು ಒಂದೇ ದೃಶ್ಯದಲ್ಲಿ ಮತ್ತಷ್ಟು ಫ್ರೇಮ್‌ಗಳು ಬೇಕು.')
+ paint.strokeStyle='#35ffad';paint.lineWidth=2
+ for(const {x,y,dx,dy} of flow.vectors){paint.beginPath();paint.moveTo(x*4,y*visual.height/80);paint.lineTo((x+dx)*4,(y+dy)*visual.height/80);paint.stroke()}
+ report(flow.vectors.length+' ಚಲನೆಯ ಬ್ಲಾಕ್‌ಗಳು · Δx '+flow.dx+' / Δy '+flow.dy+' (128 × 80)')
+}
+async function analyze(kind){
+ if(busy||!ready||v.readyState<2)return note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')
+ v.pause();lock(true);cancelled=false;$('progress').value=0;$('cuts').replaceChildren()
+ $('png').hidden=true;report('ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…');const before=v.currentTime
+ try{
+  if(['scene','track','flow'].includes(kind))await analyseMotion(kind)
+  else{
+   const w=v.videoWidth,h=v.videoHeight
+   if(kind==='depth'||kind==='effect'){
+    const opts=effects()
+    if(kind==='depth'){opts.map=true;opts.mask=opts.up=opts.expand=opts.stable=false}
+    if(opts.up&&w*h>1280*720)throw Error('AI 2× ಗೆ 720p ಅಥವಾ ಚಿಕ್ಕ ಮೂಲ ಆರಿಸಿ.')
+    const {img}=await processing(opts)(v,before)
+    photo(img);report(kind==='depth'?'ಬೆಳಕಿನ ಭಾಗ ಹತ್ತಿರದಲ್ಲಿದೆ.':'ಒಂದು ಫ್ರೇಮ್‌ನ ನೋಟ. ಚಲನೆಯ ಎಫೆಕ್ಟ್‌ಗಳು MP4ಯಲ್ಲಿ ಕಾಣುತ್ತವೆ.')
+    if(stillURL)URL.revokeObjectURL(stillURL)
+    const blob=await new Promise(resolve=>img.toBlob(resolve))
+    if(blob&&!cancelled){stillURL=URL.createObjectURL(blob);$('png').href=stillURL;$('png').hidden=false}
+   }else{
+    photo(v)
+    let boxes
+    if(kind==='face'){
+     if(!globalThis.FaceDetector)throw Error('ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮುಖ ಪತ್ತೆ ಬೆಂಬಲ ಇಲ್ಲ.')
+     boxes=(await new FaceDetector().detect(visual)).map(({boundingBox:b})=>({x:b.x/visual.width,y:b.y/visual.height,w:b.width/visual.width,h:b.height/visual.height,label:'Face'}))
+    }else boxes=(await detect(visual)).filter(b=>kind!=='human'||b.id===1)
+    paint.strokeStyle=paint.fillStyle='#26ffb7';paint.lineWidth=2;paint.font='16px sans-serif'
+    for(const b of boxes){
+     const x=b.x*visual.width,y=b.y*visual.height
+     paint.strokeRect(x,y,b.w*visual.width,b.h*visual.height)
+     paint.fillText(b.label||((b.id===1?'Person':'Object '+b.id)+' '+Math.round(b.score*100)+'%'),Math.max(0,x),Math.max(18,y))
+    }
+    report('ಪತ್ತೆಯಾದ ಪ್ರದೇಶಗಳು · '+boxes.length)
+   }
+  }
+ }catch(e){report('ವಿಶ್ಲೇಷಣೆ ವಿಫಲ. '+String(e.message).slice(0,110))}
+ finally{
+  if(kind==='scene'||kind==='flow')await waitFor(before).catch(()=>{})
+  if(cancelled)report('ರದ್ದು ಮಾಡಲಾಗಿದೆ.')
+  lock(false)
+ }
+}
+$('analyze').onclick=()=>analyze($('analysis').value)
+$('effect').onclick=()=>analyze('effect')
+$('analysis').onchange=()=>{cleanLab();if(ready&&$('analysis').value==='track'){v.pause();photo(v);report('ಪಾತ್ರದ ಮೇಲೆ ಮುಟ್ಟಿ.')}}
+
 function choose(f){
  if(!f||busy)return
  v.pause();clearResult();ready=false;$('action').disabled=true;$('clip').hidden=$('transport').hidden=true
  if(v.src)URL.revokeObjectURL(v.src)
- file=f;drawList();$('name').textContent=f.name;$('change').hidden=false
+ cleanLab();file=f;drawList();$('name').textContent=f.name;$('change').hidden=false
  $('drop').hidden=true;ctx.clearRect(0,0,c.width,c.height)
  resetKeys();$('swap').checked=false;$('zoom').value=100;$('yaw').value=$('pitch').value=0
  change();note('ವಿಡಿಯೋ ತೆರೆಯುತ್ತಿದೆ…');v.src=URL.createObjectURL(f);v.preload='auto';v.load()
@@ -165,7 +284,7 @@ function drawList(){
    if(busy)return
    entries.splice(entries.indexOf(e),1)
    if(file===e.f){
-    ready=false;v.pause();clearResult();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();file=null
+    cleanLab();ready=false;v.pause();clearResult();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load();file=null
     $('clip').hidden=$('transport').hidden=true;$('drop').hidden=false;$('action').disabled=true
     $('name').textContent='ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ';$('change').hidden=!entries.length
     ctx.clearRect(0,0,c.width,c.height);note('ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')
@@ -239,6 +358,7 @@ $('share').onclick=async()=>{try{await navigator.share({files:[result]})}catch(e
 function lock(on){
  busy=on;drawList()
  for(const id of ['action','settings','change','play','seek','view','full','begin','end','all'])$(id).disabled=on
+ if(!on)$('action').disabled=!ready||!!entries.find(e=>e.f===file)?.avi
  $('progress').hidden=$('cancel').hidden=!on
 }
 const read=f=>new Input({formats:ALL_FORMATS,source:new BlobSource(f)})
@@ -252,7 +372,9 @@ $('action').onclick=async()=>{
  try{
   const start=$('begin').valueAsNumber,end=$('end').valueAsNumber
   checkClip(start,end,v.duration)
-  const estimate=opt.format==='ai'?estimator():null
+  const fx=effects(),processImage=fx.stereo||fx.mask||fx.map||fx.up||fx.stable||fx.expand||fx.blend?processing(fx):null
+  if(fx.up&&v.videoWidth*v.videoHeight>1280*720)throw Error('AI 2× ಗೆ 720p ಅಥವಾ ಚಿಕ್ಕ ಮೂಲ ಆರಿಸಿ.')
+  const interpolate=fx.blend?cadence(VideoSample):null
   const path=keys
   if(opt.format==='pov'&&!path.length)throw Error('ಕನಿಷ್ಠ ಒಂದು ದಿಕ್ಕಿನ ಗುರುತು ಸೇರಿಸಿ.')
   const trim=start>0||end<v.duration-.001?{start,end}:undefined
@@ -272,14 +394,19 @@ $('action').onclick=async()=>{
    codec:'avc',bitrate:Math.round(w*h*4.5),allowRotationMetadata:false,processedWidth:w,processedHeight:h,
    process:async sample=>{
     const sw=sample.displayWidth,sh=sample.displayHeight
-    if(pano(opt.mode)||opt.encode){
+    let cut=false
+    if(pano(opt.mode)||opt.encode||processImage){
      if(temp.width!==sw||temp.height!==sh){temp.width=sw;temp.height=sh}
      sample.draw(temp.getContext('2d'),0,0,sw,sh)
      const view=opt.format==='pov'?{...opt,...atTime(path,start+sample.timestamp,opt)}:opt
-     if(estimate)view.depth=await estimate(temp,sw,sh)
-     frame(dst,temp,sw,sh,view)
+     const fxFrame=processImage?await processImage(temp,sample.timestamp):null
+     const img=fxFrame?.img||temp
+     if(cancelled)return null
+     cut=fxFrame?.flow.cut
+     if(fx.stereo)view.depth=fxFrame.depth
+     frame(dst,img,img.width,img.height,view)
     }else frame(dst,sample,sw,sh,opt,true)
-    return cv
+    return interpolate?interpolate(cv,sample,cut):cv
    }
   }})
   if(cancelled)return

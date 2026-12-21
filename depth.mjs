@@ -19,7 +19,8 @@ export function normalizeDepth(d,prev){
 export function estimator(){
  let prev
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
- return async(image,w,h)=>{
+ return async(image,w,h,reset=false)=>{
+  if(reset)prev=null
   const W=w>=h?252:140,H=w>=h?140:252,n=W*H
   canvas.width=W;canvas.height=H;ctx.drawImage(image,0,0,W,H)
   const rgb=ctx.getImageData(0,0,W,H).data,data=new Float32Array(n*3)

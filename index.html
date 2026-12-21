@@ -8,6 +8,7 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 #drop{position:absolute;inset:8px;border:1px dashed #496566;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at center,#193331,#0d1416);cursor:pointer}#drop.over{border-color:#fff;background:#185347}
 #drop span{color:var(--sub);font-size:13px}.muted,footer,#hint,#note{font-size:13px;color:var(--sub)}#name{overflow-wrap:anywhere;color:var(--mint);max-width:100%}input[type=range],progress{width:100%;accent-color:var(--mint);cursor:pointer}fieldset{border:0;padding:0;margin:0;min-width:0}label{display:block;margin:14px 0 4px}#action,#download,#share{width:100%;margin-top:12px}#status{margin-top:12px;color:var(--mint);overflow-wrap:anywhere}#time{font-variant-numeric:tabular-nums;font-size:13px}#result{margin-top:18px;border-top:1px solid var(--edge);padding-top:12px}#result video{width:100%;max-height:50vh;background:black}footer{margin-top:20px;border-top:1px solid var(--edge);padding-top:14px}a{color:var(--mint)}[hidden]{display:none!important}#area:fullscreen #exit{display:block;position:absolute;right:10px;top:10px;opacity:.6}#exit{display:none}#note{margin-top:16px}.tools{justify-content:start}#angle{color:var(--mint)}@media(max-width:750px){#grid{grid-template-columns:1fr;gap:12px;margin-top:12px}main,header{padding:14px}aside,article{padding:14px}header{font-size:11px}strong{font-size:16px}button,.btn{padding:8px 11px;font-size:14px}#drop{gap:6px}#drop svg{height:30px}#area{margin:10px 0}}
 #area.over{outline:3px dashed var(--mint)}#library{margin-top:18px;border-top:1px solid var(--edge);padding-top:14px}#items{max-height:330px;overflow:auto}#items>div{display:flex;gap:6px;margin-top:8px}#items button:first-child{text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}#items span{display:block;font-size:12px;color:var(--sub)}#items [aria-pressed=true]{border-color:var(--mint);background:#173933}#items button:last-child{font-size:20px}#scanbar{height:6px;display:block}#scantxt{font-size:12px;color:var(--sub)}
+#lab{background:#10191b;border:1px solid #476563;padding:12px;border-radius:14px;margin:14px 0}#lab summary{color:var(--mint);font-weight:700;cursor:pointer}#lab button,#lab select{margin:6px 0}#visual{position:static;width:100%;height:auto;display:block;cursor:crosshair}#visual[hidden]{display:none}#report{color:var(--mint);overflow-wrap:anywhere;font-size:13px}#cuts{max-height:120px;overflow:auto}#lab hr{border:0;border-top:1px solid var(--edge)}
 </style>
 <header><strong><svg width="38" height="28" viewBox="0 0 40 26" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 3H34Q38 3 38 8V18Q38 22 34 22H27L22 17H18L13 22H6Q2 22 2 18V8Q2 3 6 3Z"/><circle cx="11" cy="12" r="4"/><circle cx="29" cy="12" r="4"/></svg>ZKMAP VR</strong><span>ವಿಡಿಯೋ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತದೆ</span><a class="btn" href="/cinema/">▶ VR Cinema · 180° / 360°</a></header>
 <main><h1>ವಿಡಿಯೋದಿಂದ VR ಹೆಡ್‌ಸೆಟ್‌ಗೆ</h1><p>ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ, ಎರಡೂ ಕಣ್ಣುಗಳ ನೋಟ ಪರಿಶೀಲಿಸಿ ಮತ್ತು MP4 ಉಳಿಸಿ.</p>
@@ -34,6 +35,26 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 <p id="hint"></p>
 <div id="sphere" hidden><div class="row"><label for="yaw">ಎಡ / ಬಲ</label><span id="angle"></span></div><input id="yaw" type="range" min="-180" max="180" value="0"><label for="pitch">ಮೇಲೆ / ಕೆಳಗೆ</label><input id="pitch" type="range" min="-75" max="75" value="0"><button id="reset">ಮಧ್ಯಕ್ಕೆ</button></div>
 <label id="swaprow" hidden><input type="checkbox" id="swap"> ಎಡ ಮತ್ತು ಬಲ ಬದಲಿಸಿ</label>
+<details id="lab"><summary>03 · AI Video Processing</summary>
+<p class="muted">ಸಾಮಾನ್ಯ 2D ಮೂಲ ಬಳಸಿ. ಮೊದಲು 5 ಸೆಕೆಂಡ್ ಪ್ರಯತ್ನಿಸಿ. ಆಯ್ದ ಸಾಧನಕ್ಕೆ ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ AI ಮಾದರಿ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</p>
+<b>ಫ್ರೇಮ್ ಪರಿಶೀಲನೆ</b>
+<select id="analysis" aria-label="ವಿಶ್ಲೇಷಣೆ">
+<option value="depth">AI ಆಳದ ನಕ್ಷೆ</option><option value="objects">ವಸ್ತುಗಳು · YOLOS</option><option value="human">ಮನುಷ್ಯರು · YOLOS</option><option value="face">ಮುಖ ಪತ್ತೆ · ಬ್ರೌಸರ್ ಬೆಂಬಲ ಅಗತ್ಯ</option><option value="track">ಪಾತ್ರದ ಬಿಂದುವಿನ ಚಲನೆ</option><option value="scene">ದೃಶ್ಯ ಬದಲಾವಣೆಗಳು</option><option value="flow">ಚಲನೆ ಮತ್ತು Optical Flow</option></select>
+<p class="muted">ವಸ್ತು ಪತ್ತೆಗೆ Hugging Face ನಿಂದ ಮಾದರಿ ಬರುತ್ತದೆ. ಮುಖಕ್ಕೆ ಹೆಸರು ಗುರುತಿಸುವುದಿಲ್ಲ. ಪಾತ್ರವನ್ನು ಅನುಸರಿಸಲು ಕೆಳಗಿನ ಚಿತ್ರದಲ್ಲಿ ಬಿಂದು ಮುಟ್ಟಿ. ದೃಶ್ಯ ಬದಲಾದಾಗ ಟ್ರ್ಯಾಕಿಂಗ್ ನಿಲ್ಲುತ್ತದೆ.</p>
+<canvas id="visual" width="512" height="288" hidden></canvas>
+<button id="analyze">ವಿಶ್ಲೇಷಿಸಿ</button> <button id="effect">ಈ ಫ್ರೇಮ್ ನೋಡಿ</button>
+<p id="report" role="status"></p><div id="cuts"></div>
+<a class="btn" id="png" hidden download="ZKMAP-Frame.png">PNG ಉಳಿಸಿ</a>
+<hr><b>MP4ಗೆ ಅನ್ವಯಿಸಿ</b>
+<select id="layer" aria-label="ಆಳ"><option value="none">ಮೂಲ ಬಣ್ಣ</option><option value="map">ಆಳದ ನಕ್ಷೆ ಮಾತ್ರ</option><option value="mask">ಹಿನ್ನೆಲೆ ಕಪ್ಪಾಗಿಸಿ</option></select>
+<label>ಹಿನ್ನೆಲೆ ಮಿತಿ<input id="threshold" type="range" min="10" max="245" value="100"></label>
+<label><input type="checkbox" id="stable"> ಕ್ಯಾಮೆರಾ ಕಂಪನ ಕಡಿಮೆ ಮಾಡಿ</label>
+<label><input type="checkbox" id="blend"> ಮಧ್ಯದ ಫ್ರೇಮ್ ಸೇರಿಸಿ · ಮಿಶ್ರಣ</label>
+<label><input type="checkbox" id="expand"> ಅಂಚು ವಿಸ್ತರಣೆ · ಮಸುಕು</label>
+<label><input type="checkbox" id="up"> AI 2× · ಕಡಿಮೆ ರೆಸಲ್ಯೂಶನ್ ಮೂಲ</label>
+<p class="muted">AI 2×ಗೆ Hugging Face ಮಾದರಿ ಬೇಕು. ಅಂತಿಮ ಗಾತ್ರ ಕೆಳಗಿನ MP4 ಆಯ್ಕೆಯಂತೆ ಇರುತ್ತದೆ. ಅಂಚು ವಿಸ್ತರಣೆಯಲ್ಲಿ ಹೊಸ ದೃಶ್ಯ ಹುಟ್ಟುವುದಿಲ್ಲ. ಆಳದ ನಕ್ಷೆಯ ಬದಲಾವಣೆಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮೃದುಗೊಳಿಸಲಾಗುತ್ತದೆ.</p>
+<button id="resetfx">ಎಫೆಕ್ಟ್ ತೆಗೆದುಹಾಕಿ</button>
+</details>
 <label for="size">MP4 ಗಾತ್ರ</label><select id="size"><option value="1280">1280 × 720 · ಮೊಬೈಲ್</option><option value="1920">1920 × 1080 · Full HD</option><option value="960">960 × 540 · ಕಡಿಮೆ ಗಾತ್ರ</option></select>
 <label for="zoom">ದೃಶ್ಯದ ಗಾತ್ರ <span id="percent">100%</span></label><input type="range" min="60" max="145" value="100" id="zoom">
 <label><input id="sound" type="checkbox" checked> ಮೂಲ ಧ್ವನಿ ಉಳಿಸಿ</label></fieldset>

@@ -14,6 +14,6 @@ for(const name of ['model.onnx','ort-wasm-simd-threaded.wasm']){
 http.createServer((req,res)=>{
  const item=pages.get(req.url.split('?')[0])
  if(!item||!['GET','HEAD'].includes(req.method)){res.writeHead(404);res.end();return}
- res.writeHead(200,{'Content-Type':item[0],...(item[2]?{'Content-Encoding':'gzip','Cache-Control':'public,max-age=86400'}:{'Cache-Control':'no-store'}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; media-src blob:; img-src blob: data:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'"})
+ res.writeHead(200,{'Content-Type':item[0],...(item[2]?{'Content-Encoding':'gzip','Cache-Control':'public,max-age=86400'}:{'Cache-Control':'no-store'}),'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; media-src blob:; img-src blob: data:; worker-src 'self' blob:; connect-src 'self' blob: https://huggingface.co https://*.huggingface.co https://*.hf.co; frame-ancestors 'none'; base-uri 'none'"})
  res.end(item[1])
 }).listen(process.env.PORT||3210,'0.0.0.0')

@@ -56,3 +56,22 @@ assert.equal(layout(640,360,640,360,'sbs',1,true,'normal')[0][0],320)
 assert.equal(atTime([{t:1,yaw:170,pitch:0},{t:3,yaw:-170,pitch:20}],2).yaw,180)
 assert.deepEqual([...normalizeDepth([1,2,3])],[0,128,255])
 console.log('12 presets, eye selection, POV and depth checks passed')
+import {gray,motion,follow,detectionBoxes} from './vision.mjs'
+import {cadence} from './process.mjs'
+const a=new Uint8Array(128*80),b=a.slice()
+for(let y=0;y<80;y++)for(let x=0;x<128;x++){
+ const i=y*128+x;a[i]=(x*23+y*71+x*y*13)%80+50
+ if(x<126)b[i+2]=a[i]
+}
+const flow=motion(a,b,128,80)
+assert.equal(flow.dx,2);assert.equal(flow.dy,0)
+assert.equal(follow({x:60,y:40},flow).x,62)
+assert(motion(a,new Uint8Array(a.length).fill(255),128,80).cut)
+assert.equal(gray([255,255,255,255])[0],255)
+assert.equal(detectionBoxes(new Float32Array([0,10,0,0,0,10]),new Float32Array([.5,.5,.3,.3,0,0,0,0])).length,1)
+globalThis.document={createElement:()=>({getContext:()=>({drawImage(){},canvas:{}})})}
+const blend=cadence(class{constructor(src,init){Object.assign(this,init)}})
+assert.equal(blend({},{timestamp:0,duration:.04},true).length,1)
+assert.equal(blend({},{timestamp:.04,duration:.04},false)[0].timestamp,.02)
+assert.equal(blend({},{timestamp:.08,duration:.04},true).length,1)
+console.log('Motion, tracking, cuts, detection decoding and intermediate timestamps passed')
