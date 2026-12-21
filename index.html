@@ -10,12 +10,25 @@
 <label id="sourceLabel" hidden>ವಿಡಿಯೋ <input type="file" accept="video/*" id="clip"></label>
 <label>ಧ್ವನಿ<select id="sound"><option value="fx">ಹಕ್ಕಿ ಮತ್ತು ಕ್ಯಾರೆಟ್ ಶಬ್ದ</option><option value="voice">ನನ್ನ ಆಡಿಯೋ ಅಥವಾ ವಿಡಿಯೋದ ಧ್ವನಿ</option><option value="source">ಮೂಲ ವಿಡಿಯೋದ ಧ್ವನಿ</option><option value="off">ಮೌನ</option></select></label>
 <label id="voiceLabel" hidden>ಧ್ವನಿ ಫೈಲ್ <input type="file" accept="audio/*,video/*" id="voice"></label>
-<p>ಮೊಲ ಮಾತನಾಡಲು ನಿಮ್ಮ ವಿಡಿಯೋ ಅಥವಾ ಆಡಿಯೋ ಧ್ವನಿ ಆಯ್ಕೆ ಮಾಡಿ. ಬಾಯಿಯ ಚಲನೆ ಧ್ವನಿಯ ಮಟ್ಟಕ್ಕೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ.</p>
+<div id="lipPanel">
+<button id="mic">● ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ</button>
+<span id="recState" role="status"></span>
+<audio id="listen" controls hidden style="width:100%"></audio>
+<div id="lipSettings" hidden>
+<label>ಮಾತಿನ ಆರಂಭ <select id="speechStart"><option value="0">ತಕ್ಷಣ · 0 ಸೆ.</option><option value="2.4">ಕ್ಯಾರೆಟ್ ಕಚ್ಚಿದ ಮೇಲೆ · 2.4 ಸೆ.</option></select></label>
+<label>ಬಾಯಿಯ ಚಲನೆ · <output id="gainText">100%</output>
+<input type="range" id="gain" min="30" max="180" step="5" value="100" style="width:100%"></label>
+<label>ತುಟಿಯ ಸಮಯ · <output id="delayText">0 ms</output>
+<input type="range" id="delay" min="-500" max="500" step="20" value="0" style="width:100%"></label>
+<p>ಋಣ ಮೌಲ್ಯದಲ್ಲಿ ತುಟಿ ಮೊದಲೇ ಚಲಿಸುತ್ತದೆ. ಈ ಹೊಂದಾಣಿಕೆ ಧ್ವನಿಯನ್ನು ಬದಲಿಸುವುದಿಲ್ಲ.</p>
+</div>
+<p>ಮೊಲಕ್ಕೆ ನಿಮ್ಮ ಆಡಿಯೋ ಅಥವಾ ವಿಡಿಯೋದ ಧ್ವನಿ ಬಳಸಿ. ಮೈಕ್ ರೆಕಾರ್ಡಿಂಗ್ 8 ಸೆಕೆಂಡಿನಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ. ಧ್ವನಿ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ.</p></div>
+<p id="support" role="status"></p>
 <label>ಉಪಶೀರ್ಷಿಕೆ · ಐಚ್ಛಿಕ<input type="text" id="caption" maxlength="80" placeholder="ವಾಹ್! ಎಷ್ಟು ತಾಜಾ ಕ್ಯಾರೆಟ್!"></label>
 <label>ಮೊಲದ ಬಣ್ಣ <select id="fur"><option value="#fff6ec">ಬಿಳಿ</option><option value="#c69c76">ಕಂದು</option><option value="#bfc8d4">ಬೂದು</option></select></label>
 <div class="row"><button id="make" disabled>MP4 ತಯಾರಿಸಿ</button><button id="abort" hidden>ರದ್ದು</button></div>
 <progress id="meter" max="192" value="0" hidden></progress><p id="report" role="status">3D ಮಾದರಿ ತೆರೆಯುತ್ತಿದೆ…</p>
-<a href="/Pihu.mp4" download="Pihu.mp4">ಮಾದರಿ MP4 · ಸಂಗೀತದೊಂದಿಗೆ ↓</a><br><a id="getMovie"  download="ZKMAP-Short.mp4" hidden>MP4 ಡೌನ್‌ಲೋಡ್ ↓</a>
+<a href="/Pihu.mp4" download="Pihu.mp4">ಮಾದರಿ MP4 · ಸಂಗೀತದೊಂದಿಗೆ ↓</a><br><button id="shareClip" hidden>ವಿಡಿಯೋ ಹಂಚಿಕೊಳ್ಳಿ</button> <a id="getMovie"  download="ZKMAP-Short.mp4" hidden>MP4 ಡೌನ್‌ಲೋಡ್ ↓</a>
 <p>ಫೈಲ್‌ಗಳು ಈ ಟ್ಯಾಬ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಮುಚ್ಚುವ ಮುನ್ನ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.</p></div>
 <div id="right"><div class="bar"><button data-tab="preview" aria-pressed="true">▷ Preview</button><button data-tab="assets">▤ Artifacts</button><button data-tab="ai">✧ AI Studio</button></div>
 <div id="pane-preview" class="view"><div class="stage"><canvas id="stage" style="object-fit:contain;aspect-ratio:9/16" width="720" height="1280"></canvas><video id="sourceView" playsinline controls hidden></video><video id="movie" playsinline controls hidden></video></div>

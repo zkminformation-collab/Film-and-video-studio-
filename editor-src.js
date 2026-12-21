@@ -1,3 +1,5 @@
+import {analyse,mouthAt} from './lip.mjs'
+let curve=[],recorded,recorder,recording=false,listenURL,playId=0,renderedFile
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Output,Mp4OutputFormat,BufferTarget,CanvasSource,AudioBufferSource,canEncodeAudio,canEncodeVideo,Input,ALL_FORMATS,BlobSource,CanvasSink} from 'mediabunny'
@@ -6,6 +8,7 @@ const cvs=$('stage'),ctx=cvs.getContext('2d'),gallery=$('gallery'),assets=[],W=7
 let filter='All',model,mixer,smile,renderer,playing=false,busy=false,stopping=false,raf,clock,previewSound,ac,voice,sourceURL,thumbId=0
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-1.535625,1.535625,2.73,-2.73,.01,60)
 function tab(t){
+ if(recording||busy)return
  stop()
  for(const name of ['preview','assets','ai'])$('pane-'+name).hidden=name!==t
  $('workspace').dataset.tab=t
@@ -155,10 +158,14 @@ function meadow(){
 }
 function paint(t,audio){
  ctx.drawImage(field,0,0);mixer.setTime(t)
- if(smile&&audio&&['voice','source'].includes($('sound').value)&&t>2.4){
-  const data=audio.getChannelData(0),off=Math.floor(t*audio.sampleRate)
-  let v=0;for(let i=off;i<Math.min(off+1500,data.length);i+=3)v+=data[i]**2
-  smile.scale.y=.25+Math.min(.98,Math.sqrt(v/500)*8)
+ if(smile){
+  const speech=audio&&['voice','source'].includes($('sound').value)
+  if(speech&&t>=Number($('speechStart').value)&&!(t>1.2&&t<2.25)){
+   smile.scale.fromArray(mouthAt(curve,t,Number($('delay').value)/1000,Number($('gain').value)/100))
+  }else{
+   smile.scale.x=smile.scale.z=1
+   if(t>2.4)smile.scale.y=.27
+  }
  }
  renderer.render(scene,cam);ctx.drawImage(renderer.domElement,0,0)
 }
@@ -173,25 +180,30 @@ function caption(t){
  ctx.fillStyle='#fffdf6';lines.forEach((l,i)=>ctx.fillText(l,360,1204-58*(lines.length-i),612));ctx.restore()
 }
 function stop(){
- playing=false;cancelAnimationFrame(raf);previewSound?.stop();previewSound=null
- $('play').textContent='▶ ಪ್ಲೇ';$('sourceView').pause();$('movie').pause()
+ playId++;playing=false;cancelAnimationFrame(raf);previewSound?.stop();previewSound=null
+ $('play').textContent='▶ ಪ್ಲೇ';$('sourceView').pause();$('movie').pause();$('listen').pause()
 }
 function update(){
  stop();const file=$('mode').value==='file'
+ if(!file&&$('sound').value==='source')$('sound').value='fx'
  $('sourceLabel').hidden=!file;$('sourceView').hidden=!file;cvs.hidden=file;$('movie').hidden=true
+ $('lipPanel').hidden=file
+ $('lipSettings').hidden=file||$('sound').value!=='voice'
+ $('sound').querySelector('[value="source"]').disabled=!file
+ $('listen').hidden=!recorded||$('sound').value!=='voice'
  $('voiceLabel').hidden=$('sound').value!=='voice'
- $('play').disabled=file||!model;$('make').disabled=busy||(file?!$('clip').files.length:!model)
+ $('play').disabled=recording||busy||file||!model;$('make').disabled=recording||busy||(file?!$('clip').files.length:!model)
  if(model&&!file){model.traverse(o=>{if(o.material&&['fff5e9','fffcf2'].includes(o.material.name))o.material.color.set($('fur').value)});paint(0);caption(3)}
  if(!busy)msg(file?'ಮೊದಲ 8 ಸೆಕೆಂಡು · 9:16 ಮಧ್ಯಭಾಗ':'3D ಪಿಹು · ಪ್ಲೇ ಅಥವಾ MP4 ಆಯ್ಕೆ ಮಾಡಿ')
 }
 $('mode').onchange=()=>{$('sound').value=$('mode').value==='file'?'source':'fx';update()}
-for(const id of ['fur','sound','caption'])$(id).onchange=update
+for(const id of ['fur','sound','caption','speechStart'])$(id).onchange=update
 $('clip').onchange=()=>{
  const f=$('clip').files[0];if(sourceURL)URL.revokeObjectURL(sourceURL)
  if(f){sourceURL=URL.createObjectURL(f);$('sourceView').src=sourceURL;add(f.name,'Videos',f)}
  update()
 }
-$('voice').onchange=()=>{const f=$('voice').files[0];if(f)add(f.name,f.type.startsWith('video/')?'Videos':'Audio',f);update()}
+$('voice').onchange=()=>{recorded=null;$('speechStart').value='0';$('listen').hidden=true;const f=$('voice').files[0];if(f)add(f.name,f.type.startsWith('video/')?'Videos':'Audio',f);update()}
 function ensureSound(){ac??=new AudioContext();return ac.resume()}
 async function soundtrack(duration){
  const mode=$('sound').value
@@ -208,7 +220,7 @@ async function soundtrack(duration){
    }
   }
  }else{
-  const file=$(mode==='voice'?'voice':'clip').files[0]
+  const file=mode==='voice'?(recorded||$('voice').files[0]):$('clip').files[0]
   if(!file||file.size>64000000)throw Error('ಧ್ವನಿ ಇರುವ 64 MB ಒಳಗಿನ ಆಡಿಯೋ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')
   let audio
   try{audio=await new OfflineAudioContext(1,1,sampleRate).decodeAudioData(await file.arrayBuffer())}catch{throw Error('ಧ್ವನಿ ಓದಲು ಆಗಲಿಲ್ಲ. MP3, WAV ಅಥವಾ ಮೌನ ಆಯ್ಕೆ ಮಾಡಿ.')}
@@ -217,24 +229,25 @@ async function soundtrack(duration){
    for(let i=0;i<Math.min(ch.length,data.length);i++)data[i]+=ch[i]/audio.numberOfChannels
   }
  }
+ if(mode==='voice'||mode==='source')curve=analyse(data,sampleRate)
  return buf
 }
 $('play').onclick=async()=>{
  if(playing){stop();return}
- update();playing=true;$('play').textContent='Ⅱ ವಿರಾಮ'
+ update();const id=++playId;playing=true;$('play').textContent='Ⅱ ವಿರಾಮ'
  try{
-  await ensureSound();voice=await soundtrack(8);if(!playing)return
+  await ensureSound();const decoded=await soundtrack(8);if(!playing||id!==playId)return;voice=decoded
   if(voice){previewSound=ac.createBufferSource();previewSound.buffer=voice;previewSound.connect(ac.destination);previewSound.start()}
-  clock=performance.now()
-  function tick(now){if(!playing)return;const t=Math.max(0,(now-clock)/1000);if(t>=8){stop();return}paint(t,voice);caption(t);raf=requestAnimationFrame(tick)}
+  clock=ac.currentTime
+  function tick(now){if(!playing)return;const t=Math.max(0,ac.currentTime-clock);if(t>=8){stop();return}paint(t,voice);caption(t);raf=requestAnimationFrame(tick)}
   raf=requestAnimationFrame(tick)
  }catch(e){stop();msg(e.message)}
 }
 $('abort').onclick=()=>{stopping=true}
 $('make').onclick=async()=>{
- if(busy)return
+ if(busy||recording)return
  stop();busy=true;stopping=false
- const controls=document.querySelectorAll('#controls input,#controls select,#make,#play')
+ const controls=document.querySelectorAll('#controls input,#controls select,#make,#play,#mic,button[data-tab]')
  controls.forEach(b=>b.disabled=true);$('meter').value=0;$('meter').hidden=$('abort').hidden=false
  let input,out,done=false
  try{
@@ -272,7 +285,14 @@ $('make').onclick=async()=>{
   }
   src.close();await audioDone;await out.finalize();done=true
   const clip=new Blob([out.target.buffer],{type:'video/mp4'})
-  if(await clip.slice(4,8).text()!=='ftyp')throw Error('MP4 ಪರಿಶೀಲನೆ ವಿಫಲ.')
+  const check=new Input({formats:ALL_FORMATS,source:new BlobSource(clip)})
+  try{
+   const vt=await check.getPrimaryVideoTrack(),at=await check.getPrimaryAudioTrack()
+   if(!vt||vt.displayWidth!==W||vt.displayHeight!==H||Math.abs(await vt.computeDuration()-frames/24)>.15)throw Error('MP4 ಗಾತ್ರ ಅಥವಾ ಅವಧಿ ಪರಿಶೀಲನೆ ವಿಫಲ.')
+   if(sound&&(!at||Math.abs(await at.computeDuration()-frames/24)>.2))throw Error('ಧ್ವನಿ ಟ್ರ್ಯಾಕ್ ಅಪೂರ್ಣವಾಗಿದೆ.')
+  }finally{check.dispose()}
+  renderedFile=new File([clip],'ZKMAP-Short.mp4',{type:'video/mp4'})
+  $('shareClip').hidden=!navigator.canShare?.({files:[renderedFile]})
   const a=add('ZKMAP-'+Date.now()+'.mp4','Videos',clip)
   $('movie').src=a.url;$('movie').hidden=false;cvs.hidden=$('sourceView').hidden=true
   $('getMovie').href=a.url;$('getMovie').hidden=false;msg('MP4 ಸಿದ್ಧ · '+frames+' frames · '+(sound?codec.toUpperCase():'ಮೌನ'))
@@ -302,3 +322,51 @@ async function init(){
  update()
 }
 init().catch(()=>{msg('3D ತೆರೆಯಲಿಲ್ಲ. WebGL ಪರಿಶೀಲಿಸಿ ಅಥವಾ ನಿಮ್ಮ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.')})
+
+$('shareClip').onclick=async()=>{
+ try{await navigator.share({files:[renderedFile]})}catch(e){if(e.name!=='AbortError')msg('ಹಂಚಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. MP4 ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.')}
+}
+for(const [key,unit] of [['delay',' ms'],['gain','%']])$(key).oninput=()=>{$(key+'Text').value=$(key).value+unit}
+function lockMic(on){
+ recording=on
+ for(const b of document.querySelectorAll('button[data-tab]'))b.disabled=on
+ for(const e of document.querySelectorAll('#controls input,#controls select,#make,#play'))e.disabled=on
+ $('mic').textContent=on?'■ ನಿಲ್ಲಿಸಿ':'● ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ'
+ if(!on)update()
+}
+$('mic').onclick=async()=>{
+ if(recording){if(recorder?.state==='recording')recorder.stop();return}
+ if(busy)return
+ stop()
+ let stream,timer
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error()
+  lockMic(true);$('mic').disabled=true;$('recState').textContent='ಮೈಕ್ ಅನುಮತಿ ನೀಡಿ'
+  stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
+  if(document.hidden)throw Error()
+  const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))
+  const r=recorder=new MediaRecorder(stream,type?{mimeType:type}:{})
+  const chunks=[]
+  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  r.onstop=()=>{
+   clearInterval(timer);stream.getTracks().forEach(t=>t.stop());lockMic(false)
+   if(!chunks.length){$('recState').textContent='ಧ್ವನಿ ಸಿಗಲಿಲ್ಲ';return}
+   const ext=r.mimeType.includes('mp4')?'m4a':r.mimeType.includes('ogg')?'ogg':'webm'
+   recorded=new File(chunks,'Pihu-Voice.'+ext,{type:r.mimeType})
+   $('voice').value='';$('sound').value='voice';$('speechStart').value='0'
+   listenURL=add(recorded.name,'Audio',recorded).url;$('listen').src=listenURL;$('listen').hidden=false
+   $('recState').textContent='ಧ್ವನಿ ಸಿದ್ಧ';update()
+  }
+  r.start();$('mic').disabled=false;const start=performance.now()
+  $('recState').textContent='0 / 8 s'
+  timer=setInterval(()=>{const elapsed=performance.now()-start;$('recState').textContent=Math.min(8,elapsed/1000).toFixed(1)+' / 8 s';if(elapsed>=8000&&r.state==='recording')r.stop()},100)
+ }catch{stream?.getTracks().forEach(t=>t.stop());$('mic').disabled=false;lockMic(false);$('recState').textContent='ಮೈಕ್ ಲಭ್ಯವಿಲ್ಲ. ಧ್ವನಿ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ.'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&recorder?.state==='recording')recorder.stop()})
+async function inspect(){
+ const video=await canEncodeVideo('avc',{width:W,height:H,frameRate:24,bitrate:4000000})
+ const args={numberOfChannels:1,sampleRate:48000,bitrate:112000}
+ const sound=await canEncodeAudio('aac',args)?'AAC':await canEncodeAudio('opus',args)?'Opus':''
+ $('support').textContent=video?'720p H.264 · '+(sound||'ಧ್ವನಿ ಬೆಂಬಲ ಇಲ್ಲ'):'ಈ ಸಾಧನದಲ್ಲಿ H.264 ಲಭ್ಯವಿಲ್ಲ. ಮಾದರಿ MP4 ಡೌನ್‌ಲೋಡ್ ಮಾಡಬಹುದು.'
+}
+inspect().catch(()=>{$('support').textContent='ಬ್ರೌಸರ್ ಬೆಂಬಲ ಪರಿಶೀಲನೆ ಬಾಕಿ'})
