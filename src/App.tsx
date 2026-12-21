@@ -68,7 +68,11 @@ function StudioApp() {
       return loaded[0];
     }
   });
-  const [activeModule, setActiveModule] = useState<StudioModule>(() => new URLSearchParams(window.location.search).get('view') === 'plans' ? 'credit_wallet' : 'dashboard');
+  const [activeModule, setActiveModule] = useState<StudioModule>(() => {
+    const view = new URLSearchParams(window.location.search).get('view');
+    if (view === 'lighting') return 'realistic_3d_character';
+    return view === 'plans' ? 'credit_wallet' : 'dashboard';
+  });
   const [openAnimationAssistant, setOpenAnimationAssistant] = useState(false);
   const [storyVideoLaunch, setStoryVideoLaunch] = useState<StoryVideoLaunch>();
   const [storyVideoTimeline, setStoryVideoTimeline] = useState<StoryVideoTimeline>();
@@ -252,6 +256,16 @@ function StudioApp() {
             />
 
             <main className={`flex-1 flex flex-col overflow-hidden ${theme === 'elevenlabs' ? 'bg-white' : 'bg-slate-950'}`}>
+              {(activeModule === 'character' || activeModule === 'realistic_3d_character') && (
+                <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-500/20 p-2">
+                  <button type="button" aria-pressed={activeModule === 'character'}
+                    onClick={() => handleSelectModule('character')}
+                    className="rounded-lg bg-slate-700 px-3 py-2 text-sm text-white aria-pressed:bg-indigo-600">Film characters</button>
+                  <button type="button" aria-pressed={activeModule === 'realistic_3d_character'}
+                    onClick={() => handleSelectModule('realistic_3d_character')}
+                    className="rounded-lg bg-slate-700 px-3 py-2 text-sm text-white aria-pressed:bg-indigo-600">3D ಪಾತ್ರ ವೀಕ್ಷಣೆ · GLB</button>
+                </div>
+              )}
               {!activeFilm && !storyVideoTimeline && activeModule !== 'ai_wizard' && activeModule !== 'cartoon_creator' && activeModule !== 'media' && activeModule !== 'backgrounds' && activeModule !== 'credit_wallet' && activeModule !== 'ott_portal' && activeModule !== 'human_loop_studio' && activeModule !== 'realistic_3d_character' && (
                 <div className={`flex-1 flex items-center justify-center p-8 ${theme === 'elevenlabs' ? 'bg-white' : 'bg-[#090b11]'}`}>
                   <div className={`max-w-md w-full border rounded-2xl p-6 text-center space-y-4 shadow-xl ${
