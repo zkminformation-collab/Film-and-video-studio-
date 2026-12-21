@@ -223,6 +223,8 @@ export const Realistic3DCharacterStudio: React.FC<{ theme: StudioTheme }> = ({ t
         )}
       </div>
 
+      <CharacterLightingStage />
+
       {/* Create Character DNA Form */}
       <form
         onSubmit={handleCreateCharacter}
@@ -486,3 +488,137 @@ export const Realistic3DCharacterStudio: React.FC<{ theme: StudioTheme }> = ({ t
     </div>
   );
 };
+
+function CharacterLightingStage() {
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const [file, setFile] = useState<File>();
+  const [message, setMessage] = useState('ZIP ಬಿಡಿಸಿ models ಫೋಲ್ಡರ್‌ನಿಂದ GLB ಆಯ್ಕೆ ಮಾಡಿ.');
+  const [motion, setMotion] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const [angle, setAngle] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [light, setLight] = useState(1);
+  const options = React.useRef({playing, angle, zoom, light});
+  useEffect(() => { options.current = {playing, angle, zoom, light}; }, [playing, angle, zoom, light]);
+  useEffect(() => {
+    if (!file || !canvas.current) return;
+    const target = canvas.current;
+    let stopped = false, frame = 0;
+    const cleanup: Array<() => void> = [];
+    const dispose = () => { cancelAnimationFrame(frame); cleanup.splice(0).reverse().forEach(fn => fn()); };
+    setMessage('ಮಾದರಿ ತೆರೆಯುತ್ತಿದೆ…');
+    setMotion(false);
+    (async () => {
+      if (!/\.glb$/i.test(file.name) || file.size > 64 * 1024 * 1024) throw Error();
+      const [T, {GLTFLoader}, {RoomEnvironment}, bytes] = await Promise.all([
+        import('three'), import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/environments/RoomEnvironment.js'), file.arrayBuffer()
+      ]);
+      if (stopped) return;
+      const header = new DataView(bytes);
+      if (header.getUint32(0,true)!==0x46546c67 || header.getUint32(4,true)!==2 ||
+          header.getUint32(8,true)!==bytes.byteLength || header.getUint32(16,true)!==0x4e4f534a) throw Error();
+      const manifest = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,header.getUint32(12,true))));
+      if ([...(manifest.buffers || []), ...(manifest.images || [])].some(x => x.uri != null)) throw Error();
+      const manager = new T.LoadingManager();
+      manager.setURLModifier(url => { if (!url.startsWith('blob:')) throw Error(); return url; });
+      const asset = await new GLTFLoader(manager).parseAsync(bytes, '');
+      const model = asset.scene;
+      cleanup.push(() => {
+        const materials = new Set<import('three').Material>();
+        const textures = new Set<import('three').Texture>();
+        model.traverse(obj => {
+          if (obj instanceof T.Mesh) {
+            obj.geometry.dispose();
+            for (const m of [obj.material].flat()) materials.add(m);
+          }
+          if (obj instanceof T.SkinnedMesh) obj.skeleton.dispose();
+        });
+        materials.forEach(m => {
+          Object.values(m).forEach(v => { if (v instanceof T.Texture) textures.add(v); });
+          m.dispose();
+        });
+        textures.forEach(t => { t.dispose(); if (typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap) t.image.close(); });
+      });
+      if (stopped) { dispose(); return; }
+      const renderer = new T.WebGLRenderer({canvas: target, antialias: true});
+      cleanup.push(() => renderer.dispose());
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      renderer.toneMapping = T.ACESFilmicToneMapping;
+      const scene = new T.Scene();
+      scene.background = new T.Color(0x192230);
+      const pmrem = new T.PMREMGenerator(renderer);
+      const room = new RoomEnvironment();
+      const env = pmrem.fromScene(room, .04);
+      room.dispose(); pmrem.dispose();
+      cleanup.push(() => env.dispose());
+      scene.environment = env.texture;
+      scene.environmentIntensity = .52;
+      const key = new T.DirectionalLight(0xffebd7, 2.05);
+      key.position.set(-3,4,4);
+      const rim = new T.DirectionalLight(0xc9e4ff,2.2);
+      rim.position.set(2,2,-3);
+      scene.add(key,rim,new T.HemisphereLight(0xf4faff,0xbfa38a,.58));
+      const pivot = new T.Group(), offset = new T.Group();
+      const box = new T.Box3().setFromObject(model), size = box.getSize(new T.Vector3());
+      if (box.isEmpty() || !(size.length()>0)) throw Error();
+      offset.position.copy(box.getCenter(new T.Vector3())).negate();
+      offset.add(model); pivot.add(offset);
+      pivot.scale.setScalar(1.8 / Math.max(size.x,size.y,size.z));
+      scene.add(pivot);
+      const camera = new T.PerspectiveCamera(32,1,.01,50);
+      const mixer = new T.AnimationMixer(model);
+      if (asset.animations.length) mixer.clipAction(asset.animations[0]).play();
+      cleanup.push(() => { mixer.stopAllAction(); mixer.uncacheRoot(model); });
+      let previous = performance.now(), width = 0, height = 0, last = '';
+      const draw = (now: number) => {
+        if (stopped) return;
+        const o = options.current, w = target.clientWidth || 320, h = target.clientHeight || 400;
+        const dt = Math.max(0, Math.min(.06, (now-previous)/1000)); previous = now;
+        const active = o.playing && asset.animations.length > 0;
+        const signature = [w,h,o.zoom,o.light,o.angle].join('/');
+        if (active || signature !== last) {
+          last = signature;
+          if (w!==width || h!==height) {
+            renderer.setSize(w,h,false); width=w; height=h;
+            camera.aspect=w/h; camera.updateProjectionMatrix();
+          }
+          if (active) mixer.update(dt);
+          pivot.rotation.y=o.angle*Math.PI/180;
+          const y=.73*(1-1/o.zoom);
+          camera.position.set(0,y,3.65*Math.max(1,Math.max(size.x,size.z)/Math.max(size.x,size.y,size.z)/camera.aspect)/o.zoom);
+          camera.lookAt(0,y,0);
+          renderer.toneMappingExposure=o.light;
+          renderer.render(scene,camera);
+        }
+        frame=requestAnimationFrame(draw);
+      };
+      draw(previous);
+      setMotion(!!asset.animations.length);
+      setMessage(file.name+' · '+(asset.animations.length ? 'ಚಲನೆ ಲಭ್ಯ' : 'ಸ್ಥಿರ ಮಾದರಿ'));
+    })().catch(() => {
+      dispose();
+      if (!stopped) setMessage('ಮಾದರಿ ತೆರೆಯಲಿಲ್ಲ. WebGL ಹಾಗೂ 64 MB ಒಳಗಿನ ಸ್ವಯಂಪೂರ್ಣ GLB ಪರಿಶೀಲಿಸಿ.');
+    });
+    return () => { stopped=true; dispose(); };
+  }, [file]);
+  return (
+    <section className="rounded-2xl border border-slate-600 p-4 space-y-3">
+      <h2 className="font-bold">3D ಪಾತ್ರ ವೀಕ್ಷಣೆ · Studio lighting</h2>
+      <p className="text-sm">GLB ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ತೆರೆಯುತ್ತದೆ. ಈ ವೀಕ್ಷಣೆ ಪಾತ್ರದ DNA ಬದಲಿಸುವುದಿಲ್ಲ.</p>
+      <input className="max-w-full text-sm" type="file" accept=".glb" aria-label="GLB ಆಯ್ಕೆ"
+        onChange={e => { const f=e.target.files?.[0]; if(f){ setAngle(0); setZoom(1); setFile(f); } e.target.value=''; }} />
+      <p role="status" className="text-sm break-all">{message}</p>
+      {file && <div className="grid gap-4 md:grid-cols-2">
+        <canvas ref={canvas} key={file.name+file.lastModified} className="w-full rounded-xl" style={{height:'min(58vh,520px)'}} aria-label="3D ಪಾತ್ರ" />
+        <div className="space-y-4 text-sm">
+          <label className="block">ಕೋನ · {angle}°<input className="w-full" type="range" max="360" value={angle} onChange={e=>setAngle(+e.target.value)} /></label>
+          <label className="block">ಹತ್ತಿರದಿಂದ ನೋಡಿ · {zoom}×<input className="w-full" type="range" min="1" max="4" step=".1" value={zoom} onChange={e=>setZoom(+e.target.value)} /></label>
+          <label className="block">ಬೆಳಕು · {light}<input className="w-full" type="range" min=".4" max="2" step=".05" value={light} onChange={e=>setLight(+e.target.value)} /></label>
+          {motion && <button type="button" className="rounded-lg bg-indigo-600 text-white px-4 py-2" onClick={()=>setPlaying(v=>!v)}>{playing?'ವಿರಾಮ':'ಚಲನೆ ಆರಂಭಿಸಿ'}</button>}
+        </div>
+      </div>}
+    </section>
+  );
+}
