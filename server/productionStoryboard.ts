@@ -1,4 +1,5 @@
 import express, { type ErrorRequestHandler } from 'express';
+import { freeTextCredential, FreeProviderQuotaError } from './freeProviderPolicy.ts';
 import { buildMasterPrompt, parseSheet, validateSettings } from '../src/utils/productionStoryboard.ts';
 
 type Generation = {
@@ -36,6 +37,7 @@ async function requestJson<T>(
   });
   if (!response.ok) {
     void response.body?.cancel().catch(() => {});
+    if (response.status === 429 || response.status === 402) throw new FreeProviderQuotaError(response.headers.get('retry-after'));
     throw new Error('Storyboard provider request failed.');
   }
   return (await response.json()) as T;
@@ -132,7 +134,13 @@ function providerInfo({ id, name }: Provider) {
 }
 
 function configuredProviders(env: NodeJS.ProcessEnv) {
-  return providers.flatMap(provider => {
+  const freeOnly = env.STUDIO_STORYBOARD_FREE_ONLY === '1';
+  const ordered = freeOnly ? [...providers].reverse() : providers;
+  return ordered.flatMap(provider => {
+    if (freeOnly) {
+      const item = freeTextCredential(provider.id, env);
+      return item?.key && item.model ? [{ ...provider, apiKey: item.key, model: item.model }] : [];
+    }
     const apiKey = env[`${provider.envPrefix}_API_KEY`]?.trim();
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return [];
     const model = env[`${provider.envPrefix}_MODEL`]?.trim() || provider.defaultModel;
@@ -155,12 +163,13 @@ export function createProductionStoryboardRouter(
   { env = process.env, fetcher = fetch }: { env?: NodeJS.ProcessEnv; fetcher?: typeof fetch } = {},
 ) {
   const router = express.Router();
+  const cooldown = new Map<Provider['id'], number>();
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
   router.get('/status', (_req, res) => {
-    res.json({ providers: configuredProviders(env).map(providerInfo) });
+    res.json({ providers: configuredProviders(env).map(providerInfo), freeOnly: env.STUDIO_STORYBOARD_FREE_ONLY === '1' });
   });
 
   router.post('/', express.json({ limit: '32kb' }), async (req, res) => {
@@ -207,7 +216,13 @@ export function createProductionStoryboardRouter(
     try {
       const prompt = buildMasterPrompt(settings);
       const maxOutputTokens = 1_600 + settings.cutCount * 200;
+      let nextRetryAt = Infinity;
       for (const provider of eligible) {
+        const blockedUntil = cooldown.get(provider.id) ?? 0;
+        if (env.STUDIO_STORYBOARD_FREE_ONLY === '1' && blockedUntil > Date.now()) {
+          nextRetryAt = Math.min(nextRetryAt, blockedUntil);
+          continue;
+        }
         const remainingMs = deadline - Date.now();
         if (remainingMs <= 0 || cancellation.signal.aborted) break;
         try {
@@ -217,11 +232,19 @@ export function createProductionStoryboardRouter(
           const sheet = parseSheet(output, settings);
           if (cancellation.signal.aborted) return;
           return res.json({ sheet, provider: providerInfo(provider) });
-        } catch {
-          // An upstream failure or invalid sheet can be retried with the next provider.
+        } catch (error) {
+          if (env.STUDIO_STORYBOARD_FREE_ONLY === '1' && error instanceof FreeProviderQuotaError) {
+            cooldown.set(provider.id, error.retryAt);
+            nextRetryAt = Math.min(nextRetryAt, error.retryAt);
+          }
+          // Keep the same validated prompt; only the provider changes.
         }
       }
       if (cancellation.signal.aborted) return;
+      if (env.STUDIO_STORYBOARD_FREE_ONLY === '1' && Number.isFinite(nextRetryAt)) {
+        res.set('Retry-After', String(Math.max(1, Math.ceil((nextRetryAt - Date.now()) / 1000))));
+        return res.status(429).json({ error: 'No configured free storyboard provider can complete this request now. Keep your story and retry after the free quota resets.', code: 'FREE_PROVIDER_UNAVAILABLE' });
+      }
       return res.status(502).json({ error: 'Generation could not produce a complete storyboard. Try again or use the master prompt.' });
     } finally {
       res.off('close', onClose);
