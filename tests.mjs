@@ -1,0 +1,23 @@
+import {layout} from './layout.mjs'
+import assert from 'node:assert/strict'
+for(const W of [960,1280,1920]){
+ const H=W*9/16
+ for(const [w,h] of [[720,1280],[1280,720],[1080,1080]]){
+  for(const mode of ['flat','sbs','half','tb']){
+   const [l,r]=layout(w,h,W,H,mode)
+   assert(l[4]>=0&&l[4]+l[6]<=W/2+.0001&&l[5]>=-.0001&&l[7]<=H+.0001)
+   assert.equal(r[4]-l[4],W/2)
+   assert.equal(r[0],['sbs','half'].includes(mode)?w/2:0)
+   assert.equal(r[1],mode==='tb'?h/2:0)
+   assert.deepEqual(layout(w,h,W,H,mode,1,true)[0].slice(0,4),r.slice(0,4))
+  }
+ }
+}
+console.log('36 source and output layouts passed')
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+const html=readFileSync('index.html','utf8')
+const js=readFileSync('app.mjs','utf8')
+for(const m of js.matchAll(/\$\('([a-zA-Z]+)'\)/g))assert(html.includes('id="'+m[1]+'"'),m[1])
+assert(gunzipSync(readFileSync('vr.gz')).length>10000)
+console.log('UI and bundle checked')
