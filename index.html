@@ -23,8 +23,14 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 <div id="result" hidden><h2>VR MP4</h2><video id="output" controls playsinline></video><p id="info"></p><a class="btn hot" id="download" download>MP4 ಡೌನ್‌ಲೋಡ್ ↓</a><button id="watch" style="width:100%;margin-top:10px">▶ VR Cinema ದಲ್ಲಿ ನೋಡಿ</button><button id="share" hidden>ಹಂಚಿಕೊಳ್ಳಿ</button></div>
 </article>
 <aside><small>VR VIDEO GENERATOR</small><h2>VR ಆಯ್ಕೆಗಳು</h2><fieldset id="settings">
+<label for="preset">ಪರಿವರ್ತನೆ ಆಯ್ಕೆ ಮಾಡಿ</label><select id="preset"><option value="">ಕೈಯಾರೆ ಹೊಂದಿಸಿ</option></select><p id="guide" class="muted"></p>
 <label for="mode">ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ</label><select id="mode"><option value="flat">ಸಾಮಾನ್ಯ 2D ವಿಡಿಯೋ</option><option value="sbs">3D · ಎಡ / ಬಲ (Full SBS)</option><option value="half">3D · ಎಡ / ಬಲ (Half SBS)</option><option value="tb">3D · ಮೇಲೆ / ಕೆಳಗೆ</option><option value="180">180° ಪನೋರಮಾ · Mono</option><option value="180sbs">180° SBS</option><option value="180tb">180° Top-Bottom</option><option value="360">360° ಪನೋರಮಾ · Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option></select>
-<label for="format">ತಯಾರಿಸುವ ವಿಡಿಯೋ</label><select id="format"><option value="sbs">ಹೆಡ್‌ಸೆಟ್ · SBS</option><option value="180sbs">180° SBS · ಎಡ / ಬಲ</option><option value="180tb">180° Top-Bottom</option><option value="180">180° Mono</option></select>
+<label for="format">ತಯಾರಿಸುವ ವಿಡಿಯೋ</label><select id="format"><option value="sbs">ಹೆಡ್‌ಸೆಟ್ · SBS</option><option value="180sbs">180° SBS · ಎಡ / ಬಲ</option><option value="180tb">180° Top-Bottom</option><option value="180">180° Mono</option>
+<option value="360">360° Mono</option><option value="360sbs">360° SBS</option><option value="360tb">360° Top-Bottom</option>
+<option value="full">Full SBS</option><option value="tb">Top-Bottom</option><option value="normal">ಸಾಮಾನ್ಯ MP4</option><option value="pov">POV · ದಿಕ್ಕಿನ ಗುರುತುಗಳು</option>
+<option value="ai">AI 3D · SBS</option><option value="interactive">Interactive VR</option><option value="scene">3D ಪರಿಸರ · PLY</option></select>
+<div id="depthpanel" hidden><label>AI ಆಳ <input type="range" min="1" max="25" value="12" id="strength"></label><button id="estimate">ಈ ಫ್ರೇಮ್‌ಗೆ AI ಪ್ರಯೋಗಿಸಿ</button><p class="muted">ಮೊದಲ ಬಾರಿ ಸುಮಾರು 24 MB ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. AI ಪೂರ್ವವೀಕ್ಷಣೆ ಒಂದೇ ಫ್ರೇಮ್‌ಗೆ. ರಫ್ತಿನಲ್ಲಿ ಪ್ರತಿ ಫ್ರೇಮ್‌ಗೆ ಆಳ ಅಂದಾಜಿಸಲಾಗುತ್ತದೆ.</p></div>
+<div id="pathpanel" hidden><button id="mark">ಈ ಸಮಯದ ದಿಕ್ಕು ಸೇರಿಸಿ</button> <button id="clearpath">ಅಳಿಸಿ</button><p id="marks" class="muted"></p></div>
 <p id="hint"></p>
 <div id="sphere" hidden><div class="row"><label for="yaw">ಎಡ / ಬಲ</label><span id="angle"></span></div><input id="yaw" type="range" min="-180" max="180" value="0"><label for="pitch">ಮೇಲೆ / ಕೆಳಗೆ</label><input id="pitch" type="range" min="-75" max="75" value="0"><button id="reset">ಮಧ್ಯಕ್ಕೆ</button></div>
 <label id="swaprow" hidden><input type="checkbox" id="swap"> ಎಡ ಮತ್ತು ಬಲ ಬದಲಿಸಿ</label>
@@ -34,4 +40,4 @@ button,select,.btn{display:inline-block;font:inherit;padding:9px 14px;border:1px
 <button id="action" class="hot" disabled>VR MP4 ತಯಾರಿಸಿ</button>
 <progress id="progress" value="0" max="1" hidden></progress><button id="cancel" hidden>ರದ್ದು ಮಾಡಿ</button>
 <div id="status" role="status">ಮೊದಲು ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.</div><p class="muted">ರಫ್ತು ಮುಗಿಯುವವರೆಗೆ ಪುಟ ತೆರೆದಿಡಿ. ಒಮ್ಮೆ ಒಂದು ಫೈಲ್‌ನ ಗರಿಷ್ಠ 3 ಗಂಟೆ ರಫ್ತು ಮಾಡಬಹುದು. ಉದ್ದದ ವಿಡಿಯೋಗಳಿಗೆ ಸಾಧನದಲ್ಲಿ ಸಾಕಷ್ಟು ಖಾಲಿ ಜಾಗ ಬೇಕು.</p>
-</aside></div><footer>ಸ್ಥಳೀಯ ಪರಿವರ್ತನೆ · ಸರ್ವರ್‌ಗೆ ವಿಡಿಯೋ ಕಳುಹಿಸುವುದಿಲ್ಲ<a href="/license">Mediabunny</a></footer></main><script type="module" src="/vr.js"></script></html>
+</aside></div><footer>ಸ್ಥಳೀಯ ಪರಿವರ್ತನೆ · ಸರ್ವರ್‌ಗೆ ವಿಡಿಯೋ ಕಳುಹಿಸುವುದಿಲ್ಲ<a href="/license">Mediabunny</a></footer></main><script src="/cinema/ort.wasm.min.js"></script><script type="module" src="/vr.js"></script></html>

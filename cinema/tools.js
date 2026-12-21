@@ -22,8 +22,8 @@ if(!native){
 }
 if(window.opener&&location.search==='?receive=1'){
  window.addEventListener('message',e=>{
-  if(e.origin!==location.origin||e.source!==window.opener||!(e.data?.file instanceof File)||![1,6,7,8].includes(e.data.index))return
-  mode.selectedIndex=e.data.index;mode.onchange();load(0,e.data.file)
+  if(e.origin!==location.origin||e.source!==window.opener||!(e.data?.file instanceof File)||![0,1,2,3,4,5,6,7,8,9].includes(e.data.index))return
+  mode.selectedIndex=e.data.index;mode.onchange();load(0,e.data.file);if(e.data.scene)studio.hidden=false
  })
  window.opener.postMessage('vr-ready',location.origin)
 }

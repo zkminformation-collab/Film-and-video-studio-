@@ -32,7 +32,7 @@ const screen=readFileSync('cinema/index.html','utf8')
 const scripts=['main.js','tools.js','sphere.js'].map(f=>readFileSync('cinema/'+f,'utf8')).join('\n;')
 new Script(scripts)
 for(const m of scripts.matchAll(/\bid\(['"]([a-zA-Z]+)['"]\)/g))assert(screen.includes('id="'+m[1]+'"'),m[1])
-assert.equal(screen.split('id="mode">')[1].split('</select>')[0].match(/<option>/g).length,9)
+assert.equal(screen.split('id="mode">')[1].split('</select>')[0].match(/<option>/g).length,10)
 console.log('Cinema modes, controls, scripts and both model assets verified')
 import {checkClip,aviInfo,sizeText} from './imports.mjs'
 assert(html.includes('multiple accept')&&html.includes('.mkv')&&html.includes('.avi'))
@@ -42,3 +42,17 @@ for(const params of [[0,10801,12000],[0,0,3],[1,4,3],[-1,3,4]])assert.throws(()=
 assert.equal(sizeText(2**30),'1.00 GB')
 assert.equal(await aviInfo(new Blob(['broken'])),null)
 console.log('Multi-select and 3-hour trim checks passed')
+import {dimensions,atTime,playerModes,presets} from './modes.mjs'
+import {normalizeDepth} from './depth.mjs'
+assert.equal(presets.length,12)
+for(const [mode,f] of presets){
+ assert(html.includes('value="'+mode+'"'))
+ assert(html.includes('value="'+f+'"'))
+ assert(Number.isInteger(playerModes[['scene','interactive'].includes(f)?mode:f]))
+ for(const w of [960,1280,1920])assert(dimensions(w,f).every(n=>n%2===0&&n>0))
+}
+assert.deepEqual(layout(640,360,640,720,'flat',1,false,'tb')[1],[0,0,640,360,0,360,640,360])
+assert.equal(layout(640,360,640,360,'sbs',1,true,'normal')[0][0],320)
+assert.equal(atTime([{t:1,yaw:170,pitch:0},{t:3,yaw:-170,pitch:20}],2).yaw,180)
+assert.deepEqual([...normalizeDepth([1,2,3])],[0,128,255])
+console.log('12 presets, eye selection, POV and depth checks passed')

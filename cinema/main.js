@@ -104,6 +104,6 @@ if(v.readyState>=2&&prev!==v.currentTime){prev=v.currentTime;g.texImage2D(g.TEXT
 let m=mode.selectedIndex,z=controls,track=id('gyro').checked&&base
 g.uniform4f(A,+dual,w/h/(dual?2:1),(v.videoWidth/v.videoHeight||1)*[1,.5,2][m%3],z.zoom/100)
 g.uniform4f(B,z.sep/100,z.y/100,z.tilt/100,z.lens/100)
-g.uniform4f(C,m,yaw+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,pitch+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
+g.uniform4f(C,m===9?1:m,yaw+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,pitch+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
 g.uniform4f(D,+id('swap').checked,+id('grid').checked,z.light/100,+id("mask").checked);g.drawArrays(g.TRIANGLES,0,3)}
 draw()}
