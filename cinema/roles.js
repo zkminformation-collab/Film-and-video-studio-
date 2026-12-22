@@ -24,6 +24,13 @@ castController=(()=>{
  }
  function display(){
   const r=item()
+  const usable=r.lock&&r.lock.src===current&&r.lock.mode===mode.selectedIndex
+  id('lockOn').checked=!!(usable&&r.tracking)
+  lockStatus(usable?(r.tracking?'ಹಿಂಬಾಲಿಸಲು ಸಿದ್ಧ':'ಆಯ್ಕೆ ಉಳಿದಿದೆ.'):'ಫ್ರೇಮ್ ಹಿಡಿದು ಮುಖ ಮುಟ್ಟಿ.')
+  if(usable&&!ref.original){
+   reference={r:r.lock.state.initial,data:r.lock.state.original}
+   ref.width=r.lock.w;ref.height=r.lock.h;id('tolerance').value=r.lock.limit
+  }
   refreshNames();id('nickname').value=r.name
   id('sourceLabel').textContent=current?(current===main?'ಮೂಲ · ':'POV · ')+current.name:'ಮೊದಲು + ವಿಡಿಯೋ ಒತ್ತಿ'
   id('total').textContent=r.rows.length+' ದೃಶ್ಯಗಳು · '+fmt(r.rows.reduce((s,[a,b])=>s+b-a,0))
@@ -50,8 +57,8 @@ castController=(()=>{
     release(main);roles.forEach(r=>release(r.pov))
     roles=fresh();main=src;sourceTime=v.duration;only.checked=false
    }
-   if(kind==='pov'){release(roles[i].pov);roles[i].pov=src}
-   if(kind==='detach'){release(roles[i].pov);delete roles[i].pov}
+   if(kind==='pov'){roles[i].lock=null;roles[i].tracking=false;release(roles[i].pov);roles[i].pov=src}
+   if(kind==='detach'){roles[i].lock=null;roles[i].tracking=false;release(roles[i].pov);delete roles[i].pov}
    selected=active=i;current=src;waiting=false
    mode.selectedIndex=src.mode;id('center').click()
    duration=v.duration;id('seek').max=duration;v.playbackRate=parseFloat(id('speed').value)
@@ -87,7 +94,7 @@ castController=(()=>{
   changeSource(i,roles[i].pov||main,'switch')
  }
  role.onchange=who.onchange=switchRole
- mode.addEventListener('change',()=>{if(current)current.mode=mode.selectedIndex})
+ mode.addEventListener('change',()=>{if(current){current.mode=mode.selectedIndex;clearScan();display()}})
  id('povfile').onchange=e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
@@ -142,7 +149,7 @@ castController=(()=>{
   if(!ready()||!pano())return note('180° ಅಥವಾ 360° ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಿ.')
   const t=v.currentTime
   item().pins=item().pins.filter(p=>Math.abs(p.t-t)>.04)
-  item().pins.push({t,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch:Math.max(-1.57,Math.min(1.57,pitch))})
+  item().tracking=false;item().pins.push({t,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch:Math.max(-1.57,Math.min(1.57,pitch))})
   item().pins.sort((a,b)=>a.t-b.t);item().follow=true;display()
  }
  id('resetView').onclick=()=>{item().pins=[];item().follow=false;display()}
@@ -156,9 +163,45 @@ castController=(()=>{
    v.addEventListener('seeked',end);v.currentTime=t
   })
  }
+ const mini=document.createElement('canvas'),miniCtx=mini.getContext('2d',{willReadFrequently:true})
+ const lockStatus=t=>{if(id('lockStatus').textContent!==t)id('lockStatus').textContent=t}
+ function tracking(){
+  const r=item(),lock=r.lock
+  if(!lock||!r.tracking||lock.src!==current||lock.mode!==mode.selectedIndex||scan||waiting||v.seeking||v.readyState<2)return null
+  const delta=v.currentTime-lock.time
+  if(Math.abs(delta)>.075){
+   const {w,h,state}=lock
+   if(mini.width!==w||mini.height!==h){mini.width=w;mini.height=h}
+   miniCtx.drawImage(v,0,0,w,h)
+   const reset=delta<0||delta>.45
+   const point=roleLogic.advance(miniCtx.getImageData(0,0,w,h).data,w,h,state,lock.limit,reset)
+   lock.time=v.currentTime
+   if(point){
+    const f=reset||!lock.point?1:.44
+    lock.point={x:(lock.point?.x??0)*(1-f)+point.x*f,y:(lock.point?.y??0)*(1-f)+point.y*f}
+    lockStatus('ಹಿಂಬಾಲಿಸುತ್ತಿದೆ · '+r.name)
+   }else if(reset||state.lost>1){
+    lock.point=null;lockStatus('ಹೊಂದಾಣಿಕೆ ಸಿಗಲಿಲ್ಲ. ಮೂಲ ನೋಟಕ್ಕೆ ಮರಳಿದೆ.')
+   }
+  }
+  if(!lock.point)return null
+  const {x,y}=lock.point
+  if(pano())return {yaw:(x-.5)*(lock.mode===3?2:1)*Math.PI,pitch:(.5-y)*Math.PI}
+  return {x,y,scale:1.6}
+ }
+ id('lockOn').onchange=()=>{
+  const r=item()
+  if(!r.lock||r.lock.src!==current||r.lock.mode!==mode.selectedIndex){
+   id('lockOn').checked=false;return note('ಮೊದಲು ಈ ನೋಟದಲ್ಲಿ ಮುಖ ಅಥವಾ ಪಾತ್ರದ ಭಾಗವನ್ನು ಆರಿಸಿ.')
+  }
+  r.tracking=id('lockOn').checked
+  r.lock.time=-10;lockStatus(r.tracking?'ಹಿಂಬಾಲಿಸಲು ಸಿದ್ಧ':'ಹಿಂಬಾಲಿಸುವಿಕೆ ನಿಂತಿದೆ.')
+ }
+ id('clearLock').onclick=()=>{item().lock=null;item().tracking=false;clearScan();display()}
+ id('tolerance').onchange=()=>{if(item().lock)item().lock.limit=+id('tolerance').value}
  function capture(){
   ref.width=160;ref.height=Math.min(320,Math.max(48,Math.round(160*v.videoHeight/v.videoWidth)))
-  ref.hidden=false;ctx.drawImage(v,0,0,ref.width,ref.height);ref.original=ctx.getImageData(0,0,ref.width,ref.height)
+  ref.time=v.currentTime;ref.hidden=false;ctx.drawImage(v,0,0,ref.width,ref.height);ref.original=ctx.getImageData(0,0,ref.width,ref.height)
  }
  id('captureRef').onclick=()=>{
   if(!ready()||v.readyState<2)return note('ಮೊದಲು ವಿಡಿಯೋ ತೆರೆಯಿರಿ.')
@@ -169,15 +212,22 @@ castController=(()=>{
   const b=ref.getBoundingClientRect(),x=e.offsetX*ref.width/b.width,y=e.offsetY*ref.height/b.height
   const r=Math.max(6,Math.round(Math.min(ref.width,ref.height)*.11))
   const data=ref.original
+  id('candidates').replaceChildren()
   ctx.putImageData(data,0,0);ctx.strokeStyle='#36ffab';ctx.lineWidth=1
   ctx.strokeRect(x-r,y-r,r*2,r*2)
+  if([0,3,6].includes(mode.selectedIndex)){
+   const state=roleLogic.tracker(data.data,ref.width,ref.height,x,y,r)
+   if(!state){reference=null;item().lock=null;item().tracking=false;display();return note('ವಿವರಗಳು ಸ್ಪಷ್ಟವಿರುವ ಭಾಗ ಆರಿಸಿ.')}
+   item().lock={src:current,mode:mode.selectedIndex,w:ref.width,h:ref.height,state,time:ref.time,limit:+id('tolerance').value,point:{x:x/ref.width,y:y/ref.height}}
+   item().tracking=true;id('lockOn').checked=true;lockStatus('ಆಯ್ಕೆಯಾಗಿದೆ. ಪ್ಲೇ ಒತ್ತಿ.')
+  }else note('ಹಿಂಬಾಲಿಸಲು Original ಅಥವಾ Mono ಆರಿಸಿ. ದೃಶ್ಯ ಹುಡುಕಾಟ ಲಭ್ಯವಿದೆ.')
   reference={r,data:roleLogic.patch(data.data,ref.width,ref.height,x,y,r)}
   ref.style.outline='2px solid #70f4d6';id('scanInfo').textContent='ಭಾಗ ಆಯ್ಕೆಯಾಗಿದೆ. ಹುಡುಕಿ ಒತ್ತಿ.'
  }
  id('cancelScan').onclick=()=>cancel=true
  id('scanRoles').onclick=async()=>{
   if(!ready()||!reference)return note('ಫ್ರೇಮ್ ಹಿಡಿದು ಭಾಗ ಆರಿಸಿ.')
-  const before=v.currentTime,step=Math.max(.5,duration/900),list=[],limit=+id('tolerance').value
+  const before=v.currentTime,step=id('scanRate').value==='full' ? .5 :Math.max(.5,duration/Number(id('scanRate').value)),list=[],limit=+id('tolerance').value
   const tmp=document.createElement('canvas');tmp.width=ref.width;tmp.height=ref.height
   const x=tmp.getContext('2d',{willReadFrequently:true})
   scan=busy=true;v.pause();cancel=false;id('cancelScan').hidden=false
@@ -226,5 +276,5 @@ castController=(()=>{
  }
  display()
  if(location.search==='?cast=1')cast.hidden=false
- return {movie,aim:()=>pano()&&item().follow&&!v.paused?roleLogic.path(item().pins,v.currentTime):null}
+ return {movie,aim:()=>tracking()||(pano()&&item().follow&&!v.paused?roleLogic.path(item().pins,v.currentTime):null)}
 })()

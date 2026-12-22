@@ -27,18 +27,21 @@ header .btn{order:-3}#mode{order:-2}#tools{order:-1}a{color:#70f4d6}header>*{fle
 <label><input id="only" type="checkbox"> ಈ ಪಾತ್ರದ ದೃಶ್ಯಗಳು ಮಾತ್ರ</label>
 <button class="btn" id="playScenes">▶ ಆರಂಭದಿಂದ ನೋಡಿ</button> <button id="recordScenes">ರೆಕಾರ್ಡ್ ಮಾಡಿ</button>
 <p>ರೆಕಾರ್ಡಿಂಗ್ ಪರದೆಯ SBS ನೋಟವನ್ನು MP4 ಅಥವಾ WebM ಆಗಿ ಉಳಿಸುತ್ತದೆ. ಧ್ವನಿ ಬ್ರೌಸರ್ ಬೆಂಬಲಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಸಿಗುತ್ತದೆ.</p>
-<details><summary>ದೃಶ್ಯ ಹುಡುಕಿ · ಪ್ರಾಯೋಗಿಕ</summary>
+<details open><summary>ಮುಖ / ಪಾತ್ರ ಹಿಂಬಾಲಿಸಿ · ಪ್ರಾಯೋಗಿಕ</summary>
+<p>Original, 180° Mono ಅಥವಾ 360° Mono ಬಳಸಿ. ಫ್ರೇಮ್ ಹಿಡಿದು ಮುಖ ಮುಟ್ಟಿ. ಸಾಮಾನ್ಯ ವಿಡಿಯೋದಲ್ಲಿ ಕ್ಯಾಮೆರಾ 1.6× ಹತ್ತಿರ ಬರುತ್ತದೆ. 180° / 360° ವಿಡಿಯೋದಲ್ಲಿ ಪಾತ್ರದತ್ತ ತಿರುಗುತ್ತದೆ.</p>
+<label><input id="lockOn" type="checkbox"> ಪಾತ್ರವನ್ನು ಹಿಂಬಾಲಿಸಿ</label>
+<button id="clearLock">ಆಯ್ಕೆ ತೆಗೆದುಹಾಕಿ</button><p id="lockStatus" role="status"></p>
 <p>ಪಾತ್ರ ಸ್ಪಷ್ಟವಿರುವಾಗ ಫ್ರೇಮ್ ಹಿಡಿದು ಚಿತ್ರದಲ್ಲಿ ವಿಶಿಷ್ಟ ಭಾಗವನ್ನು ಮುಟ್ಟಿ. ಬಣ್ಣ ಮತ್ತು ಆಕಾರ ಹೋಲಿಕೆಯಿಂದ ಸಿಗುವ ಅಂದಾಜುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಇದು ವ್ಯಕ್ತಿಯ ಗುರುತನ್ನು ಖಚಿತಪಡಿಸುವುದಿಲ್ಲ.</p>
 <button id="captureRef">ಫ್ರೇಮ್ ಹಿಡಿಯಿರಿ</button>
 <canvas id="refImage" width="160" height="90" hidden></canvas>
 <label>ಹೋಲಿಕೆ ಮಿತಿ <select id="tolerance"><option value="18">ಕಟ್ಟುನಿಟ್ಟು</option><option value="30" selected>ಮಧ್ಯಮ</option><option value="44">ಸಡಿಲ</option></select></label>
-<button id="scanRoles">ಹುಡುಕಿ</button> <button id="cancelScan" hidden>ರದ್ದು</button>
+<label>ದೃಶ್ಯ ಹುಡುಕಾಟ <select id="scanRate"><option value="900">ವೇಗ · ಗರಿಷ್ಠ 900 ಫ್ರೇಮ್</option><option value="3600">ವಿವರ · ಗರಿಷ್ಠ 3600 ಫ್ರೇಮ್</option><option value="full">ಪ್ರತಿ 0.5 ಸೆಕೆಂಡ್ · ನಿಧಾನ</option></select></label><button id="scanRoles">ದೃಶ್ಯ ಹುಡುಕಿ</button> <button id="cancelScan" hidden>ರದ್ದು</button>
 <p id="scanInfo" role="status"></p><div id="candidates"></div></details>
 <details><summary>180° / 360° ಕ್ಯಾಮೆರಾ ದಿಕ್ಕು</summary><p>ಪರದೆ ತಿರುಗಿಸಿ ಆ ಸಮಯದ ದಿಕ್ಕನ್ನು ಉಳಿಸಿ. ಪ್ಲೇ ಮಾಡುವಾಗ ಗುರುತುಗಳ ನಡುವೆ ದೃಷ್ಟಿ ಬದಲಾಗುತ್ತದೆ.</p>
 <button id="pinView">ದಿಕ್ಕು ಉಳಿಸಿ</button> <button id="resetView">ಅಳಿಸಿ</button>
 <label><input id="followView" type="checkbox"> ಉಳಿಸಿದ ದಿಕ್ಕನ್ನು ಅನುಸರಿಸಿ</label><div id="pinCount"></div></details>
 <button id="saveCast">ಪಟ್ಟಿ ಉಳಿಸಿ</button> <label class="btn">ಪಟ್ಟಿ ತೆರೆಯಿರಿ<input type="file" id="readCast" accept=".json" hidden></label>
-<p>JSON ಪಟ್ಟಿಯಲ್ಲಿ ಹೆಸರು, ಸಮಯ ಮತ್ತು ದಿಕ್ಕುಗಳು ಉಳಿಯುತ್ತವೆ. ಮತ್ತೆ ತೆರೆಯುವಾಗ ಮೂಲ ಸಿನಿಮಾ ಮತ್ತು POV ಫೈಲ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.</p>
+<p>ಮುಖದ ಮಾದರಿ ಈ ಸೆಷನ್‌ಗೆ ಮಾತ್ರ. JSON ಪಟ್ಟಿಯಲ್ಲಿ ಹೆಸರು, ಸಮಯ ಮತ್ತು ದಿಕ್ಕುಗಳು ಉಳಿಯುತ್ತವೆ. ಮತ್ತೆ ತೆರೆಯುವಾಗ ಮೂಲ ಸಿನಿಮಾ ಮತ್ತು POV ಫೈಲ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.</p>
 </aside>
 <script src="rolelogic.js"></script><script src="main.js"></script>
 <aside id="studio" hidden style="left:8px;right:auto"><button id="closeStudio">×</button> <b>VR STUDIO</b><p><a href="/" target="_blank" rel="noopener">180° MP4 ತಯಾರಿಸಿ ↗</a></p><p>360° • 3D ಪರಿಸರ</p><button id="sphere">AI 360° • 2:1 ಫ್ರೇಮ್</button><p>ಅಥವಾ ಒಂದೇ ಸ್ಥಳದಿಂದ ಬಲಕ್ಕೆ ಒಂದೇ ವೇಗದಲ್ಲಿ ಪೂರ್ಣ ಸುತ್ತು ತಿರುಗಿ ತೆಗೆದ ವಿಡಿಯೋ ಮಾತ್ರ</p><label>Camera FOV ° <input type="number" min="40" max="120" value="70" id="camAngle"></label><button id="sweep">360° • ಪೂರ್ಣ ಸುತ್ತಿನ ವಿಡಿಯೋ</button><div id="status"></div><button hidden id="abort">ರದ್ದು</button>

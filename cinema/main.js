@@ -52,7 +52,7 @@ const p=g.createProgram()
 function shader(type,s){let a=g.createShader(type);g.shaderSource(a,s);g.compileShader(a);if(!g.getShaderParameter(a,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(a));g.attachShader(p,a)}
 shader(g.VERTEX_SHADER,'attribute vec2 pos; varying vec2 uv; void main(){uv=pos;gl_Position=vec4(pos,0.,1.);}')
 shader(g.FRAGMENT_SHADER,`precision highp float;
-varying vec2 uv;uniform sampler2D tex;uniform vec4 A,B,C,D;
+varying vec2 uv;uniform sampler2D tex;uniform vec4 A,B,C,D;uniform vec2 centerUV;
 void main(){
 float eye=A.x>0.5?step(0.,uv.x):0.;
 vec2 q=uv;if(A.x>0.5)q.x=2.*q.x+1.-2.*eye-(eye*2.-1.)*B.x;
@@ -69,7 +69,7 @@ bool hemi=C.x>5.5;
 if(hemi&&abs(lon)>1.57079633){gl_FragColor=vec4(0.,0.,0.,1.);return;}
 t=vec2(.5+lon/(hemi?3.14159265:6.2831853),.5-asin(clamp(r.y,-1.,1.))/3.14159265);
 }else{
-t=.5+.5*q*vec2(max(1.,A.y/A.z),-max(1.,A.z/A.y));
+t=centerUV+.5*q*vec2(max(1.,A.y/A.z),-max(1.,A.z/A.y));
 if(any(lessThan(t,vec2(0.)))||any(greaterThan(t,vec2(1.)))){gl_FragColor=vec4(0.,0.,0.,1.);return;}}
 if(D.x>.5)eye=1.-eye;
 if(mod(C.x,3.)==1.)t.x=(eye+t.x)*.5;
@@ -82,6 +82,7 @@ g.bindTexture(g.TEXTURE_2D,g.createTexture());for(let k of [g.TEXTURE_WRAP_S,g.T
 g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR)
 g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([7,13,27,255]))
 const [A,B,C,D]=[...'ABCD'].map(k=>g.getUniformLocation(p,k))
+const centerLoc=g.getUniformLocation(p,'centerUV')
 let prev=-1
 v.onloadeddata=()=>prev=-1
 c.onwebglcontextlost=e=>{e.preventDefault();v.pause();note('WebGL ನಿಂತಿದೆ')};c.onwebglcontextrestored=()=>location.reload()
@@ -91,7 +92,10 @@ let scale=Math.min(devicePixelRatio,1920/innerWidth),w=Math.round(innerWidth*sca
 if(c.width!==w||c.height!==h){c.width=w;c.height=h;g.viewport(0,0,w,h)}
 if(v.readyState>=2&&prev!==v.currentTime){prev=v.currentTime;g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,v)}
 let aim=castController?.aim(),m=mode.selectedIndex,z=controls,track=id('gyro').checked&&base
-g.uniform4f(A,+dual,w/h/(dual?2:1),(v.videoWidth/v.videoHeight||1)*[1,.5,2][m%3],z.zoom/100)
+const ratio=w/h/(dual?2:1),aspect=(v.videoWidth/v.videoHeight||1)*[1,.5,2][m%3],zoom=z.zoom/100*(aim?.scale||1)
+const clampCenter=(n,extent)=>extent>=.5 ? .5 :Math.min(1-extent,Math.max(n,extent))
+g.uniform2f(centerLoc,clampCenter(aim?.x??.5,.5*Math.max(1,ratio/aspect)/zoom),clampCenter(aim?.y??.5,.5*Math.max(1,aspect/ratio)/zoom))
+g.uniform4f(A,+dual,ratio,aspect,zoom)
 g.uniform4f(B,z.sep/100,z.y/100,z.tilt/100,z.lens/100)
 g.uniform4f(C,m===9?1:m,(aim?.yaw??yaw)+(track?latest[0]-base[0]:0),Math.max(-1.57,Math.min(1.57,(aim?.pitch??pitch)+(track?latest[1]-base[1]:0))),Math.tan(z.fov*Math.PI/360))
 g.uniform4f(D,+id('swap').checked,+id('grid').checked,z.light/100,+id("mask").checked);g.drawArrays(g.TRIANGLES,0,3)}

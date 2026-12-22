@@ -35,3 +35,24 @@ select(0);assert.equal(v.src,base);assert.equal(v.currentTime,4.25)
 select(1);assert.equal(v.src,pov);assert.equal(v.currentTime,4.25)
 upload('#povfile','bad.mp4',11);assert.equal(v.src,pov)
 console.log('20 roles, scene-only playback, POV synchronization and mismatch recovery passed in simulated player')
+const tracker=runInNewContext(readFileSync('cinema/rolelogic.js','utf8')+';roleLogic')
+const pattern=x=>{
+ const p=new Uint8Array(160*90*4)
+ for(let y=28;y<=52;y++)for(let j=x-12;j<=x+12;j++){
+  const k=4*(y*160+j)
+  p[k]=180+(y-28)*2;p[k+1]=80+5*(j-x);p[k+2]=j<x?80:185
+ }
+ return p
+}
+const tr=tracker.tracker(pattern(26),160,90,26,40,10)
+assert(tr)
+for(let i=1;i<=9;i++){
+ const x=26+i*6
+ const pt=tracker.advance(pattern(x),160,90,tr,30)
+ assert(pt&&Math.abs(pt.x*160-x)<=2)
+}
+assert.equal(tracker.advance(new Uint8Array(160*90*4),160,90,tr,30),null)
+const restored=tracker.advance(pattern(112),160,90,tr,30)
+assert(restored&&Math.abs(restored.x*160-112)<=2)
+assert.equal(tracker.tracker(new Uint8Array(160*90*4),160,90,40,40,10),null)
+console.log('Selected patch follows motion, rejects blank frames and reacquires after a cut')
