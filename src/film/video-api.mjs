@@ -10,14 +10,15 @@ export function validateBatch(film,rows){
 export async function prepareVideo(film,row,blob){
  if(blob.type!=='image/jpeg'||!blob.size||blob.size>2097152)throw Error('JPEG ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ.')
  const description=row.description.trim(),dialogue=row.dialogue.trim().replace(/\s+/g,' ')
- const bytes=await new Blob([blob,JSON.stringify([description,dialogue])]).arrayBuffer()
+ const voice=dialogue&&row.voice?{name:row.voice.name,rate:row.voice.rate,pitch:row.voice.pitch}:undefined
+ const bytes=await new Blob([blob,JSON.stringify(voice?[description,dialogue,voice]:[description,dialogue])]).arrayBuffer()
  const hash=await crypto.subtle.digest('SHA-256',bytes)
  const fingerprint=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
  const image=await new Promise((resolve,reject)=>{
   const reader=new FileReader()
   reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('ಚಿತ್ರ ಓದಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.'));reader.readAsDataURL(blob)
  })
- return {fingerprint,body:{title:film.title.slice(0,80)+' '+row.id,description,dialogue,
+ return {fingerprint,body:{title:film.title.slice(0,80)+' '+row.id,description,dialogue,voice,
   silent:dialogue==='',image,name:row.id+'.jpg',mime:blob.type}}
 }
 export async function queueScene(api,projects,prepared,active){
