@@ -49,6 +49,7 @@ export async function initSceneDb() {
         );
         CREATE TABLE IF NOT EXISTS studio_scene.worker_status (id integer PRIMARY KEY, seen_at timestamptz NOT NULL);
         ALTER TABLE studio_scene.worker_status ADD COLUMN IF NOT EXISTS sync_ready boolean DEFAULT false;
+        ALTER TABLE studio_scene.worker_status ADD COLUMN IF NOT EXISTS gpu_check jsonb;
         CREATE INDEX IF NOT EXISTS studio_scene_job_ready ON studio_scene.jobs(state,available_at);
         CREATE INDEX IF NOT EXISTS studio_scene_owner ON studio_scene.projects(owner);
       `);
@@ -64,4 +65,3 @@ export async function initSceneDb() {
 }
 
 export const sceneStages = ['Story', 'Image', 'Audio', 'Motion', 'Lip Sync', 'Render', 'Preview'] as const;
-
