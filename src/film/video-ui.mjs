@@ -1,3 +1,4 @@
+import {attachMyVoice} from './my-voice.mjs'
 import {getApp,getApps,initializeApp} from 'firebase/app'
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'firebase/auth'
 import config from '../../firebase-applet-config.json'
@@ -11,6 +12,7 @@ export function attachVideo(selection,jpeg){
  const tell=err=>{status.textContent=err.message}
  let owner,online=false,running=false,cancel=false,timer,version=0
  const audio=el('voiceAudio'),message=el('voiceMessage'),listen=el('listenVoice')
+ const personal=attachMyVoice(()=>owner)
  let sampleUrl,revision=0
  function resetSample(){
   revision++;audio.pause();audio.removeAttribute('src');audio.load();audio.hidden=true
@@ -24,7 +26,7 @@ export function attachVideo(selection,jpeg){
   const sample=window.voiceSample(),current=revision,who=owner
   if(!/[\u0c80-\u0cff]/.test(sample.text)){message.textContent='ಕನ್ನಡದಲ್ಲಿ ಮಾತು ನಮೂದಿಸಿ.';return}
   if(!who){message.textContent='ಕೆಳಗಿನ Google ಲಾಗಿನ್ ಆಯ್ಕೆ ಬಳಸಿ.';return}
-  if(!confirm('ಮಾದರಿ ಮಾತನ್ನು Azure ಧ್ವನಿ ಸೇವೆಗೆ ಕಳುಹಿಸಬೇಕೇ? ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.'))return
+  if(!confirm((sample.voice.name==='Clone'?'ElevenLabs':'Azure')+' ಧ್ವನಿ ಸೇವೆಗೆ ಮಾದರಿ ಮಾತನ್ನು ಕಳುಹಿಸಬೇಕೇ? ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.'))return
   listen.disabled=true;message.textContent='ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'
   try{
    const token=await who.getIdToken()
@@ -52,7 +54,7 @@ export function attachVideo(selection,jpeg){
  }
  onAuthStateChanged(auth,user=>{
   if(owner===user)return
-  owner=user;clear()
+  owner=user;clear();personal.account(user)
   status.textContent=user?'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ':'Google ಲಾಗಿನ್ ಅಗತ್ಯ'
   if(user)refresh().catch(tell)
  })
@@ -126,7 +128,7 @@ export function attachVideo(selection,jpeg){
   if(!owner||running||!online)return
   try{validateBatch(film,rows)}catch(e){tell(e);return}
   const syncCount=rows.filter(r=>r.lipSync).length
-  if(!confirm((syncCount?syncCount+' Lip Sync • ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Sync ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ':'')+rows.length+' ದೃಶ್ಯಗಳವರೆಗೆ • ಚಿತ್ರ ಮತ್ತು ಪಠ್ಯವನ್ನು ರೆಂಡರ್ ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
+  if(!confirm((rows.some(r=>r.voice?.name==='Clone')?'AI ಧ್ವನಿಗೆ ಮಾತನ್ನು ElevenLabsಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ':'')+(syncCount?syncCount+' Lip Sync • ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Sync ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ':'')+rows.length+' ದೃಶ್ಯಗಳವರೆಗೆ • ಚಿತ್ರ ಮತ್ತು ಪಠ್ಯವನ್ನು ರೆಂಡರ್ ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
   const who=owner,active=()=>!cancel&&who===owner&&film===window.framePlan().film
   running=true;cancel=false;clearTimeout(timer);controls()
   let error
