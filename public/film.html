@@ -78,7 +78,13 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div><button id="paint">ಚಿತ್ರ ತಯಾರಿಸಿ</button> <button id="halt" disabled>ಮುಂದಿನ ಚಿತ್ರ ನಿಲ್ಲಿಸಿ</button></div>
 <progress id="progress" value="0" max="1" style="width:100%"></progress>
 <div role="status" id="imageNote">ಚಿತ್ರ ಸೇವೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
-<img id="still" hidden style="width:100%;border-radius:8px" alt="ಆಯ್ದ ದೃಶ್ಯದ ಚಿತ್ರ">
+<div style="position:relative">
+<img id="still" hidden style="width:100%;border-radius:8px;vertical-align:top;cursor:crosshair" alt="ಆಯ್ದ ದೃಶ್ಯದ ಚಿತ್ರ">
+<span hidden id="lipMark" style="position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:24px;height:24px;border-radius:50%;border:3px solid #ffda60;box-shadow:0 0 0 2px #142032"></span>
+</div>
+<div><label><input type="checkbox" id="lipToggle"> ಈ ದೃಶ್ಯಕ್ಕೆ Lip Sync</label></div>
+<div id="lipInfo" role="status"></div>
+<small>ಹಲವು ಪಾತ್ರಗಳಿದ್ದರೆ ಮಾತನಾಡುವವರ ಮುಖದ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ. ಈ ಗುರುತು ವಿಡಿಯೋದ ಮೊದಲ ಫ್ರೇಮ್‌ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಸೇವೆ ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Syncಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</small>
 <button id="jpg" disabled>JPG ಉಳಿಸಿ</button> <button id="archive" disabled>ಆಯ್ದ ಚಿತ್ರಗಳ ZIP ಉಳಿಸಿ</button>
 </section>
 <section id="videoPanel" style="background:#162136;border-radius:14px;padding:14px">
@@ -136,7 +142,7 @@ function show(){
  el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
 }
 el('plan').onclick=()=>{
- try{film=build();el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
+ try{const old=film;film=build();if(old)film.scenes.forEach((r,i)=>{const previous=old.scenes[i];if(previous?.lipSync&&r.speakerId===previous.speakerId&&r.description===previous.description)r.lipSync=previous.lipSync});el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
  catch(e){el('statusBox').textContent=e.message}
 }
 for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
