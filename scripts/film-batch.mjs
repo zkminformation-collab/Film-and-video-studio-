@@ -60,7 +60,7 @@ if(missing.length){
   if(fs.existsSync(log)){
    const job=JSON.parse(fs.readFileSync(log));check(job.hash===hash,'Scene changed. Use a new directory.');id=job.id
   }else{
-   id=(await api('',{title:film.title.slice(0,80)+' '+s.id,description:s.description,dialogue:s.dialogue,voice:s.voice,lipSync:s.lipSync,silent:s.dialogue==='',image,name:s.id+'.jpg',mime:'image/jpeg'})).id
+   id=(await api('',{title:film.title.slice(0,80)+' '+s.id,description:s.description,dialogue:s.dialogue,voice:s.voice,lipSync:s.lipSync,effects:s.effects,silent:s.dialogue==='',image,name:s.id+'.jpg',mime:'image/jpeg'})).id
    check(/^[a-f0-9-]{36}$/i.test(id),'Invalid project ID')
    fs.writeFileSync(log,JSON.stringify({hash,id}),{flag:'wx'})
    await api('/'+id+'/generate',{})
