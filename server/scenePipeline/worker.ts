@@ -1,3 +1,4 @@
+import {effectArgs} from './effects.ts';
 import { syncApi, syncRequest, getSyncedVideo, type Target } from './lipSync.ts';
 import { speech, type Selection } from './myVoice.ts';
 import { silentTrack } from './silence.ts';
@@ -16,7 +17,7 @@ import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 const exec = promisify(execFile);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
-  lip_sync: Target | null; data: {motionStarted?: number; lipId?: string; lipStart?:number}; description: string; dialogue: string; owner: string; voice: Selection | null; image: Buffer; mime: string };
+  effects: unknown; lip_sync: Target | null; data: {motionStarted?: number; lipId?: string; lipStart?:number}; description: string; dialogue: string; owner: string; voice: Selection | null; image: Buffer; mime: string };
 const objectKey = (job: Job, file: string) => 'scene-pipeline/' + job.id + '/' + file;
 
 async function advance(job: Job) {
@@ -80,7 +81,7 @@ async function advance(job: Job) {
       const input = join(dir,'motion.mp4'), audio = join(dir,'voice.wav'), output = join(dir,'scene.mp4');
       await Promise.all([writeFile(input,clip), writeFile(audio,voice)]);
       const probe = async (file: string) => JSON.parse((await exec('ffprobe', ['-v','error','-show_entries',
-        'format=duration:stream=codec_name,sample_rate,codec_type','-of','json',file], {timeout: 10000})).stdout);
+        'format=duration:stream=codec_name,sample_rate,codec_type,width,height','-of','json',file], {timeout: 10000})).stdout);
       const voiceLength = Number((await probe(audio)).format?.duration);
       if (!Number.isFinite(voiceLength) || voiceLength < 0.15 || voiceLength > 5) {
         throw new Error('Kannada dialogue must fit five seconds. Save a new project with shorter dialogue.');
@@ -88,9 +89,10 @@ async function advance(job: Job) {
       const source = await probe(input);
       if (!source.streams?.some((stream: {codec_type: string}) => stream.codec_type === 'video') ||
           Number(source.format?.duration) < 4.8) throw new Error('Provider returned an incomplete motion clip.');
-      await exec('ffmpeg', ['-v','error','-nostdin','-i',input,'-i',audio,'-map','0:v:0','-map','1:a:0',
-        '-vf','fps=24,tpad=stop_mode=clone:stop_duration=0.25,format=yuv420p',
-        '-af','apad','-t','5','-c:v','libx264','-threads','2','-preset','veryfast',
+      const video=source.streams.find((v:{codec_type:string})=>v.codec_type==='video');
+      const args=await effectArgs(dir,job.effects,video.width,video.height,job.dialogue?voiceLength:0);
+      await exec('ffmpeg', ['-v','error','-nostdin','-i',input,'-i',audio,...args,
+        '-t','5','-c:v','libx264','-threads','2','-preset','veryfast',
         '-c:a','aac','-ar','48000','-movflags','+faststart',output], {timeout: 45000});
       const result = await probe(output);
       if (Math.abs(Number(result.format?.duration) - 5) > 0.1 ||
@@ -134,7 +136,7 @@ for (;;) {
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
-    ) SELECT claimed.*,p.owner,s.description,s.dialogue,s.voice,s.lip_sync,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id JOIN studio_scene.projects p ON p.id=s.project_id
+    ) SELECT claimed.*,p.owner,s.description,s.dialogue,s.voice,s.lip_sync,s.effects,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id JOIN studio_scene.projects p ON p.id=s.project_id
   `, [lease]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
