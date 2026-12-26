@@ -45,6 +45,7 @@ export function attachVideo(selection,jpeg){
  }
  let merging,download
  function resetFilm(){
+  window.dispatchEvent(new CustomEvent('final-film'))
   merging?.abort()
   if(download)URL.revokeObjectURL(download)
   download=null;el('filmDownload').hidden=true;el('mergeInfo').textContent=''
@@ -68,6 +69,7 @@ export function attachVideo(selection,jpeg){
     if(response.status!==200||!response.headers.get('content-type')?.startsWith('video/mp4'))throw Error(response.status===409?'ವಿಫಲ ದೃಶ್ಯವನ್ನು ಮರುಪ್ರಯತ್ನಿಸಿ.':'MP4 ಜೋಡಣೆ ಆಗಲಿಲ್ಲ • '+response.status)
     const blob=await response.blob()
     if(ctrl.signal.aborted||owner!==who)return
+    window.dispatchEvent(new CustomEvent('final-film',{detail:{blob,seconds:ids.length*5}}))
     download=URL.createObjectURL(blob)
     const link=el('filmDownload');link.href=download;link.hidden=false
     info.textContent=ids.length+' ದೃಶ್ಯಗಳು • '+ids.length*5+' ಸೆಕೆಂಡು'
