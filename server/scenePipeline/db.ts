@@ -16,6 +16,13 @@ export async function initSceneDb() {
       await client.query('SELECT pg_advisory_xact_lock(79340413)');
       await client.query(`
         CREATE SCHEMA IF NOT EXISTS studio_scene;
+        CREATE TABLE IF NOT EXISTS studio_scene.personal_voices (
+          id uuid PRIMARY KEY, owner text NOT NULL, label text NOT NULL, kind text NOT NULL,
+          wav bytea, external_id text, created_at timestamptz NOT NULL DEFAULT now(),
+          CHECK ((kind='Recording' AND wav IS NOT NULL AND external_id IS NULL) OR
+                 (kind='Clone' AND wav IS NULL AND external_id IS NOT NULL))
+        );
+        CREATE INDEX IF NOT EXISTS personal_voice_owner ON studio_scene.personal_voices(owner);
         CREATE TABLE IF NOT EXISTS studio_scene.projects (
           id uuid PRIMARY KEY, owner text NOT NULL, title text NOT NULL
         );
