@@ -1,0 +1,126 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZKMAP • VR 13</title>
+<style>
+body{background:#090f19;color:#edf6ff;font:16px/1.6 system-ui;margin:4vh auto;padding:0 4%;max-width:920px}b,a{color:#56e2ca}h1{margin:.3em 0}section{display:flex;flex-wrap:wrap;gap:12px;align-items:center}select,button,input{font:inherit;color:inherit;background:#192839;border:1px solid #385069;border-radius:12px;padding:10px;max-width:100%;box-sizing:border-box}button{cursor:pointer}#save{background:#56e2ca;color:#092532;font-weight:bold}canvas{width:100%;aspect-ratio:16/9;display:block;background:#03060b;touch-action:none;border-radius:14px;margin:18px 0}canvas:fullscreen{height:100%;margin:0}p,small{color:#b4c7d9}input[type=range]{flex:1;min-width:90px;accent-color:#56e2ca}button:disabled{opacity:.5}
+</style>
+<b>ZKMAP STUDIO　/　13</b><h1>VR ವಿಡಿಯೋ</h1>
+<input id="file" type="file" accept="video/*"><p>ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ. ಸಾಮಾನ್ಯ ವಿಡಿಯೋ ಮುಂಭಾಗದಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉಳಿದ ಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ.</p>
+<section><select id="kind" aria-label="ಮೂಲ"><option value="0">ಸಾಮಾನ್ಯ 2D</option><option value="1">180° Equirectangular</option><option value="2">360° Equirectangular</option></select>
+<label><input id="pair" type="checkbox"> ಮೂಲ SBS (ಎಡ / ಬಲ)</label>
+<label>ರಫ್ತು <select id="angle"><option value="1">180°</option><option value="2">360°</option></select></label></section>
+<video hidden playsinline id="v"></video><canvas width="960" height="540" id="screen"></canvas>
+<section><button id="play">▶ ಪ್ಲೇ</button><input id="seek" aria-label="ಸಮಯ" type="range" value="0" step=".01"><span id="time">0:00</span></section>
+<section><button id="center">ಮುಂಭಾಗ</button><button id="full">ಪೂರ್ಣ ಪರದೆ</button><label><input type="checkbox" id="split"> ಎರಡು ಕಣ್ಣಿನ ವೀಕ್ಷಣೆ</label></section>
+<p>ದೃಶ್ಯವನ್ನು ಬೆರಳಿನಿಂದ ಎಳೆಯಿರಿ. Mono ವಿಡಿಯೋದಲ್ಲಿ ಎರಡೂ ಕಣ್ಣುಗಳಿಗೆ ಒಂದೇ ಚಿತ್ರ ಕಾಣುತ್ತದೆ. SBS ಮೂಲದ ಎರಡೂ ಭಾಗಗಳು ರಫ್ತಿನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</p>
+<section><button id="save" disabled>VR ರಫ್ತು</button><button id="stop" hidden>ರದ್ದು</button><a hidden id="link">ಡೌನ್‌ಲೋಡ್ ↓</a></section>
+<p id="msg" role="status">ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ರಫ್ತು ಮುಗಿಯುವವರೆಗೆ ಪುಟ ತೆರೆದಿಡಿ.</p>
+<small>ರಫ್ತು ಸಮಯದಲ್ಲಿ ಸಂಪೂರ್ಣ ಪನೋರಮಾ ಕಾಣುತ್ತದೆ. ಪ್ಲೇಯರ್‌ನಲ್ಲಿ 180° ಅಥವಾ 360° ಕೈಯಾರೆ ಆಯ್ಕೆ ಮಾಡಿ.</small>
+<script>
+const $=id=>document.getElementById(id),c=$('screen'),v=$('v'),g=c.getContext('webgl',{preserveDrawingBuffer:true}),say=t=>$('msg').textContent=t
+if(!g){say('WebGL ಲಭ್ಯವಿಲ್ಲ');throw Error('WebGL')}
+const p=g.createProgram()
+function shader(type,src){
+ const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s)
+ if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s))
+ g.attachShader(p,s)
+}
+shader(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){uv=a;gl_Position=vec4(a,0.,1.);}')
+shader(g.FRAGMENT_SHADER,`precision highp float;
+varying vec2 uv;uniform sampler2D tex;
+uniform float yaw,pitch,aspect,ratio,kind,target,pair,split,outmode;
+const float pi=3.14159265;
+void main(){
+ vec2 q=uv;float eye=0.;
+ if(split>.5){eye=step(0.,q.x);q.x=q.x*2.+1.-2.*eye;}
+ float lon,lat;
+ if(outmode>.5){lon=q.x*pi*target*.5;lat=q.y*pi*.5;}
+ else{
+ vec3 d=normalize(vec3(q.x*ratio,q.y,1.)*.65+vec3(0.,0.,.35));
+ d.yz=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*d.yz;
+ lon=mod(atan(d.x,d.z)+yaw+pi,2.*pi)-pi;lat=asin(clamp(d.y,-1.,1.));}
+ gl_FragColor=vec4(0.,0.,0.,1.);
+ if(abs(lon)>pi*target*.5)return;
+ vec2 t;
+ if(kind<.5){
+ if(abs(lon)>=pi*.5)return;
+ t=.5+vec2(tan(lon),-tan(lat)*aspect/cos(lon))*.41955;
+ }else t=.5+vec2(lon/(pi*kind),-lat/pi);
+ if(any(lessThan(t,vec2(0.)))||any(greaterThan(t,vec2(1.))))return;
+ if(pair>.5)t.x=(t.x+eye)*.5;
+ gl_FragColor=texture2D(tex,t);
+}`)
+g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p))
+g.useProgram(p);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer())
+g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW)
+const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0)
+g.bindTexture(g.TEXTURE_2D,g.createTexture())
+for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE)
+g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR)
+let yaw=0,pitch=0,drag,rec,ctx,dest,discard=false
+function draw(){
+ if(v.readyState<2)return
+ const pair=+$('pair').checked,split=rec?pair:+$('split').checked
+ g.viewport(0,0,c.width,c.height)
+ g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,v)
+ for(const [key,val] of Object.entries({yaw,pitch,pair,split,kind:+$('kind').value,target:+$('angle').value,aspect:v.videoWidth/v.videoHeight/(1+pair),ratio:c.clientWidth/c.clientHeight/(1+split),outmode:+!!rec}))
+ g.uniform1f(g.getUniformLocation(p,key),val)
+ g.drawArrays(g.TRIANGLES,0,3)
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
+c.onpointermove=e=>{if(!drag||rec)return
+ yaw-=(e.clientX-drag[0])*1.4/c.clientHeight
+ pitch=Math.max(-1.57,Math.min(1.57,pitch+(e.clientY-drag[1])*1.4/c.clientHeight))
+ drag=[e.clientX,e.clientY];draw()}
+c.onlostpointercapture=()=>drag=null
+$('center').onclick=()=>{yaw=pitch=0;draw()}
+$('full').onclick=()=>c.requestFullscreen?.().catch(()=>say('ಪೂರ್ಣ ಪರದೆ ಲಭ್ಯವಿಲ್ಲ'))
+document.onfullscreenchange=draw
+function clearLink(){URL.revokeObjectURL($('link').href);$('link').hidden=true}
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return
+ clearLink();$('save').disabled=true;URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);yaw=pitch=0
+}
+for(const id of ['kind','pair','angle','split'])$(id).onchange=()=>{if(id==='kind')$('angle').value=$('kind').value==='2'?'2':'1';draw()}
+v.onloadeddata=()=>{draw();$('seek').max=v.duration;$('save').disabled=false;say(v.videoWidth+' × '+v.videoHeight+' • '+Math.round(v.duration)+' ಸೆಕೆಂಡು')}
+v.onerror=()=>{if(rec)$('stop').click();say('ವಿಡಿಯೋ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ')}
+$('seek').oninput=()=>v.currentTime=+$('seek').value
+v.onseeked=draw
+v.ontimeupdate=()=>{$('seek').value=v.currentTime;$('time').textContent=Math.floor(v.currentTime/60)+':'+String(Math.floor(v.currentTime%60)).padStart(2,'0')}
+$('play').onclick=()=>{if(v.src)v.paused?v.play():v.pause()}
+v.onplay=()=>{$('play').textContent='Ⅱ ವಿರಾಮ';requestAnimationFrame(function loop(){draw();if(!v.paused)requestAnimationFrame(loop)})}
+v.onpause=()=>$('play').textContent='▶ ಪ್ಲೇ'
+function busy(on){
+ for(const el of document.querySelectorAll('input,select,button:not(#stop)'))el.disabled=on
+ $('stop').hidden=!on
+}
+function restore(){rec=null;busy(false);c.width=960;c.height=540;draw()}
+$('stop').onclick=()=>{discard=true;v.pause();if(rec?.state==='recording')rec.stop()}
+v.onended=()=>{if(rec?.state==='recording')rec.stop()}
+$('save').onclick=async()=>{
+ try{
+ const mime=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/webm;codecs=vp8,opus'].find(t=>MediaRecorder.isTypeSupported(t))
+ if(!mime)throw Error('codec')
+ clearLink();busy(true);discard=false;v.pause()
+ if(!ctx){ctx=new AudioContext();dest=ctx.createMediaStreamDestination();const node=ctx.createMediaElementSource(v);node.connect(dest);node.connect(ctx.destination)}
+ await ctx.resume()
+ if(v.currentTime)await new Promise(resolve=>{v.addEventListener('seeked',resolve,{once:true});v.currentTime=0})
+ if(discard){restore();return}
+ const wide=+$('angle').value,eyes=$('pair').checked?2:1
+ c.height=eyes===2?512:768;c.width=c.height*wide*eyes
+ const stream=c.captureStream(24);stream.addTrack(dest.stream.getAudioTracks()[0])
+ rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000})
+ const chunks=[]
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+ rec.onerror=()=>{discard=true;v.pause()}
+ rec.onstop=()=>{
+ stream.getVideoTracks()[0].stop()
+ if(!discard&&chunks.length){
+ const l=$('link');l.href=URL.createObjectURL(new Blob(chunks,{type:mime.split(';')[0]}))
+ l.download='ZKMAP-'+wide*180+(eyes===2?'-SBS':'-Mono')+(mime.includes('mp4')?'.mp4':'.webm')
+ l.hidden=false;say(l.download)
+ }else say('ರಫ್ತು ಪೂರ್ಣಗೊಂಡಿಲ್ಲ')
+ restore()}
+ rec.start(1000);draw();say('ರಫ್ತು ನಡೆಯುತ್ತಿದೆ… ಪುಟ ತೆರೆದಿಡಿ.');await v.play()
+ }catch(e){if(rec?.state==='recording')$('stop').click();else restore();say('ರಫ್ತು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ • '+e.message)}
+}
+</script></html>
