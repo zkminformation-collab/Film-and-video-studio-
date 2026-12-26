@@ -1,0 +1,117 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {createBody} from './body.mjs'
+
+const ui=id=>document.getElementById(id)
+const message=ui('motionStatus')
+function init(){
+ const canvas=ui('stage')
+ const renderer=new T.WebGLRenderer({canvas,antialias:true})
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ renderer.outputColorSpace=T.SRGBColorSpace
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.02,80)
+ scene.background=new T.Color(0x101b2e)
+ scene.fog=new T.Fog(0x101b2e,4,10)
+ camera.position.set(1.7,1.43,3.25)
+ const controls=new OrbitControls(camera,canvas)
+ controls.target.set(0,.92,0);controls.enablePan=false;controls.minDistance=1.1;controls.maxDistance=7;controls.maxPolarAngle=1.55
+ controls.update()
+ scene.add(new T.HemisphereLight(0xe4f5ff,0x85745e,1.7))
+ for(const [x,z,color] of [[3,4,0xffebc9],[-3,-3,0x83d5ff]]){
+  const key=new T.DirectionalLight(color,2.4);key.position.set(x,4,z);scene.add(key)
+ }
+ const grid=new T.GridHelper(10,40,0x397574,0x253f53);scene.add(grid)
+ const body=createBody();scene.add(body.root)
+ const assets=new Map()
+ let target,playing=true,t=0,previous=0,visible=true
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+ }
+ new ResizeObserver(resize).observe(canvas);resize()
+ new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(canvas)
+ function display(){
+  const {name,motion}=window.filmMotion.get()
+  if(target)scene.remove(target.group)
+  target=assets.get(name)
+  body.root.visible=!target
+  ui('clips').replaceChildren()
+  ui('clips').hidden=!target?.clips.length
+  ui('dropGLB').hidden=!target
+  if(target){
+   scene.add(target.group)
+   target.clips.forEach((c,i)=>ui('clips').add(new Option(c.name||'Clip '+(i+1),i)))
+   const id=target.clips.findIndex(c=>c.name===motion.clip)
+   target.mixer.stopAllAction()
+   if(id>=0){ui('clips').value=id;target.mixer.clipAction(target.clips[id]).play()}
+   message.textContent=target.clips.length?'GLB • ಫೈಲ್‌ನ ಸ್ವಂತ ಚಲನೆ':'GLB • ಸ್ಥಿರ ಮಾದರಿ, ಚಲನೆ ಇಲ್ಲ'
+  }else message.textContent='3D ಅಭ್ಯಾಸ ಮಾದರಿ • ತಿರುಗಿಸಲು ಎಳೆಯಿರಿ'
+  t=0
+ }
+ function release(asset){
+  if(!asset)return
+  asset.mixer.stopAllAction()
+  asset.group.traverse(obj=>{
+   obj.geometry?.dispose()
+   for(const m of [obj.material].flat().filter(Boolean)){
+    for(const tex of Object.values(m))if(tex?.isTexture)tex.dispose()
+    m.dispose()
+   }
+  })
+ }
+ ui('clips').onchange=()=>{
+  window.filmMotion.attach(target.file,target.clips[+ui('clips').value].name);display()
+ }
+ ui('dropGLB').onclick=()=>{
+  const {name}=window.filmMotion.get()
+  release(target);assets.delete(name);window.filmMotion.attach('','');display()
+ }
+ ui('glb').onchange=async()=>{
+  const input=ui('glb'),file=input.files[0],{name}=window.filmMotion.get()
+  if(!file)return
+  input.disabled=true
+  try{
+   if(file.size>30*1024*1024||!file.name.toLowerCase().endsWith('.glb'))throw Error()
+   const buffer=await file.arrayBuffer(),header=new DataView(buffer)
+   if(header.getUint32(0,true)!==0x46546c67||header.getUint32(16,true)!==0x4e4f534a)throw Error()
+   const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,header.getUint32(12,true))))
+   if([...(data.images||[]),...(data.buffers||[])].some(v=>v.uri!==undefined))throw Error()
+   const manager=new T.LoadingManager()
+   manager.setURLModifier(url=>{if(!url.startsWith('blob:'))throw Error();return url})
+   const gltf=await new GLTFLoader(manager).parseAsync(buffer,'')
+   const group=new T.Group(),box=new T.Box3().setFromObject(gltf.scene),size=box.getSize(new T.Vector3())
+   const center=box.getCenter(new T.Vector3())
+   if(!(size.y>0&&Number.isFinite(size.y))||window.filmMotion.get().name!==name)throw Error()
+   group.add(gltf.scene);group.scale.setScalar(1.8/size.y)
+   group.position.set(-center.x,-box.min.y,-center.z).multiplyScalar(group.scale.x)
+   const clips=gltf.animations
+   clips.forEach((clip,i)=>{clip.name=(i+1)+' '+(clip.name||'Motion')})
+   release(assets.get(name))
+   assets.set(name,{file:file.name,group,clips,mixer:new T.AnimationMixer(gltf.scene)})
+   window.filmMotion.attach(file.name,clips[0]?.name||'');display()
+  }catch{message.textContent='30 MB ಒಳಗಿನ ಸ್ವತಂತ್ರ GLB ಆಯ್ಕೆ ಮಾಡಿ. ಹೊರಗಿನ ಫೈಲ್‌ಗಳಿಗೆ ಅನುಮತಿ ಇಲ್ಲ.'}
+  finally{input.value='';input.disabled=false}
+ }
+ ui('pauseBody').onclick=()=>{playing=!playing;ui('pauseBody').textContent=playing?'ವಿರಾಮ':'ಚಾಲನೆ'}
+ ui('resetBody').onclick=()=>{camera.position.set(1.7,1.43,3.25);controls.update()}
+ window.addEventListener('film-person',display);display()
+ function animate(now){
+  const dt=Math.min(.05,(now-previous)/1000);previous=now
+  if(!visible||document.hidden)return
+  const {motion,height}=window.filmMotion.get()
+  if(playing)t+=dt*motion.speed
+  if(target){
+   target.group.rotation.y=motion.turn*Math.PI/180
+   target.mixer.setTime(t)
+  }else{
+   const scale=height>=100&&height<=230?height/180:1
+   body.root.scale.setScalar(scale);body.root.rotation.y=motion.turn*Math.PI/180
+   body.pose(motion.action,t)
+  }
+  renderer.render(scene,camera)
+ }
+ renderer.setAnimationLoop(animate)
+}
+try{init()}catch{message.textContent='3D ವೀಕ್ಷಣೆಗೆ WebGL 2 ಬೆಂಬಲ ಬೇಕು.'}
