@@ -24,8 +24,9 @@ export function createScenePipelineRouter(identify: Identity) {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
     const dialogue = typeof req.body?.dialogue === 'string' ? req.body.dialogue.trim().replace(/\s+/g,' ') : '';
+    const silent = req.body?.silent === true && req.body?.dialogue === '';
     if (!title || title.length > 120 || !description || description.length > 1000 ||
-        !/[\u0c80-\u0cff]/.test(dialogue) || dialogue.length > 160) {
+        (!silent && !/[\u0c80-\u0cff]/.test(dialogue)) || dialogue.length > 160) {
       return res.status(400).json({error:'Enter a title, scene description and a short Kannada dialogue (up to 160 characters).'});
     }
     let file;
@@ -50,7 +51,7 @@ export function createScenePipelineRouter(identify: Identity) {
   router.get('/projects', async (_req,res,next) => {
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
-      const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,
+      const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,s.fingerprint,
         COALESCE((SELECT json_agg(log) FROM (SELECT stage,message,created_at FROM studio_scene.error_logs
           WHERE job_id=j.id ORDER BY id DESC LIMIT 20) log),'[]') AS errors
         FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
@@ -117,3 +118,4 @@ export function createScenePipelineRouter(identify: Identity) {
   });
   return router;
 }
+
