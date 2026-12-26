@@ -131,9 +131,20 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <small>ಹಲವು ಪಾತ್ರಗಳಿದ್ದರೆ ಮಾತನಾಡುವವರ ಮುಖದ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ. ಈ ಗುರುತು ವಿಡಿಯೋದ ಮೊದಲ ಫ್ರೇಮ್‌ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಸೇವೆ ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Syncಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</small>
 <button id="jpg" disabled>JPG ಉಳಿಸಿ</button> <button id="archive" disabled>ಆಯ್ದ ಚಿತ್ರಗಳ ZIP ಉಳಿಸಿ</button>
 </section>
+<section id="fxPanel" style="background:#162136;padding:14px;border-radius:14px;margin:12px 0">
+<h2>ದೃಶ್ಯ ಮತ್ತು ಶಬ್ದ ಪರಿಣಾಮಗಳು</h2>
+<small>ಮೇಲೆ ಆಯ್ದ ಮೊದಲ ದೃಶ್ಯ ಮತ್ತು ದೃಶ್ಯಗಳ ಸಂಖ್ಯೆಯನ್ನು ಬಳಸುತ್ತದೆ. ಸ್ವಯಂ ಆಯ್ಕೆ ಕಥೆಯ ಪದಗಳು ಮತ್ತು ಪರಿಸರವನ್ನು ಆಧರಿಸಿದೆ.</small>
+<div id="fxChoices"></div>
+<label>ಶಬ್ದದ ಮಟ್ಟ <input type="range" min="0" max="100" value="50" id="fxLevel"><output id="fxPercent">50%</output></label>
+<div><button id="fxAuto">ಸ್ವಯಂ ಅನ್ವಯಿಸಿ</button> <button id="fxSet">ನನ್ನ ಆಯ್ಕೆ ಅನ್ವಯಿಸಿ</button> <button id="fxRemove">ತೆರವು</button></div>
+<canvas width="384" height="216" id="fxView" style="width:100%;background:linear-gradient(#1d3153,#b27c5b 70%,#272235 71%);border-radius:9px"></canvas>
+<button id="fxPlay">5 ಸೆಕೆಂಡು ಪೂರ್ವವೀಕ್ಷಣೆ</button> <button id="fxStop">ನಿಲ್ಲಿಸಿ</button>
+<div id="fxNote" role="status"></div>
+<small>ಮಿಂಚು ಮತ್ತು ಸ್ಫೋಟದಲ್ಲಿ ಬೆಳಕಿನ ಬದಲಾವಣೆ ಇದೆ. ಇಲ್ಲಿ ಪರಿಣಾಮಗಳ ಶಬ್ದ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ. ಅಂತಿಮ ರೆಂಡರ್‌ನಲ್ಲಿ ಮಾತಿನ ಸಮಯದಲ್ಲಿ ಶಬ್ದ ತಗ್ಗುತ್ತದೆ.</small>
+</section>
 <section id="videoPanel" style="background:#162136;border-radius:14px;padding:14px">
 <h2>ಚಿತ್ರದಿಂದ AI ವಿಡಿಯೋ</h2>
-<small>ಮೇಲೆ ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ತಲಾ 5 ಸೆಕೆಂಡು • 16:9 • 480p. ಸಂಭಾಷಣೆ ಇಲ್ಲದ ದೃಶ್ಯ ಮೌನವಾಗಿರುತ್ತದೆ. ಮುಖ ಲಾಕ್ ಮಾಡಿದ ದೃಶ್ಯಗಳಿಗೆ ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.</small>
+<small>ಮೇಲೆ ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ತಲಾ 5 ಸೆಕೆಂಡು • 16:9 • 480p. ಸಂಭಾಷಣೆ ಇಲ್ಲದ ದೃಶ್ಯದಲ್ಲೂ SFX ಬಳಸಬಹುದು. ಮುಖ ಲಾಕ್ ಮಾಡಿದ ದೃಶ್ಯಗಳಿಗೆ ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.</small>
 <div><button id="connectVideo">Google ಲಾಗಿನ್ / ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ</button>
 <button id="logoutVideo" hidden>ಲಾಗ್ ಔಟ್</button></div>
 <button id="submitVideo" disabled>ಆಯ್ದ ವಿಡಿಯೋ ತಯಾರಿಸಿ</button>
@@ -157,7 +168,12 @@ const settings={
  weather:[['ಸ್ವಚ್ಛ ಆಕಾಶ','clear sky'],['ಮೋಡ','cloudy sky'],['ಮಳೆ','rain and wet surfaces'],['ಮಂಜು','drifting mist'],['ಧೂಳಿನ ಗಾಳಿ','windblown dust'],['ಬಿರುಗಾಳಿ','storm and lightning'],['ಹಿಮ','falling snow']],
  light:[['ಸಹಜ','natural light'],['ಚಿನ್ನದ ಹೊಳಪು','warm golden light'],['ಮೃದು','soft diffuse light'],['ಚಂದ್ರನ ಬೆಳಕು','moonlight'],['ದೀಪದ ಬೆಳಕು','oil lamp glow'],['ಬೆಂಕಿ','flickering firelight'],['ಹಿಂಬೆಳಕು','cinematic backlight']]
 }
-const envByShot=new Map()
+const envByShot=new Map(),effectByShot=new Map()
+if(typeof window!=='undefined')window.assignEffect=(row,fx)=>{
+ if(fx){effectByShot.set(row.id,fx);row.effects=fx}
+ else{effectByShot.delete(row.id);delete row.effects}
+ delete row.videoProjectId
+}
 function readEnvironment(){
  const env={}
  for(const [key,opts] of Object.entries(settings))env[key]=opts[Number(el(key).value)][1]
@@ -240,7 +256,7 @@ function build(){
  motions.forEach((m,n)=>{if(b.actions[n])m.action=b.actions[n]})
  const environment=envByShot.get(i+1)
  const location=environment?'Setting: '+environment.cue+'. ':''
- return {action:b.action,environment,motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:location+['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action+location),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
+ return {effects:effectByShot.get(String(i+1).padStart(4,'0')),action:b.action,environment,motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:location+['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action+location),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
  })}
 }
 function syncFrames(){
@@ -258,7 +274,7 @@ el('plan').onclick=()=>{
  try{const old=film;film=build();if(old)film.scenes.forEach((r,i)=>{const previous=old.scenes[i];if(previous?.lipSync&&r.speakerId===previous.speakerId&&r.description===previous.description)r.lipSync=previous.lipSync});el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
  catch(e){el('statusBox').textContent=e.message}
 }
-for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{if(x===el('scriptBox')||x===el('mins')){envByShot.clear();el('envStatus').textContent='ಕಥೆ ಅಥವಾ ಅವಧಿ ಬದಲಾಗಿದೆ. ಹಿನ್ನೆಲೆ ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.'}film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
+for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{if(x===el('scriptBox')||x===el('mins')){envByShot.clear();effectByShot.clear();el('envStatus').textContent='ಕಥೆ ಅಥವಾ ಅವಧಿ ಬದಲಾಗಿದೆ. ಹಿನ್ನೆಲೆ ಮತ್ತು ಪರಿಣಾಮಗಳನ್ನು ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.'}film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
 el('role').onchange=show
 el('save').onclick=()=>{if(!film)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film,null,2)],{type:'application/json'}));a.download='film.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 function next(){if(!queue.length)return;if(url)URL.revokeObjectURL(url);el('player').src=url=URL.createObjectURL(queue.shift());el('player').play().catch(()=>el('statusBox').textContent='ವಿಡಿಯೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.')}
