@@ -33,6 +33,7 @@ export async function initSceneDb() {
         );
         ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS voice jsonb;
         ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS lip_sync jsonb;
+        ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS effects jsonb;
         CREATE TABLE IF NOT EXISTS studio_scene.jobs (
           id uuid PRIMARY KEY, scene_id uuid NOT NULL REFERENCES studio_scene.scenes,
           generation integer NOT NULL, stage integer NOT NULL DEFAULT 0,
