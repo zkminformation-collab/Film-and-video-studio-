@@ -80,3 +80,16 @@ test('per-character defaults and scene overrides stay separate',()=>{
  get('scriptBox').value='1:jump|test|ಬನ್ನಿ'
  assert.throws(()=>run('build()'))
 })
+test('20 voice settings, explicit speaker, dialogue-free cuts and independent edits',()=>{
+ const {get,run}=setup()
+ assert.equal(run('new Set(film.characters.map(p=>JSON.stringify(p.voice))).size'),20)
+ assert.equal(run('film.scenes[20].speakerId'),3)
+ assert.equal(run('film.scenes[1].voice'),null)
+ get('person').value='ಕೃಷ್ಣ';get('person').onchange()
+ get('speechRate').value='15';get('speechRate').oninput()
+ get('plan').click()
+ assert.equal(run('film.scenes[20].voice.rate'),15)
+ assert.notEqual(run('film.scenes[0].voice.rate'),15)
+ get('scriptBox').value='1,3|ರಥ|ನಿಲ್ಲಿಸು|2'
+ assert.throws(()=>run('build()'))
+})
