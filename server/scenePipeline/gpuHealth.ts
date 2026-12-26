@@ -1,3 +1,4 @@
+import {checkStorage,type Reader} from './storageCheck.ts'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 const exec=promisify(execFile)
@@ -20,16 +21,14 @@ export async function toolsAvailable(){
     return /\blibx264\b/.test(stdout)&&/\baac\b/.test(stdout)
   }catch{return false}
 }
-export async function inspectWorker(storage:()=>unknown){
-  let configured=false
-  try{configured=Boolean(storage())}catch{}
-  const [account,media]=await Promise.all([accountProbe(process.env.REPLICATE_API_TOKEN),toolsAvailable()])
-  return {account,media,storageConfigured:configured,checkedAt:new Date().toISOString()}
+export async function inspectWorker(storage:()=>Reader){
+  const [account,media,bucket]=await Promise.all([accountProbe(process.env.REPLICATE_API_TOKEN),toolsAvailable(),checkStorage(storage)])
+  return {account,media,storageConfigured:bucket.configured,storageStatus:bucket.status,storageProvider:bucket.provider,checkedAt:new Date().toISOString()}
 }
 type Report=Awaited<ReturnType<typeof inspectWorker>>
 export function gpuSummary(check:Report|null|undefined,online:boolean,now=Date.now()){
   const age=now-Date.parse(check?.checkedAt??'')
   if(!online||!check||!(age>=-60000&&age<=300000))return {provider:'Replicate',account:'unknown',media:null,storageConfigured:null,checkedAt:null,ready:false}
-  return {provider:'Replicate',account:check.account,media:check.media,storageConfigured:check.storageConfigured,checkedAt:check.checkedAt,
-    ready:check.account==='authenticated'&&check.media===true&&check.storageConfigured===true}
+  return {provider:'Replicate',account:check.account,storageStatus:check.storageStatus,storageProvider:check.storageProvider,media:check.media,storageConfigured:check.storageConfigured,checkedAt:check.checkedAt,
+    ready:!['missing','readDenied','bucketMissing','invalid','unreachable'].includes(check.storageStatus)&&check.account==='authenticated'&&check.media===true&&check.storageConfigured===true}
 }
