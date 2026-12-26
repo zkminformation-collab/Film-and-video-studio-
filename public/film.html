@@ -8,7 +8,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 #fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#portrait{padding:14px;background:#162136;border-radius:16px}button:disabled{opacity:.55}
 #environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} </style>
 <strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
-<details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
+<a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
 <button id="save19">ಈಗ ಉಳಿಸಿ</button>
@@ -760,4 +760,114 @@ el('plan').click()
  }
  last=JSON.stringify(snapshot());list().catch(warn)
 })()
-</script><script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
+</script><details id="media20"><summary>20 • ಫೋಟೋ, ಧ್ವನಿ ಮತ್ತು ವಿಡಿಯೋ ಬ್ಯಾಕಪ್</summary>
+<p>ಹೊಸ ಪ್ರತಿಗಳು 80 ದಿನಗಳವರೆಗೆ. ಮೂಲ ಫೈಲ್ ನಿಮ್ಮ ಬಳಿಯೇ ಇಟ್ಟುಕೊಳ್ಳಿ. ಸಾಧನದ ಪ್ರತಿಗಳು ಈ ಬ್ರೌಸರ್‌ಗೆ ಮಾತ್ರ ಸೀಮಿತ. ಬ್ರೌಸರ್ ಡೇಟಾ ತೆರವು ಮಾಡಿದರೆ ಅವು ಕಳೆದುಹೋಗುತ್ತವೆ.</p>
+<select id="mode20" aria-label="ಸಂಗ್ರಹಣೆ"><option value="local">ಈ ಸಾಧನ</option><option value="cloud" disabled>ಖಾಸಗಿ ಕ್ಲೌಡ್ • ಲಾಗಿನ್ ಅಗತ್ಯ</option></select>
+<input id="files20" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/webm,audio/ogg,audio/aac">
+<button id="add20">ಆಯ್ದ ಫೈಲ್‌ಗಳನ್ನು ಉಳಿಸಿ</button>
+<button hidden id="film20">ಅಂತಿಮ MP4 ಉಳಿಸಿ</button>
+<button id="refresh20">ಪಟ್ಟಿ ನವೀಕರಿಸಿ</button>
+<div id="info20" role="status"></div><strong id="total20"></strong>
+<div id="rows20" style="overflow-wrap:anywhere;max-height:420px;overflow:auto"></div>
+</details>
+<script>
+;(()=>{
+ const e=k=>document.getElementById(k+'20'),mode=e('mode'),day=86400000
+ let db,account,filmBlob,seq=0
+ const say=t=>e('info').textContent=t
+ const fail=err=>say(err.name==='QuotaExceededError'?'ಸಾಧನದಲ್ಲಿ ಜಾಗ ಸಾಲದು':err.message)
+ const size=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(2)+' MB'
+ function local(action){
+  db??=new Promise((ok,no)=>{
+   const r=indexedDB.open('ZKMAP-media20',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('copies',{keyPath:'id'})
+   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+  })
+  return db.then(d=>new Promise((ok,no)=>{
+   const tx=d.transaction('copies','readwrite'),store=tx.objectStore('copies')
+   const result=action(store)
+   tx.oncomplete=()=>ok(result());tx.onabort=()=>no(tx.error)
+  }))
+ }
+ async function api(path,body,who){
+  if(!who||account!==who)throw Error('ಲಾಗಿನ್ ಅಗತ್ಯ')
+  const token=await who.getIdToken()
+  if(account!==who)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  const r=await fetch('/api/scene-pipeline/media20'+path,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',redirect:'error'})
+  if(!r.ok)throw Error('ಕ್ಲೌಡ್ ಸೇವೆ • '+r.status)
+  const data=await r.json()
+  if(account!==who)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  return data
+ }
+ async function download(row,cloud,who){
+  if(Date.now()>=+new Date(row.expires))throw Error('ಅವಧಿ ಮುಗಿದಿದೆ')
+  const a=document.createElement('a')
+  if(cloud){
+   const {url}=await api('/'+row.id,null,who)
+   if(new URL(url).protocol!=='https:')throw Error('URL')
+   a.href=url;a.rel='noreferrer'
+  }else{
+   const item=await local(s=>{const r=s.get(row.id);return ()=>r.result})
+   if(!item)throw Error('ಪ್ರತಿ ಲಭ್ಯವಿಲ್ಲ')
+   a.href=URL.createObjectURL(item.file);setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  }
+  a.download=row.name;a.click()
+ }
+ async function list(){
+  const n=++seq,cloud=mode.value==='cloud',who=account
+  e('rows').replaceChildren();e('total').textContent=''
+  const rows=cloud?await api('',null,who):await local(s=>{
+   const items=[],r=s.openCursor()
+   r.onsuccess=()=>{
+    const c=r.result;if(!c)return
+    const {file,...row}=c.value
+    if(row.expires<=Date.now())c.delete();else items.push(row)
+    c.continue()
+   }
+   return ()=>items.sort((a,b)=>b.expires-a.expires)
+  })
+  if(n!==seq)return
+  e('total').textContent=rows.length+' ಫೈಲ್‌ಗಳು • '+size(rows.reduce((sum,r)=>sum+Number(r.bytes),0))
+  for(const row of rows){
+   const p=document.createElement('p'),b=document.createElement('button'),until=new Date(row.expires)
+   p.textContent=[row.title,row.name,size(+row.bytes),Math.max(0,Math.ceil((until-Date.now())/day))+' ದಿನ ಬಾಕಿ',until.toLocaleString('kn-IN')].join(' • ')+' '
+   b.textContent='ಡೌನ್‌ಲೋಡ್ ↓';b.onclick=()=>download(row,cloud,who).catch(fail)
+   p.append(b);e('rows').append(p)
+  }
+ }
+ async function save(files){
+  if(!files.length)return say('ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ')
+  const cloud=mode.value==='cloud',who=account,title=document.getElementById('titleBox').value.trim()
+  mode.disabled=e('add').disabled=e('film').disabled=true
+  let count=0
+  try{
+   for(const file of files){
+    const data={title,name:file.name,mime:file.type,bytes:file.size}
+    if(!file.size||file.size>1073741824||!/^(image\/(png|jpeg|webp)|video\/(mp4|webm)|audio\/(aac|wav|x-wav|mpeg|mp4|ogg|webm))$/.test(file.type))throw Error(file.name+' • ಫೈಲ್ ಪ್ರಕಾರ ಅಥವಾ ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ (ಗರಿಷ್ಠ 1 GiB)')
+    say((count+1)+' / '+files.length+' • '+file.name)
+    if(cloud){
+     const {url,id}=await api('',data,who)
+     if(new URL(url).protocol!=='https:')throw Error('URL')
+     const put=await fetch(url,{method:'PUT',body:file,headers:{'Content-Type':'application/octet-stream','If-None-Match':'*'},credentials:'omit',redirect:'error'})
+     if(!put.ok)throw Error('ಅಪ್‌ಲೋಡ್ ವಿಫಲ • '+put.status)
+     await api('/'+id+'/finish',{},who)
+    }else await local(s=>{s.add({...data,id:crypto.randomUUID(),file,expires:Date.now()+80*day});return ()=>true})
+    count++
+   }
+   say(count+' ಪ್ರತಿಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ');e('files').value=''
+  }catch(err){say(count+' ಉಳಿಸಲಾಗಿದೆ • '+err.message)}
+  finally{mode.disabled=e('add').disabled=e('film').disabled=false;await list()}
+ }
+ e('add').onclick=()=>save([...e('files').files]).catch(fail)
+ e('film').onclick=()=>save([new File([filmBlob],'ZKMAP.mp4',{type:'video/mp4'})]).catch(fail)
+ window.addEventListener('final-film',ev=>{filmBlob=ev.detail?.blob;e('film').hidden=!filmBlob})
+ window.addEventListener('studio-account',ev=>{
+  account=ev.detail;mode.options[1].disabled=!account;mode.options[1].textContent=account?'ಖಾಸಗಿ ಕ್ಲೌಡ್':'ಖಾಸಗಿ ಕ್ಲೌಡ್ • ಲಾಗಿನ್ ಅಗತ್ಯ'
+  mode.value='local';e('files').value='';say('');list().catch(fail)
+ })
+ mode.onchange=e('refresh').onclick=()=>{say('');list().catch(fail)}
+ list().catch(fail)
+ setInterval(()=>list().catch(fail),3600000)
+})()
+</script>
+<script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
