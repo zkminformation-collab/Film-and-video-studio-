@@ -51,7 +51,7 @@ export function attachVideo(selection,jpeg){
   download=null;el('filmDownload').hidden=true;el('mergeInfo').textContent=''
  }
  window.addEventListener('frame-plan',resetFilm)
- async function joinFilm(ids,who){
+ async function joinFilm(ids,who,sceneIds){
   const ctrl=new AbortController()
   merging=ctrl
   const info=el('mergeInfo')
@@ -66,13 +66,19 @@ export function attachVideo(selection,jpeg){
      info.textContent='ಸಿದ್ಧವಾದ ದೃಶ್ಯಗಳು '+done+' / '+ids.length+' • ಪುಟ ತೆರೆದಿಡಿ'
      await new Promise(resolve=>setTimeout(resolve,10000));continue
     }
+    if(response.status===422){
+     const {index,reason}=await response.json()
+     const label={video:'ಚಿತ್ರ ಇಲ್ಲ',audio:'ಧ್ವನಿ ಟ್ರ್ಯಾಕ್ ಇಲ್ಲ',duration:'ಅವಧಿ ಹೊಂದಿಲ್ಲ',sync:'ಚಿತ್ರ ಮತ್ತು ಧ್ವನಿಯ ಆರಂಭ ಹೊಂದಿಲ್ಲ',unreadable:'ಫೈಲ್ ತೆರೆಯಲಿಲ್ಲ',decode:'ಫ್ರೇಮ್ ಪರಿಶೀಲನೆ ವಿಫಲ'}
+     throw Error('ದೃಶ್ಯ '+sceneIds[index-1]+' • '+(label[reason]||'ದೋಷ')+' • ಮೂಲ ಕ್ಲಿಪ್ ಪರಿಶೀಲಿಸಿ.')
+    }
     if(response.status!==200||!response.headers.get('content-type')?.startsWith('video/mp4'))throw Error(response.status===409?'ವಿಫಲ ದೃಶ್ಯವನ್ನು ಮರುಪ್ರಯತ್ನಿಸಿ.':'MP4 ಜೋಡಣೆ ಆಗಲಿಲ್ಲ • '+response.status)
+    const repaired=(response.headers.get('X-ZKMAP-Repairs')||'').split(',').filter(Boolean).map(i=>sceneIds[Number(i)-1])
     const blob=await response.blob()
     if(ctrl.signal.aborted||owner!==who)return
     window.dispatchEvent(new CustomEvent('final-film',{detail:{blob,seconds:ids.length*5}}))
     download=URL.createObjectURL(blob)
     const link=el('filmDownload');link.href=download;link.hidden=false
-    info.textContent=ids.length+' ದೃಶ್ಯಗಳು • '+ids.length*5+' ಸೆಕೆಂಡು'
+    info.textContent=ids.length+' ದೃಶ್ಯಗಳು • '+ids.length*5+' ಸೆಕೆಂಡು • '+(repaired.length?'ಸರಿಪಡಿಸಿದ ದೃಶ್ಯಗಳು '+repaired.join(', '):'ಎಲ್ಲ ದೃಶ್ಯಗಳ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿ')
     return
    }
   }catch(e){if(!ctrl.signal.aborted)info.textContent=e.message}
@@ -192,7 +198,7 @@ export function attachVideo(selection,jpeg){
    }
    if(join&&active()&&ids.length===rows.length){
     el('mergeInfo').textContent='ಅಂತಿಮ MP4 ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…'
-    void joinFilm(ids,who)
+    void joinFilm(ids,who,rows.map(r=>r.id))
    }
   }catch(e){error=e}
   finally{
