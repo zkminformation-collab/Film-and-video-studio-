@@ -110,6 +110,10 @@ export function attachVideo(selection,jpeg){
    method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,cache:'no-store',
    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
    signal:AbortSignal.timeout(30000),redirect:'error'})
+  if(res.status===503){
+   const detail=await res.json().catch(()=>null)
+   if(detail?.error==='DATABASE_URL is missing.')throw Error('ಕ್ಲೌಡ್ ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕ ಬಾಕಿ. ಸಾಧನದ ಬ್ಯಾಕಪ್ ಮತ್ತು ಸ್ಥಳೀಯ ವಿಡಿಯೋ ವೀಕ್ಷಣೆ ಬಳಸಬಹುದು.')
+  }
   if(!res.ok)throw Error('Studio HTTP '+res.status+' • ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ.')
   const data=await res.json()
   if(who!==owner)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
