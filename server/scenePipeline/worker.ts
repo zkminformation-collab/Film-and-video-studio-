@@ -1,3 +1,4 @@
+import { syncApi, syncRequest, getSyncedVideo, type Target } from './lipSync.ts';
 import { azureVoice, type Voice } from './voice.ts';
 import { silentTrack } from './silence.ts';
 import 'dotenv/config';
@@ -15,10 +16,11 @@ import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 const exec = promisify(execFile);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
-  data: {motionStarted?: number}; description: string; dialogue: string; voice: Voice | null; image: Buffer; mime: string };
+  lip_sync: Target | null; data: {motionStarted?: number; lipId?: string; lipStart?:number}; description: string; dialogue: string; voice: Voice | null; image: Buffer; mime: string };
 const objectKey = (job: Job, file: string) => 'scene-pipeline/' + job.id + '/' + file;
 
 async function advance(job: Job) {
+  if (job.lip_sync && job.dialogue && !process.env.SYNC_API_KEY) throw Error('Lip Sync API key missing');
   if (job.stage === 0) return true; // User-authored scene was validated on save.
   const r2 = sceneR2();
   const put = (file: string, data: Buffer, mime: string) => r2.put(objectKey(job, file), data, mime);
@@ -39,10 +41,40 @@ async function advance(job: Job) {
     if (['starting','processing','queued'].includes(prediction.status)) return false;
     if (prediction.status !== 'succeeded') throw new Error('Replicate prediction ' + (prediction.status === 'canceled' ? 'canceled.' : 'failed.'));
     await put('motion.mp4', await downloadPrediction(prediction.output), 'video/mp4');
+  } else if (job.stage === 4) {
+    if (!job.lip_sync || !job.dialogue) return true;
+    const id=job.data.lipId;
+    if(id==='submitting')throw Error('Lip Sync submission outcome is unknown. Check provider before retrying.');
+    if(id && Date.now()-Number(job.data.lipStart)>20*60_000)throw Error('Lip Sync timed out');
+    if(!id){
+      const dir=await mkdtemp(join(tmpdir(),'zkmap-lip-'));
+      try{
+        const input=join(dir,'source.mp4'), wav=join(dir,'voice.wav');
+        await Promise.all([['motion.mp4',input],['voice.wav',wav]].map(async ([key,path])=>
+          writeFile(path,await r2.get(objectKey(job,key)))));
+        const info=async (file:string)=>JSON.parse((await exec('ffprobe',['-v','error','-select_streams','v:0',
+          '-show_entries','format=duration:stream=width,height','-of','json',file],{timeout:10000})).stdout);
+        const [video,audio]=await Promise.all([info(input),info(wav)]);
+        const length=Number(audio.format?.duration);
+        if(!(length>=0.15&&length<=5))throw Error('Kannada dialogue must fit five seconds.');
+        if(!(Number(video.format?.duration)>=4.8))throw Error('Lip Sync invalid input video');
+        const request=syncRequest(job.lip_sync,video.streams?.[0]?.width,video.streams?.[0]?.height,
+          await r2.sign(objectKey(job,'motion.mp4')),await r2.sign(objectKey(job,'voice.wav')));
+        const claimed=await db.query("UPDATE studio_scene.jobs SET data=data || jsonb_build_object('lipId','submitting','lipStart',$3::bigint) WHERE id=$1 AND lease=$2 AND NOT (data ? 'lipId')",[job.id,job.lease,Date.now()]);
+        if(!claimed.rowCount)throw Error('Lip Sync submission already claimed');
+        const submitted=await syncApi(null,request);
+        await db.query("UPDATE studio_scene.jobs SET data=jsonb_set(data,'{lipId}',to_jsonb($3::text)) WHERE id=$1 AND lease=$2",[job.id,job.lease,submitted.id]);
+        return false;
+      }finally{await rm(dir,{recursive:true,force:true})}
+    }
+    const result=await syncApi(id);
+    if(['PENDING','PROCESSING','IN_QUEUE','QUEUED','RUNNING'].includes(result.status))return false;
+    if(result.status!=='COMPLETED')throw Error('Lip Sync prediction failed or no face matched.');
+    await put('synced.mp4',await getSyncedVideo(result.outputUrl),'video/mp4');
   } else if (job.stage === 5) {
     const dir = await mkdtemp(join(tmpdir(), 'zkmap-scene-'));
     try {
-      const [clip, voice] = await Promise.all([r2.get(objectKey(job, 'motion.mp4')), r2.get(objectKey(job, 'voice.wav'))]);
+      const [clip, voice] = await Promise.all([r2.get(objectKey(job, job.lip_sync && job.dialogue ? 'synced.mp4' : 'motion.mp4')), r2.get(objectKey(job, 'voice.wav'))]);
       const input = join(dir,'motion.mp4'), audio = join(dir,'voice.wav'), output = join(dir,'scene.mp4');
       await Promise.all([writeFile(input,clip), writeFile(audio,voice)]);
       const probe = async (file: string) => JSON.parse((await exec('ffprobe', ['-v','error','-show_entries',
@@ -83,7 +115,7 @@ async function advance(job: Job) {
 let heartbeatAt = 0;
 for (;;) {
   if (Date.now()-heartbeatAt > 15000) {
-    await db.query("INSERT INTO studio_scene.worker_status VALUES (1,now()) ON CONFLICT (id) DO UPDATE SET seen_at=now()");
+    await db.query("INSERT INTO studio_scene.worker_status(id,seen_at,sync_ready) VALUES (1,now(),$1) ON CONFLICT (id) DO UPDATE SET seen_at=now(),sync_ready=excluded.sync_ready",[Boolean(process.env.SYNC_API_KEY)]);
     heartbeatAt = Date.now();
   }
   const lease = randomUUID();
@@ -100,21 +132,21 @@ for (;;) {
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
-    ) SELECT claimed.*,s.description,s.dialogue,s.voice,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
+    ) SELECT claimed.*,s.description,s.dialogue,s.voice,s.lip_sync,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
   `, [lease]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
   try {
     const done = await advance(job);
     await db.query(`
-      UPDATE studio_scene.jobs SET stage=CASE WHEN $3 THEN CASE WHEN stage=3 THEN 5 ELSE stage+1 END ELSE stage END,
+      UPDATE studio_scene.jobs SET stage=CASE WHEN $3 THEN stage+1 ELSE stage END,
         state=CASE WHEN $3 AND stage=6 THEN 'Done' ELSE 'Pending' END,
         attempts=0, lease=NULL, lease_until=NULL, available_at=now()+CASE WHEN $3 THEN interval '0 seconds' ELSE interval '5 seconds' END
       WHERE id=$1 AND lease=$2
     `, [job.id,lease,done]);
   } catch (error) {
     const raw = error instanceof Error ? error.message : '';
-    const safe = /^(DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
+    const safe = /^(Lip Sync|DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
       ? raw.slice(0,220) : 'Worker could not process this stage. Check provider connectivity and FFmpeg.';
     const terminal = /required|missing|invalid|fit five seconds|prediction failed|prediction canceled|timed out|submission|outcome is unknown/i.test(safe);
     await db.query(`WITH failed AS (
