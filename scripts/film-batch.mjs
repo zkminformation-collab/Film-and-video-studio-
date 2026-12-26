@@ -42,7 +42,7 @@ if(missing.length){
   return r.json()
  }
  for(const s of missing){
-  check(fs.statSync(s.id+'.jpg').size<=2097152&&s.description.length<=1000&&/[\u0c80-\u0cff]/.test(s.dialogue)&&s.dialogue.length<=160,'Requires JPEG and short Kannada dialogue for '+s.id)
+  check(fs.statSync(s.id+'.jpg').size<=2097152&&s.description.length<=1000&&(s.dialogue===''||/[\u0c80-\u0cff]/.test(s.dialogue))&&s.dialogue.length<=160,'Requires JPEG and short Kannada dialogue for '+s.id)
  }
  check((await api()).workerOnline,'Worker offline')
  for(const s of missing){
@@ -53,7 +53,7 @@ if(missing.length){
   if(fs.existsSync(log)){
    const job=JSON.parse(fs.readFileSync(log));check(job.hash===hash,'Scene changed. Use a new directory.');id=job.id
   }else{
-   id=(await api('',{title:film.title.slice(0,80)+' '+s.id,description:s.description,dialogue:s.dialogue,image,name:s.id+'.jpg',mime:'image/jpeg'})).id
+   id=(await api('',{title:film.title.slice(0,80)+' '+s.id,description:s.description,dialogue:s.dialogue,silent:s.dialogue==='',image,name:s.id+'.jpg',mime:'image/jpeg'})).id
    check(/^[a-f0-9-]{36}$/i.test(id),'Invalid project ID')
    fs.writeFileSync(log,JSON.stringify({hash,id}),{flag:'wx'})
    await api('/'+id+'/generate',{})
