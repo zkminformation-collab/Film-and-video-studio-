@@ -75,15 +75,15 @@ export function attachVideo(selection,jpeg){
   b.onclick=async()=>{b.disabled=true;try{await handler(b)}catch(e){tell(e)}finally{b.disabled=false}}
   return b
  }
- function render({projects,workerOnline}){
+ function render({projects,workerOnline,syncReady,stages}){
   online=workerOnline;controls();list.replaceChildren()
   const jobs=projects.filter(p=>p.job_id)
   const pending=jobs.some(p=>['Running','Pending'].includes(p.state)&&!p.pause_requested)
   const bar=el('renderProgress');bar.max=jobs.length||1;bar.value=jobs.filter(p=>p.state==='Done').length
-  if(!running)status.textContent=(online?'ರೆಂಡರ್ ಸೇವೆ ಸಕ್ರಿಯ':'ರೆಂಡರ್ ಸೇವೆ ಆಫ್‌ಲೈನ್')+' • ಖಾತೆಯಲ್ಲಿ ಪೂರ್ಣಗೊಂಡದ್ದು '+bar.value+' / '+jobs.length
+  if(!running)status.textContent=(online?'ರೆಂಡರ್ ಸೇವೆ ಸಕ್ರಿಯ':'ರೆಂಡರ್ ಸೇವೆ ಆಫ್‌ಲೈನ್')+' • ಖಾತೆಯಲ್ಲಿ ಪೂರ್ಣಗೊಂಡದ್ದು '+bar.value+' / '+jobs.length+' • Lip Sync '+(syncReady?'ಸಿದ್ಧ':'ಲಭ್ಯವಿಲ್ಲ')
   for(const p of jobs){
    const line=document.createElement('div')
-   line.textContent=p.title+' • '+(p.pause_requested?'ವಿರಾಮ':p.state)+' '
+   line.textContent=p.title+' • '+(p.pause_requested?'ವಿರಾಮ':p.state+' '+(p.state==='Done'?'':stages?.[p.stage]||''))+' '
    if(p.state==='Done'){
     line.append(button('ವೀಕ್ಷಿಸಿ',async()=>{
      const {url}=await api('/'+p.id+'/output/preview')
@@ -100,7 +100,7 @@ export function attachVideo(selection,jpeg){
     }))
    }else if(p.state==='Failed'){
     line.append(document.createTextNode(p.errors?.[0]?.message||''),button('ಮರುಪ್ರಯತ್ನ',async()=>{
-     if(!confirm('ಮತ್ತೊಂದು ರೆಂಡರ್‌ಗೆ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
+     if(!confirm((p.lip_sync?'Sync ಸೇವೆಗೆ ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿ ಮತ್ತೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ':'')+'ಮತ್ತೊಂದು ರೆಂಡರ್‌ಗೆ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
      await api('/'+p.id+'/regenerate',{});await refresh()
     }))
    }
@@ -125,12 +125,14 @@ export function attachVideo(selection,jpeg){
   const rows=selection(),{film}=window.framePlan()
   if(!owner||running||!online)return
   try{validateBatch(film,rows)}catch(e){tell(e);return}
-  if(!confirm(rows.length+' ದೃಶ್ಯಗಳವರೆಗೆ • ಚಿತ್ರ ಮತ್ತು ಪಠ್ಯವನ್ನು ರೆಂಡರ್ ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
+  const syncCount=rows.filter(r=>r.lipSync).length
+  if(!confirm((syncCount?syncCount+' Lip Sync • ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Sync ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ':'')+rows.length+' ದೃಶ್ಯಗಳವರೆಗೆ • ಚಿತ್ರ ಮತ್ತು ಪಠ್ಯವನ್ನು ರೆಂಡರ್ ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
   const who=owner,active=()=>!cancel&&who===owner&&film===window.framePlan().film
   running=true;cancel=false;clearTimeout(timer);controls()
   let error
   try{
-   const {projects,workerOnline}=await api()
+   const {projects,workerOnline,syncReady}=await api()
+   if(syncCount&&!syncReady)throw Error('Lip Sync ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಸರ್ವರ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.')
    if(!workerOnline)throw Error('ರೆಂಡರ್ ಸೇವೆ ಆಫ್‌ಲೈನ್')
    for(const row of rows){
     if(!active())break
