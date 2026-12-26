@@ -10,7 +10,39 @@ const completed=new Map()
 function signature(film,row){
  return JSON.stringify(requestFor(film,row,'openai'))
 }
+const chosen=()=>state().rows.find(row=>row.id===pick.value)
+function lipControls(){
+ const row=chosen(),enabled=!!(row?.dialogue&&row?.still)
+ const toggle=$('lipToggle'),marker=$('lipMark')
+ toggle.disabled=running||!enabled
+ toggle.checked=!!row?.lipSync
+ marker.hidden=true
+ const who=row?.speakerId?state().film.cast[row.speakerId-1]:''
+ $('lipInfo').textContent=!row?.dialogue?'ಮೌನ ದೃಶ್ಯ':!enabled?'ಮೊದಲು ಚಿತ್ರ ರಚಿಸಿ.':
+  who+' • '+(!toggle.checked?'Lip Sync ಆಫ್':row.lipSync.x!=null?'ಮುಖ ಗುರುತಿಸಲಾಗಿದೆ':row.roles.length===1?'ಸ್ವಯಂಚಾಲಿತ ಮುಖ ಆಯ್ಕೆ':'ಚಿತ್ರದಲ್ಲಿ ಮುಖವನ್ನು ಗುರುತಿಸಿ')
+ if(toggle.checked&&row.lipSync.x!=null){
+  marker.style.left=row.lipSync.x*100+'%';marker.style.top=row.lipSync.y*100+'%';marker.hidden=false
+ }
+}
+$('lipToggle').onchange=()=>{
+ const row=chosen()
+ if(!row?.dialogue||!row.still)return
+ if($('lipToggle').checked)row.lipSync={speakerId:row.speakerId,x:null,y:null}
+ else delete row.lipSync
+ delete row.videoProjectId
+ lipControls()
+}
+$('still').onclick=e=>{
+ const row=chosen()
+ if(!row?.lipSync||running)return
+ const box=e.currentTarget.getBoundingClientRect()
+ const fraction=n=>Math.max(0,Math.min(1,Math.round(n*10000)/10000))
+ row.lipSync={speakerId:row.speakerId,x:fraction((e.clientX-box.left)/box.width),y:fraction((e.clientY-box.top)/box.height)}
+ delete row.videoProjectId
+ lipControls()
+}
 function refresh(){
+ lipControls()
  const row=state().rows.find(r=>r.id===pick.value)
  const list=selection(),ready=list.filter(r=>r.still)
  $('frameText').textContent=row?.description||'ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.'
