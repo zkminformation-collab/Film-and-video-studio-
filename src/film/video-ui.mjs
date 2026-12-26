@@ -97,6 +97,7 @@ export function attachVideo(selection,jpeg){
  onAuthStateChanged(auth,user=>{
   if(owner===user)return
   owner=user;clear();personal.account(user)
+  window.dispatchEvent(new CustomEvent('studio-account',{detail:user}))
   status.textContent=user?'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ':'Google ಲಾಗಿನ್ ಅಗತ್ಯ'
   if(user)refresh().catch(tell)
  })
