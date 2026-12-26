@@ -1,5 +1,5 @@
 import JSZip from 'jszip'
-import {requestFor,parseFrame,range} from './frame-api.mjs'
+import {requestFor,parseFrame,range,plateRequest} from './frame-api.mjs'
 const $=id=>document.getElementById(id)
 const note=$('imageNote'),pick=$('frameId'),engine=$('frameEngine'),count=$('frameCount')
 const state=()=>window.framePlan()
@@ -154,3 +154,29 @@ window.addEventListener('frame-plan',reset)
 reset()
 import {attachVideo} from './video-ui.mjs'
 try{attachVideo(selection,jpeg)}catch{document.getElementById('renderStatus').textContent='Google ಸಂಪರ್ಕ ಲಭ್ಯವಿಲ್ಲ.'}
+
+$('makePlate').onclick=async()=>{
+ const {film}=state(),provider=engine.value,env=window.readEnvironment(),status=$('plateStatus')
+ if(!film||running){status.textContent='ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ. ನಡೆಯುತ್ತಿರುವ ಕೆಲಸ ಮುಗಿಯಲಿ.';return}
+ let request
+ try{request=plateRequest(film.title,env,provider)}catch(e){status.textContent=e.message;return}
+ if(!confirm(provider+' • ಒಂದು ಹಿನ್ನೆಲೆ ಚಿತ್ರ ರಚಿಸಲು ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
+ const controls=['makePlate','autoEnv','setEnv','allEnv','undoEnv','place','daytime','weather','light','landmark'].map($)
+ controls.forEach(e=>e.disabled=true)
+ busy(true);$('halt').disabled=true;status.textContent='ಹಿನ್ನೆಲೆ ಚಿತ್ರ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'
+ try{
+  await check(provider)
+  if(state().film!==film)throw Error('ಯೋಜನೆ ಬದಲಾಗಿದೆ.')
+  const res=await fetch('/api/images/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+   signal:AbortSignal.timeout(180000),body:JSON.stringify(request)})
+  if(!res.ok)throw Error('ಚಿತ್ರ ಸೇವೆ HTTP '+res.status)
+  const img=parseFrame(await res.json(),provider)
+  const preview=new Image();preview.src=img.url;await preview.decode()
+  if(state().film!==film)throw Error('ಯೋಜನೆ ಬದಲಾಗಿದೆ. ಸರ್ವರ್ ಲೈಬ್ರರಿ ಪರಿಶೀಲಿಸಿ.')
+  $('plate').src=$('plateSave').href=img.url
+  $('plateSave').download='ZKMAP-background.'+img.url.split('.').at(-1)
+  $('plate').hidden=$('plateSave').hidden=false
+  status.textContent=img.provider+' • ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸುವುದು ಪರಿಸರದ ವಿವರಣೆ ಮಾತ್ರ.'
+ }catch(e){status.textContent=e.message}
+ finally{controls.forEach(e=>e.disabled=false);busy(false)}
+}
