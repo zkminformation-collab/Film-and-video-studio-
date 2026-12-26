@@ -79,9 +79,12 @@ export function attachVideo(selection,jpeg){
  }
  function render({projects,workerOnline,syncReady,stages,gpu}){
   const labels={authenticated:'ಖಾತೆ ದೃಢಪಟ್ಟಿದೆ',denied:'ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ',missing:'API ಟೋಕನ್ ಇಲ್ಲ',limited:'ವಿನಂತಿ ಮಿತಿ',unreachable:'ಸಂಪರ್ಕ ವಿಫಲ',unexpected:'ಅನಿರೀಕ್ಷಿತ ಉತ್ತರ'}
+  const storageLabels={missing:'ಅಗತ್ಯ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ ಅಥವಾ ತಪ್ಪಾಗಿದೆ',empty:'ಪಟ್ಟಿ ಲಭ್ಯ • ಪರೀಕ್ಷೆಗೆ ಫೈಲ್ ಸಿಗಲಿಲ್ಲ',read:'ಫೈಲ್ ಓದುವ ಪರೀಕ್ಷೆ ಯಶಸ್ವಿ',listDenied:'ಪಟ್ಟಿ ನೋಡಲು ಅನುಮತಿ ಇಲ್ಲ • ಓದುವ ಪರೀಕ್ಷೆ ಬಾಕಿ',readDenied:'ಫೈಲ್ ಓದಲು ಅನುಮತಿ ಇಲ್ಲ',bucketMissing:'ಬಕೆಟ್ ಸಿಗಲಿಲ್ಲ',notFound:'ಆಯ್ದ ಫೈಲ್ ಈಗ ಲಭ್ಯವಿಲ್ಲ',invalid:'ಅಮಾನ್ಯ ಉತ್ತರ',unreachable:'ಸಂಪರ್ಕ ವಿಫಲ'}
   const flag=value=>value===true?'ಹೌದು':value===false?'ಇಲ್ಲ':'ಪರಿಶೀಲನೆ ಬಾಕಿ'
   el('gpuHealth').textContent=['ರೆಂಡರ್ ವರ್ಕರ್ • '+flag(workerOnline),'Replicate • '+(labels[gpu?.account]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
     'FFmpeg ಮತ್ತು FFprobe • '+flag(gpu?.media),'ಸಂಗ್ರಹಣೆ ಕಾನ್ಫಿಗರ್ ಆಗಿದೆಯೇ • '+flag(gpu?.storageConfigured),
+    'Cloud Storage • '+({'r2':'Cloudflare R2','studio-s3':'Studio S3'}[gpu?.storageProvider]||'—')+' • '+(storageLabels[gpu?.storageStatus]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
+    'ಫೈಲ್ ಬರೆಯುವ ಅನುಮತಿಯನ್ನು ಇಲ್ಲಿ ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ.',
     gpu?.checkedAt?'ಕೊನೆಯ ಪರಿಶೀಲನೆ • '+new Date(gpu.checkedAt).toLocaleString('kn-IN'):''].join('\n')
   online=workerOnline&&gpu?.ready===true;controls();list.replaceChildren()
   const jobs=projects.filter(p=>p.job_id)
