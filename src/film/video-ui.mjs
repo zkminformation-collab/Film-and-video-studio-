@@ -10,12 +10,43 @@ export function attachVideo(selection,jpeg){
  const start=el('submitVideo'),stop=el('stopVideo'),login=el('connectVideo')
  const tell=err=>{status.textContent=err.message}
  let owner,online=false,running=false,cancel=false,timer,version=0
+ const audio=el('voiceAudio'),message=el('voiceMessage'),listen=el('listenVoice')
+ let sampleUrl,revision=0
+ function resetSample(){
+  revision++;audio.pause();audio.removeAttribute('src');audio.load();audio.hidden=true
+  if(sampleUrl)URL.revokeObjectURL(sampleUrl)
+  sampleUrl=null;message.textContent=''
+ }
+ window.addEventListener('voice-change',resetSample)
+ el('voiceLine').oninput=resetSample
+ listen.onclick=async()=>{
+  resetSample()
+  const sample=window.voiceSample(),current=revision,who=owner
+  if(!/[\u0c80-\u0cff]/.test(sample.text)){message.textContent='ಕನ್ನಡದಲ್ಲಿ ಮಾತು ನಮೂದಿಸಿ.';return}
+  if(!who){message.textContent='ಕೆಳಗಿನ Google ಲಾಗಿನ್ ಆಯ್ಕೆ ಬಳಸಿ.';return}
+  if(!confirm('ಮಾದರಿ ಮಾತನ್ನು Azure ಧ್ವನಿ ಸೇವೆಗೆ ಕಳುಹಿಸಬೇಕೇ? ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.'))return
+  listen.disabled=true;message.textContent='ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…'
+  try{
+   const token=await who.getIdToken()
+   if(current!==revision||owner!==who)return
+   const res=await fetch('/api/scene-pipeline/voice-preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(sample),signal:AbortSignal.timeout(30000),redirect:'error'})
+   if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/wav'))throw Error()
+   const blob=await res.blob()
+   if(current!==revision||owner!==who)return
+   sampleUrl=URL.createObjectURL(blob)
+   audio.onloadedmetadata=()=>{message.textContent=audio.duration>5?'5 ಸೆಕೆಂಡು ಮೀರಿದೆ. ಮಾತು ಚಿಕ್ಕದಾಗಿಸಿ.':audio.duration.toFixed(1)+' ಸೆಕೆಂಡು'}
+   audio.onerror=()=>{if(sampleUrl)message.textContent='ಆಡಿಯೋ ತೆರೆಯಲಿಲ್ಲ.'}
+   audio.src=sampleUrl;audio.hidden=false
+   await audio.play().catch(()=>{})
+  }catch{if(current===revision)message.textContent='ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಾಗಿನ್ ಮತ್ತು Azure ಸೇವೆ ಪರಿಶೀಲಿಸಿ.'}
+  finally{listen.disabled=false}
+ }
  function controls(){
   start.disabled=running||!online||!owner;stop.disabled=!running
   login.disabled=running;el('logoutVideo').hidden=!owner
  }
  function clear(){
-  version++;cancel=true;online=false;clearTimeout(timer)
+  resetSample();version++;cancel=true;online=false;clearTimeout(timer)
   player.pause();player.removeAttribute('src');player.load();player.hidden=true
   list.replaceChildren();el('renderProgress').value=0;controls()
  }
