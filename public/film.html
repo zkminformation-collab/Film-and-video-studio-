@@ -8,6 +8,17 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 #fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#portrait{padding:14px;background:#162136;border-radius:16px}button:disabled{opacity:.55}
 #environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} </style>
 <strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
+<details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
+<p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
+<label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
+<button id="save19">ಈಗ ಉಳಿಸಿ</button>
+<button id="export19">JSON ಡೌನ್‌ಲೋಡ್</button>
+<div id="info19" role="status"></div>
+<select style="max-width:100%" id="history19" aria-label="ಹಿಂದಿನ ಆವೃತ್ತಿ"></select>
+<button id="restore19">ಮರುಸ್ಥಾಪಿಸಿ</button>
+<button id="refresh19">ಪಟ್ಟಿ ನವೀಕರಿಸಿ</button>
+<br><label>ಬ್ಯಾಕಪ್ JSON ತೆರೆಯಿರಿ <input id="import19" type="file" accept=".json"></label>
+</details>
 <label>ಹೆಸರು <input id="titleBox" value="ಕುರುಕ್ಷೇತ್ರ ಯುದ್ಧ" maxlength="80"></label>
 <label>ನಿಮಿಷ <input type="number" id="mins" min="1" max="180" value="10"></label>
 <h2>ಪಾತ್ರಗಳು</h2>
@@ -202,6 +213,7 @@ const envByShot=new Map(),effectByShot=new Map()
 if(typeof window!=='undefined')window.assignEffect=(row,fx)=>{
  if(fx){effectByShot.set(row.id,fx);row.effects=fx}
  else{effectByShot.delete(row.id);delete row.effects}
+ window.dispatchEvent(new Event('project-edit'))
  delete row.videoProjectId
 }
 function readEnvironment(){
@@ -624,5 +636,128 @@ el('plan').click()
   catch(e){if(e.name!=='AbortError')get('notice').textContent='ಹಂಚಿಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ. MP4 ಉಳಿಸಿ ಆಯ್ಕೆ ಬಳಸಿ.'}
  }
  window.addEventListener('final-film',e=>review(e.detail?.blob,e.detail?.seconds))
+})()
+</script><script>;(()=>{
+ const key='zkmap.project.v19',fields=['titleBox','mins','castBox','scriptBox']
+ const info=el('info19'),history=el('history19'),cloud=el('cloud19')
+ let account=null,timer,last='',revision=0
+ const say=t=>info.textContent=t
+ function snapshot(){
+  const names=el('castBox').value.split(',').map(x=>x.trim())
+  const people=[...profiles].filter(([name])=>names.includes(name)).map(([name,p])=>{
+   const {image,faceLocked,source,motion,...rest}=p
+   if(motion)rest.motion={action:motion.action,speed:motion.speed,turn:motion.turn,file:'',clip:''}
+   return [name,rest]
+  })
+  return {version:19,fields:fields.map(id=>el(id).value),people,env:[...envByShot],fx:[...effectByShot]}
+ }
+ function validate(data){
+  if(data?.version!==19||!Array.isArray(data.fields)||data.fields.length!==4||!data.fields.every(s=>typeof s==='string')||JSON.stringify(data).length>1000000)throw Error('ಬ್ಯಾಕಪ್ ಸ್ವರೂಪ ಪರಿಶೀಲಿಸಿ.')
+  for(const k of ['people','env','fx']){
+   if(!Array.isArray(data[k])||data[k].length>(k==='people'?20:2160))throw Error('ದಾಖಲೆ ತಪ್ಪಾಗಿದೆ.')
+   for(const entry of data[k]){
+    if(!Array.isArray(entry)||entry.length!==2||!entry[1]||typeof entry[1]!=='object'||Array.isArray(entry[1]))throw Error('ದಾಖಲೆ ತಪ್ಪಾಗಿದೆ.')
+    const [id,value]=entry
+    if(k==='people'&&(typeof id!=='string'||['image','source','faceLocked'].some(x=>x in value)||value.motion?.file||value.motion?.clip))throw Error('ಪಾತ್ರದ ವಿವರ ತಪ್ಪಾಗಿದೆ.')
+    if(k!=='people'&&(!Number.isInteger(Number(id))||+id<1||+id>2160))throw Error('ದೃಶ್ಯ ಸಂಖ್ಯೆ ತಪ್ಪಾಗಿದೆ.')
+   }
+  }
+  return data
+ }
+ function versions(){return JSON.parse(localStorage.getItem(key)||'[]')}
+ function local(data){
+  const json=JSON.stringify(validate(data))
+  const items=versions()
+  if(JSON.stringify(items[0]?.data)!==json){
+   items.unshift({date:Date.now(),data})
+   localStorage.setItem(key,JSON.stringify(items.slice(0,10)))
+  }
+  last=json
+ }
+ async function api(path='',data){
+  const who=account
+  if(!who)throw Error('ಲಾಗಿನ್ ಅಗತ್ಯ')
+  const token=await who.getIdToken()
+  if(who!==account)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  const res=await fetch('/api/scene-pipeline/backups'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)})
+  if(!res.ok)throw Error('ಕ್ಲೌಡ್ ಸಂಪರ್ಕ ವಿಫಲ • '+res.status)
+  const result=await res.json()
+  if(who!==account)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  return result
+ }
+ async function list(){
+  const seq=++revision
+  history.replaceChildren()
+  const add=(label,value)=>history.append(new Option(label,value))
+  for(const item of versions())add('ಸಾಧನ • '+new Date(item.date).toLocaleString('kn-IN')+' • '+item.data.fields[0],String(item.date))
+  if(account){
+   const rows=await api()
+   if(seq!==revision)return
+   for(const r of rows)add('ಕ್ಲೌಡ್ • '+new Date(r.created).toLocaleString('kn-IN')+' • '+r.title,'c'+r.id)
+  }
+ }
+ const warn=e=>say(e.name==='QuotaExceededError'?'ಸಾಧನದಲ್ಲಿ ಜಾಗ ಸಾಲದು • JSON ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ':e.message)
+ async function save(force=false){
+  const data=snapshot()
+  if(!force&&JSON.stringify(data)===last)return
+  local(data)
+  say('ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ')
+  if(cloud.checked){
+   try{await api('',data);say('ಸಾಧನ ಮತ್ತು ಕ್ಲೌಡ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ')}
+   catch(e){say('ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ • '+e.message)}
+  }
+  await list()
+ }
+ function schedule(){clearTimeout(timer);timer=setTimeout(()=>save().catch(warn),1800)}
+ window.addEventListener('pagehide',()=>{
+  try{const data=snapshot();if(JSON.stringify(data)!==last)local(data)}catch{}
+ })
+ for(const type of ['input','change'])document.addEventListener(type,e=>{
+  if(!e.target.closest('#backup19'))schedule()
+ })
+ window.addEventListener('frame-plan',schedule)
+ window.addEventListener('project-edit',schedule)
+ window.addEventListener('studio-account',e=>{
+  account=e.detail;cloud.checked=false;cloud.disabled=!account;list().catch(warn)
+ })
+ cloud.onchange=()=>{if(cloud.checked)save(true).catch(warn)}
+ el('save19').onclick=()=>save(true).catch(warn)
+ el('refresh19').onclick=()=>list().catch(warn)
+ el('export19').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}))
+  a.download='ZKMAP-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ function apply(data){
+  fields.forEach((id,i)=>el(id).value=data.fields[i])
+  for(const [map,rows] of [[profiles,data.people],[envByShot,data.env],[effectByShot,data.fx]]){
+   map.clear();for(const [k,v] of rows)map.set(k,v)
+  }
+  personalRoles.clear();personalLines.clear();views.clear();sourceFilm=null
+  el('pov').checked=false;el('castBox').readOnly=false
+  changed();syncNames();el('plan').click()
+ }
+ function restore(data){
+  validate(data)
+  if(!confirm('ಈ ಕರಡನ್ನು ತೆರೆಯಬೇಕೇ? ಈಗಿನ ಪಠ್ಯವನ್ನು ಮೊದಲು ಉಳಿಸಲಾಗುತ್ತದೆ. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ಖಾಸಗಿ ಧ್ವನಿ, ವಿಡಿಯೋ ಮತ್ತು ರೆಂಡರ್ ಲಿಂಕ್‌ಗಳನ್ನು ಮತ್ತೆ ಸೇರಿಸಬೇಕು.'))return
+  const before=snapshot()
+  local(before);clearTimeout(timer)
+  try{apply(data)}catch(e){apply(before);throw e}
+  say(film?'ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ • ಮಾಧ್ಯಮಗಳನ್ನು ಮತ್ತೆ ಸೇರಿಸಿ':'ಕರಡು ತೆರೆಯಲಾಗಿದೆ • ದೃಶ್ಯಗಳ ವಿವರ ಪರಿಶೀಲಿಸಿ')
+  list().catch(warn)
+ }
+ el('restore19').onclick=async()=>{
+  try{
+   const id=history.value
+   if(!id)throw Error('ಆವೃತ್ತಿ ಆಯ್ಕೆ ಮಾಡಿ')
+   restore(id.startsWith('c')?await api('/'+id.slice(1)):versions().find(r=>String(r.date)===id)?.data)
+  }catch(e){warn(e)}
+ }
+ el('import19').onchange=async e=>{
+  const f=e.target.files[0];e.target.value=''
+  if(!f)return
+  try{if(f.size>3000000)throw Error('ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದು');restore(JSON.parse(await f.text()))}catch(err){warn(err)}
+ }
+ last=JSON.stringify(snapshot());list().catch(warn)
 })()
 </script><script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
