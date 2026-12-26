@@ -25,6 +25,7 @@ export async function initSceneDb() {
           fingerprint text NOT NULL
         );
         ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS voice jsonb;
+        ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS lip_sync jsonb;
         CREATE TABLE IF NOT EXISTS studio_scene.jobs (
           id uuid PRIMARY KEY, scene_id uuid NOT NULL REFERENCES studio_scene.scenes,
           generation integer NOT NULL, stage integer NOT NULL DEFAULT 0,
@@ -39,6 +40,7 @@ export async function initSceneDb() {
           stage integer NOT NULL, message text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
         );
         CREATE TABLE IF NOT EXISTS studio_scene.worker_status (id integer PRIMARY KEY, seen_at timestamptz NOT NULL);
+        ALTER TABLE studio_scene.worker_status ADD COLUMN IF NOT EXISTS sync_ready boolean DEFAULT false;
         CREATE INDEX IF NOT EXISTS studio_scene_job_ready ON studio_scene.jobs(state,available_at);
         CREATE INDEX IF NOT EXISTS studio_scene_owner ON studio_scene.projects(owner);
       `);
