@@ -1,3 +1,4 @@
+import {validateFX} from './effects.mjs'
 export function validateBatch(film,rows){
  if(!rows.length||rows.length>120)throw Error('1 ರಿಂದ 120 ದೃಶ್ಯಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.')
  for(const r of rows){
@@ -15,7 +16,8 @@ export async function prepareVideo(film,row,blob){
  const description=row.description.trim(),dialogue=row.dialogue.trim().replace(/\s+/g,' ')
  const voice=dialogue&&row.voice?row.voice.id?{name:row.voice.name,id:row.voice.id}:{name:row.voice.name,rate:row.voice.rate,pitch:row.voice.pitch}:undefined
  const lipSync=row.lipSync?{speakerId:row.speakerId,x:row.lipSync.x,y:row.lipSync.y}:undefined
- const bytes=await new Blob([blob,JSON.stringify(lipSync?[description,dialogue,voice??null,lipSync]:voice?[description,dialogue,voice]:[description,dialogue])]).arrayBuffer()
+ const effects=validateFX(row.effects)
+ const bytes=await new Blob([blob,JSON.stringify(effects?[description,dialogue,voice??null,lipSync??null,effects]:lipSync?[description,dialogue,voice??null,lipSync]:voice?[description,dialogue,voice]:[description,dialogue])]).arrayBuffer()
  const hash=await crypto.subtle.digest('SHA-256',bytes)
  const fingerprint=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
  const image=await new Promise((resolve,reject)=>{
@@ -23,7 +25,7 @@ export async function prepareVideo(film,row,blob){
   reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('ಚಿತ್ರ ಓದಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.'));reader.readAsDataURL(blob)
  })
  return {fingerprint,body:{title:film.title.slice(0,80)+' '+row.id,description,dialogue,voice,lipSync,
-  silent:dialogue==='',image,name:row.id+'.jpg',mime:blob.type}}
+  effects,silent:dialogue==='',image,name:row.id+'.jpg',mime:blob.type}}
 }
 export async function queueScene(api,projects,prepared,active){
  const matches=projects.filter(p=>p.fingerprint===prepared.fingerprint)
