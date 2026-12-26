@@ -46,6 +46,7 @@ if(missing.length){
  }
  const health=await api()
  check(health.workerOnline,'Worker offline')
+ check(health.gpu?.ready===true,'GPU preflight not ready; check Replicate, media tools and storage configuration.')
  for(const s of missing.filter(r=>r.lipSync)){
   const target=s.lipSync
   check(health.syncReady&&process.argv.includes('--lip-sync'),'Requires Sync worker and explicit --lip-sync')
