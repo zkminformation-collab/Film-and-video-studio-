@@ -6,7 +6,7 @@ strong,h2{color:#7fe3cb}input,textarea,select,button{font:inherit;background:#20
 button{background:#85e7ce;color:#102237;cursor:pointer;font-weight:bold;margin:6px 0}
 textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;background:#182234;border-radius:10px}
 #fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#portrait{padding:14px;background:#162136;border-radius:16px}button:disabled{opacity:.55}
-</style>
+#environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} </style>
 <strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
 <label>ಹೆಸರು <input id="titleBox" value="ಕುರುಕ್ಷೇತ್ರ ಯುದ್ಧ" maxlength="80"></label>
 <label>ನಿಮಿಷ <input type="number" id="mins" min="1" max="180" value="10"></label>
@@ -85,6 +85,31 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <button id="plan">ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ</button> <button id="save">JSON ಉಳಿಸಿ</button>
 <p id="statusBox" role="status"></p>
 <select id="role" aria-label="ಪಾತ್ರ"></select>
+<section id="environment" style="padding:14px;background:#162136;border-radius:16px;margin:12px 0">
+<h2>ಹಿನ್ನೆಲೆ ಮತ್ತು ಪರಿಸರ</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px">
+<label>ಸ್ಥಳ<select id="place"></select></label>
+<label>ಸಮಯ<select id="daytime"></select></label>
+<label>ಹವಾಮಾನ<select id="weather"></select></label>
+<label>ಬೆಳಕು<select id="light"></select></label>
+</div>
+<label>ಹೆಚ್ಚುವರಿ ವಿವರ <input id="landmark" style="width:100%" maxlength="100" placeholder="ಉದಾ. ಎಡಕ್ಕೆ ಕೆಂಪು ಧ್ವಜ, ಬಲಕ್ಕೆ ಆಲದ ಮರ"></label>
+<p id="envCue"></p>
+<label>ಮೊದಲ ದೃಶ್ಯ <input id="fromShot" type="number" min="1" value="1" style="width:96px"></label>
+<label>ಕೊನೆಯ ದೃಶ್ಯ <input id="toShot" type="number" min="1" value="10" style="width:96px"></label>
+<small style="display:block">ಮೂಲ ದೃಶ್ಯ ಸಂಖ್ಯೆಗಳು ಎಲ್ಲ ಪಾತ್ರಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತವೆ. ಬದಲಿಸಿದ ದೃಶ್ಯಗಳ ಚಿತ್ರಗಳನ್ನು ಮತ್ತೆ ರಚಿಸಬೇಕು.</small>
+<button id="autoEnv">ಕಥೆಯಿಂದ ಖಾಲಿ ದೃಶ್ಯಗಳಿಗೆ ಪರಿಸರ ಆಯ್ಕೆ</button>
+<button id="setEnv">ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸಿ</button>
+<button id="allEnv">ಎಲ್ಲ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸಿ</button>
+<button id="undoEnv">ಆಯ್ದ ಹಿನ್ನೆಲೆ ತೆರವು</button>
+<div id="envStatus" role="status"></div>
+<hr>
+<button id="makePlate">ಪಾತ್ರಗಳಿಲ್ಲದ AI ಹಿನ್ನೆಲೆ ರಚಿಸಿ</button>
+<small>ಕೆಳಗಿನ AI ಚಿತ್ರ ಸೇವೆಯನ್ನೇ ಬಳಸುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</small>
+<div id="plateStatus" role="status"></div>
+<img hidden id="plate" alt="ಹಿನ್ನೆಲೆಯ ಪೂರ್ವವೀಕ್ಷಣೆ" style="width:100%;border-radius:10px">
+<a hidden id="plateSave" style="color:#7fe3cb">ಹಿನ್ನೆಲೆ ಚಿತ್ರ ಉಳಿಸಿ</a>
+</section>
 <section id="frames" style="margin:18px 0;background:#162136;padding:14px;border-radius:16px">
 <h2>ದೃಶ್ಯಗಳ AI ಚಿತ್ರಗಳು</h2>
 <label>ಸೇವೆ <select id="frameEngine"><option value="openai">OpenAI</option><option value="flux">FLUX</option><option value="stability">Stability AI</option></select></label>
@@ -126,6 +151,73 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <script>
 const el=id=>document.getElementById(id)
 let film, queue=[], url
+const settings={
+ place:[['ಯುದ್ಧಭೂಮಿ','Kurukshetra battlefield, dry plain'],['ಅರಮನೆ','royal Indian palace, carved pillars'],['ಕಾಡು','dense Indian forest, tall teak trees'],['ನಗರ','Indian city street'],['ನದಿ','riverbank, moving water'],['ಶಿಬಿರ','war camp, rows of canvas tents'],['ಹಳ್ಳಿ','village with clay tiled houses'],['ಬೆಟ್ಟ','rocky mountain slopes'],['ಸರೋವರ','quiet lakeshore'],['ದೇವಾಲಯ','ancient stone temple courtyard'],['ಕಡಲತೀರ','sandy coast, breaking waves'],['ಇತರೆ','']],
+ daytime:[['ಸೂರ್ಯೋದಯ','sunrise'],['ಹಗಲು','daytime'],['ಮಧ್ಯಾಹ್ನ','noon'],['ಸೂರ್ಯಾಸ್ತ','sunset'],['ಸಂಜೆ','dusk'],['ರಾತ್ರಿ','night']],
+ weather:[['ಸ್ವಚ್ಛ ಆಕಾಶ','clear sky'],['ಮೋಡ','cloudy sky'],['ಮಳೆ','rain and wet surfaces'],['ಮಂಜು','drifting mist'],['ಧೂಳಿನ ಗಾಳಿ','windblown dust'],['ಬಿರುಗಾಳಿ','storm and lightning'],['ಹಿಮ','falling snow']],
+ light:[['ಸಹಜ','natural light'],['ಚಿನ್ನದ ಹೊಳಪು','warm golden light'],['ಮೃದು','soft diffuse light'],['ಚಂದ್ರನ ಬೆಳಕು','moonlight'],['ದೀಪದ ಬೆಳಕು','oil lamp glow'],['ಬೆಂಕಿ','flickering firelight'],['ಹಿಂಬೆಳಕು','cinematic backlight']]
+}
+const envByShot=new Map()
+function readEnvironment(){
+ const env={}
+ for(const [key,opts] of Object.entries(settings))env[key]=opts[Number(el(key).value)][1]
+ env.detail=el('landmark').value.trim()
+ env.cue=[env.place,env.daytime,env.weather,env.light,env.detail].filter(Boolean).join(', ')
+ return env
+}
+function draftEnvironment(){
+ el('envCue').textContent=readEnvironment().cue
+ el('plate').hidden=el('plateSave').hidden=true
+ el('plateStatus').textContent=''
+}
+for(const [key,opts] of Object.entries(settings)){
+ el(key).replaceChildren(...opts.map(([label],i)=>new Option(label,String(i))))
+ el(key).onchange=draftEnvironment
+}
+el('landmark').oninput=draftEnvironment
+draftEnvironment()
+function setEnvironment(all,clear,auto=false){
+ try{
+  if(!film)throw Error('ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.')
+  const start=all?1:Number(el('fromShot').value),end=all?film.scenes.length:Number(el('toShot').value)
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>film.scenes.length)throw Error('ದೃಶ್ಯ ಸಂಖ್ಯೆ 1 ರಿಂದ '+film.scenes.length+' ಒಳಗಿರಲಿ.')
+  const env=readEnvironment()
+  if(!clear&&!env.place&&!env.detail)throw Error('ಇತರೆ ಸ್ಥಳದ ವಿವರ ನಮೂದಿಸಿ.')
+  const prior=new Map(envByShot)
+  let affected=0
+  for(let i=start;i<=end;i++){
+   if(auto&&envByShot.has(i))continue
+   if(clear)envByShot.delete(i)
+   else envByShot.set(i,auto?inferSetting(film.scenes[i-1].action,env):env)
+   affected++
+  }
+  try{build()}catch(err){envByShot.clear();for(const [k,v] of prior)envByShot.set(k,v);throw err}
+  const filter=el('role').value
+  el('plan').click()
+  el('role').value=filter;show()
+  el('envStatus').textContent=auto?affected+' ದೃಶ್ಯಗಳಿಗೆ ಪರಿಸರ ಸೇರಿಸಲಾಗಿದೆ. ಆಯ್ಕೆ ಮಾಡಿದ ವಿವರಗಳು ಮೂಲವಾಗಿವೆ.':start+' – '+end+' • '+(clear?'ಹಿನ್ನೆಲೆ ತೆರವುಗೊಂಡಿದೆ':env.cue)
+ }catch(e){el('envStatus').textContent=e.message}
+}
+function inferSetting(text,base){
+ const env={...base}
+ const rules={
+  place:[[/ಸರೋವರ|lake/i,8],[/ಶಿಬಿರ|camp/i,5],[/ಅರಮನೆ|palace/i,1],[/ಕಾಡು|ಕಾಡಿನ|ಅರಣ್ಯ|forest/i,2],[/ನದಿ|river/i,4],[/ಹಳ್ಳಿ|ಗ್ರಾಮ|village/i,6],[/ನಗರ|city/i,3],[/ದೇವಾಲಯ|ದೇವಸ್ಥಾನ|temple/i,9],[/ಬೆಟ್ಟ|ಪರ್ವತ|mountain/i,7],[/ಸಮುದ್ರ|beach/i,10],[/ಯುದ್ಧಭೂಮಿ|ರಣರಂಗ|battlefield/i,0]],
+  daytime:[[/ರಾತ್ರಿ|ರಾತ್ರಿಯ|night/i,5],[/ಸಂಜೆ|ಸಂಜೆಯ|dusk/i,4],[/ಸೂರ್ಯಾಸ್ತ|sunset/i,3],[/ಮುಂಜಾನೆ|ಬೆಳಗ್ಗೆ|ಸೂರ್ಯೋದಯ|sunrise/i,0],[/ಮಧ್ಯಾಹ್ನ|noon/i,2],[/ಹಗಲು|daytime/i,1]],
+  weather:[[/ಬಿರುಗಾಳಿ|storm/i,5],[/ಮಳೆ|rain/i,2],[/ಮಂಜು|ಮಂಜಿನ|mist/i,3],[/ಮೋಡ|cloudy/i,1],[/ಧೂಳು|ಧೂಳಿನ|dust/i,4],[/ಹಿಮ|snow/i,6]],
+  light:[[/ಚಂದ್ರ|moonlight/i,3],[/ಬೆಂಕಿ|ಬೆಂಕಿಯ|firelight/i,5],[/ದೀಪ|lamp/i,4]]
+ }
+ for(const [key,entries] of Object.entries(rules)){
+  const match=entries.find(([re])=>re.test(text))
+  if(match)env[key]=settings[key][match[1]][1]
+ }
+ env.cue=[env.place,env.daytime,env.weather,env.light,env.detail].filter(Boolean).join(', ')
+ return env
+}
+el('autoEnv').onclick=()=>setEnvironment(true,false,true)
+el('setEnv').onclick=()=>setEnvironment(false,false)
+el('allEnv').onclick=()=>setEnvironment(true,false)
+el('undoEnv').onclick=()=>setEnvironment(false,true)
+if(typeof window!=='undefined')window.readEnvironment=readEnvironment
 function build(){
  const title=el('titleBox').value.trim(),minutes=Number(el('mins').value)
  const cast=el('castBox').value.split(',').map(s=>s.trim())
@@ -146,7 +238,9 @@ function build(){
  const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
  const motions=sceneMotion(b.roles,cast)
  motions.forEach((m,n)=>{if(b.actions[n])m.action=b.actions[n]})
- return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
+ const environment=envByShot.get(i+1)
+ const location=environment?'Setting: '+environment.cue+'. ':''
+ return {action:b.action,environment,motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:location+['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action+location),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
  })}
 }
 function syncFrames(){
@@ -158,13 +252,13 @@ function stop(){queue=[];el('player').removeAttribute('src');el('player').load()
 function show(){
  stop();const rows=selected();syncFrames()
  el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
- el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
+ el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ')+(s.environment?' • '+Object.keys(settings).map(key=>settings[key].find(v=>v[1]===s.environment[key])?.[0]).join(' / '):'');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
 }
 el('plan').onclick=()=>{
  try{const old=film;film=build();if(old)film.scenes.forEach((r,i)=>{const previous=old.scenes[i];if(previous?.lipSync&&r.speakerId===previous.speakerId&&r.description===previous.description)r.lipSync=previous.lipSync});el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
  catch(e){el('statusBox').textContent=e.message}
 }
-for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
+for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{if(x===el('scriptBox')||x===el('mins')){envByShot.clear();el('envStatus').textContent='ಕಥೆ ಅಥವಾ ಅವಧಿ ಬದಲಾಗಿದೆ. ಹಿನ್ನೆಲೆ ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.'}film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
 el('role').onchange=show
 el('save').onclick=()=>{if(!film)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film,null,2)],{type:'application/json'}));a.download='film.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 function next(){if(!queue.length)return;if(url)URL.revokeObjectURL(url);el('player').src=url=URL.createObjectURL(queue.shift());el('player').play().catch(()=>el('statusBox').textContent='ವಿಡಿಯೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.')}
