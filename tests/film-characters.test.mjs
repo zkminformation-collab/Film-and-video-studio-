@@ -93,3 +93,20 @@ test('20 voice settings, explicit speaker, dialogue-free cuts and independent ed
  get('scriptBox').value='1,3|ರಥ|ನಿಲ್ಲಿಸು|2'
  assert.throws(()=>run('build()'))
 })
+test('voice clone binds to character while original take overrides only one scene',()=>{
+ const {run,context,get}=setup()
+ context.window={dispatchEvent(){}}
+ context.Event=class{}
+ run("globalThis.applyOwn=("+html.split('window.myCast=')[1].split('function voiceFor')[0]+")")
+ run("applyOwn.assign({name:'Clone',id:'c'})")
+ run("applyOwn.assign({name:'Recording',id:'r'},'0001')")
+ assert.equal(run('film.scenes[0].voice.id'),'r')
+ assert.equal(run('film.scenes[10].voice.id'),'c')
+ assert.equal(run('film.scenes[20].voice.name'),'Gagan')
+ assert.equal(run('film.scenes[1].voice'),null)
+ get('scriptBox').value='1|ರಥ|ಬೇರೆ ಮಾತು'
+ get('plan').click()
+ assert.equal(run('film.scenes[0].voice.id'),'c')
+ run("applyOwn.release('c')")
+ assert.equal(run('film.scenes[0].voice.name'),'Gagan')
+})
