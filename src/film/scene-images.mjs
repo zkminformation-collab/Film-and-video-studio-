@@ -120,3 +120,5 @@ $('archive').onclick=()=>save(true)
 pick.onchange=count.oninput=refresh
 window.addEventListener('frame-plan',reset)
 reset()
+import {attachVideo} from './video-ui.mjs'
+try{attachVideo(selection,jpeg)}catch{document.getElementById('renderStatus').textContent='Google ಸಂಪರ್ಕ ಲಭ್ಯವಿಲ್ಲ.'}
