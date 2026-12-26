@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+const html=fs.readFileSync(new URL('../public/film.html',import.meta.url),'utf8')
+const script=html.split('<script>')[1].split('</script>')[0]
+function setup(){
+ const nodes={}
+ class Field{
+  value='';style={}
+  append(){}
+  replaceChildren(...children){this.children=children;this.value=children[0]?.value||''}
+  removeAttribute(){}
+  load(){}
+  addEventListener(){}
+  click(){this.onclick()}
+  querySelectorAll(){return []}
+  reportValidity(){return true}
+  async decode(){}
+ }
+ const get=id=>nodes[id]??=new Field()
+ for(const [,key,value] of html.matchAll(/<textarea[^>]*id="(\w+)"[^>]*>([^<]*)<\/textarea>/g))get(key).value=value
+ get('titleBox').value='test';get('mins').value='10';get('engine').value='openai'
+ const context=vm.createContext({document:{getElementById:get,createElement:()=>new Field(),querySelectorAll:()=>[]},Option:class{constructor(label,value){this.value=String(value)}},Image:Field,confirm:()=>true,AbortSignal})
+ vm.runInContext(script,context)
+ return {get,context,run:s=>vm.runInContext(s,context)}
+}
+test('character changes remain scoped to their scenes and exports',()=>{
+ const {run,get}=setup()
+ assert.equal(run('film.characters.length'),20)
+ assert.equal(run('film.scenes.length'),120)
+ run("inputs.clothes.value='red silk';inputs.clothes.oninput()")
+ assert.equal(run('film'),null)
+ get('person').value='ದ್ರೌಪದಿ';get('person').onchange()
+ assert.notEqual(run('inputs.clothes.value'),'red silk')
+ get('plan').click()
+ assert.equal(run('film.characters[0].clothes'),'red silk')
+ assert.ok(run("film.scenes.every(s=>s.roles.includes(1)===s.description.includes('red silk'))"))
+})
+test('mocked AI call omits local photo and blocks built-in fallback',async()=>{
+ const {get,context,run}=setup()
+ run("setPhoto(person.value,'data:image/jpeg;base64,private','local')")
+ let provider='Studio Image Engine (Built-in)',body
+ context.fetch=async(url,o)=>{body=o.body;return {ok:true,json:async()=>({success:true,image:{provider,url:'/api/library-uploads/img-ab.png'}})}}
+ await get('make').onclick()
+ assert.ok(!body.includes('private'))
+ assert.equal(JSON.parse(body).style,'Photorealistic')
+ assert.equal(run('profile(person.value).source'),'local')
+ assert.match(get('notice').textContent,/AI/)
+ provider='OpenAI (GPT-Image-1)'
+ await get('make').onclick()
+ assert.equal(get('preview').src,'/api/library-uploads/img-ab.png')
+ assert.throws(()=>run("verifiedImage({success:true,image:{provider:'OpenAI (test)',url:'https://example.org/a.png'}},'openai')"))
+})
+test('lock protects the selected reference, invalidates stale plans and can be released',async()=>{
+ const {run,get}=setup()
+ run("setPhoto(person.value,'data:image/jpeg;base64,first','local')")
+ await get('faceLock').onclick()
+ assert.equal(get('photo').disabled,true)
+ run("setPhoto(person.value,'data:image/jpeg;base64,second','local')")
+ get('plan').click()
+ assert.equal(run("film.lockedRoles.join()"),'1')
+ assert.equal(run('film.characters[0].image'),'data:image/jpeg;base64,first')
+ assert.ok(run("film.scenes.filter(s=>s.roles.includes(1)).every(s=>s.description.includes('Preserve faces'))"))
+ await get('faceLock').onclick()
+ assert.equal(run('film'),null)
+ assert.equal(get('photo').disabled,false)
+})
