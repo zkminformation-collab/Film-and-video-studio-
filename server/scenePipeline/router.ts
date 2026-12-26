@@ -1,3 +1,4 @@
+import {mountMedia} from './media20.mjs';
 import {assemble,orderJobs,SceneError} from './assemble.mjs';
 import {gpuSummary} from './gpuHealth.ts';
 import {validateFX} from '../../src/film/effects.mjs';
@@ -86,6 +87,7 @@ export function createScenePipelineRouter(identify: Identity) {
       res.status(201).json({id});
     }catch(error){next(error)}
   });
+  mountMedia(router,initSceneDb,sceneR2);
   mountVoices(router);
   router.post('/voice-preview', async (req,res) => {
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
