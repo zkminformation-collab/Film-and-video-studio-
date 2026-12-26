@@ -161,6 +161,23 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <button id="submitVideo" disabled>ಆಯ್ದ ವಿಡಿಯೋ ತಯಾರಿಸಿ</button>
 <button id="stopVideo" disabled>ಹೊಸ ವಿನಂತಿ ನಿಲ್ಲಿಸಿ</button>
 <div role="status" id="renderStatus">ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ</div>
+<section id="review17" style="padding:16px;background:#172439;border-radius:16px;overflow-wrap:anywhere">
+<strong>ZKMAP STUDIO　/　17</strong>
+<h2>ಅಂತಿಮ ವಿಡಿಯೋ ಪರಿಶೀಲನೆ</h2>
+<label>ಫೋನ್‌ನಿಂದ MP4 ಆಯ್ಕೆ ಮಾಡಿ<br><input id="local17" type="file" accept=".mp4,video/mp4"></label>
+<p id="meta17" role="status">ಸಿದ್ಧವಾದ ವಿಡಿಯೋ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.</p>
+<video id="video17" controls playsinline preload="metadata" hidden></video>
+<div id="actions17" hidden>
+<button type="button" data-part="0">ಆರಂಭ</button>
+<button type="button" data-part=".5">ಮಧ್ಯ</button>
+<button type="button" data-part="1">ಕೊನೆಯ 5 ಸೆ.</button>
+</div>
+<div id="checks17" style="white-space:pre-line"></div>
+<p>ಮಾತು ಸ್ಪಷ್ಟವಾಗಿದೆಯೇ ಮತ್ತು ತುಟಿಯ ಚಲನೆಗೆ ಹೊಂದಿದೆಯೇ ಎಂದು ಪ್ಲೇ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ.</p>
+<a id="save17" hidden style="color:#85e7ce;font-weight:bold;padding:10px 0" download="ZKMAP.mp4">MP4 ಉಳಿಸಿ ↓</a>
+<button type="button" id="share17" hidden>ಹಂಚಿಕೊಳ್ಳಿ</button>
+<div id="notice17" role="status"></div>
+</section>
 <progress id="renderProgress" max="1" value="0" style="width:100%"></progress>
 <video id="cloudPlayer" hidden controls playsinline preload="none"></video>
 <div id="renderList" style="max-height:360px;overflow:auto"></div>
@@ -532,4 +549,79 @@ person.onchange=refresh
 el('castBox').addEventListener('input',syncNames)
 syncNames()
 el('plan').click()
+</script><script>
+(()=>{
+ const get=id=>document.getElementById(id+'17')
+ const v=get('video'),save=get('save'),share=get('share'),input=get('local')
+ let url,file,version=0
+ async function tracks(blob){
+  const found=[]
+  async function scan(start,end,depth){
+   if(depth>6)throw Error()
+   let count=0
+   while(start+8<=end){
+    if(++count>512)throw Error()
+    const bytes=new Uint8Array(await blob.slice(start,Math.min(end,start+40)).arrayBuffer())
+    const view=new DataView(bytes.buffer)
+    const tag=i=>String.fromCharCode(...bytes.slice(i,i+4))
+    let size=view.getUint32(0),h=8
+    if(size===1){size=Number(view.getBigUint64(8));h=16}
+    else if(!size)size=end-start
+    if(size<h||start+size>end)throw Error()
+    if(['moov','trak','mdia','minf','stbl'].includes(tag(4)))await scan(start+h,start+size,depth+1)
+    if(tag(4)==='stsd'&&size>=h+16&&view.getUint32(h+4)>0)found.push(tag(h+12))
+    start+=size
+   }
+  }
+  await scan(0,blob.size,0)
+  return found
+ }
+ function reset(){
+  version++;v.onloadeddata=v.onerror=null;v.pause();v.removeAttribute('src');v.load()
+  if(url)URL.revokeObjectURL(url)
+  url=file=null
+  v.hidden=get('actions').hidden=save.hidden=share.hidden=true
+  get('checks').textContent=get('notice').textContent=''
+  get('meta').textContent='ಸಿದ್ಧವಾದ ವಿಡಿಯೋ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
+ }
+ function review(blob,expected){
+  reset()
+  if(!blob)return
+  const id=version
+  const name=blob.name||'ZKMAP.mp4'
+  get('meta').textContent=name+' • '+(blob.size/1048576).toFixed(2)+' MB'
+  file=new File([blob],name,{type:'video/mp4'})
+  url=URL.createObjectURL(file)
+  save.href=url;save.download=name
+  save.hidden=false
+  try{share.hidden=!navigator.share||!navigator.canShare?.({files:[file]})}catch{}
+  const info=tracks(blob).catch(()=>null)
+  v.hidden=false
+  v.onloadeddata=async()=>{
+   const codes=await info
+   if(id!==version)return
+   const d=v.duration
+   get('actions').hidden=!Number.isFinite(d)
+   get('checks').textContent=[
+    v.videoWidth+' × '+v.videoHeight+' • '+d.toFixed(2)+' ಸೆಕೆಂಡು',
+    expected?(Math.abs(d-expected)<=.15?'✓ ಅವಧಿ ಸರಿಯಾಗಿದೆ':'⚠ ನಿರೀಕ್ಷಿತ ಅವಧಿ '+expected+' ಸೆಕೆಂಡು'):'',
+    codes?.some(t=>['avc1','avc3'].includes(t))?'✓ H.264 ವಿಡಿಯೋ':'H.264 ದೃಢಪಟ್ಟಿಲ್ಲ',
+    codes?.includes('mp4a')?'✓ MP4 ಆಡಿಯೋ ಟ್ರ್ಯಾಕ್ ಇದೆ':'⚠ MP4 ಆಡಿಯೋ ಟ್ರ್ಯಾಕ್ ದೃಢಪಟ್ಟಿಲ್ಲ',
+    '✓ ಮೊದಲ ಫ್ರೇಮ್ ತೆರೆಯಿತು'
+   ].filter(Boolean).join('\n')
+  }
+  v.onerror=()=>{if(id===version){get('actions').hidden=true;get('checks').textContent='⚠ ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಫೈಲ್ ಅಥವಾ ಬ್ರೌಸರ್ ಬೆಂಬಲ ಪರಿಶೀಲಿಸಿ.'}}
+  v.preload='auto';v.src=url
+ }
+ for(const b of get('actions').querySelectorAll('button'))b.onclick=()=>{
+  const part=Number(b.dataset.part)
+  v.currentTime=part===1?Math.max(0,v.duration-5):v.duration*part
+ }
+ input.onchange=()=>{const f=input.files[0];if(f)review(f);input.value=''}
+ share.onclick=async()=>{
+  try{await navigator.share({files:[file]})}
+  catch(e){if(e.name!=='AbortError')get('notice').textContent='ಹಂಚಿಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ. MP4 ಉಳಿಸಿ ಆಯ್ಕೆ ಬಳಸಿ.'}
+ }
+ window.addEventListener('final-film',e=>review(e.detail?.blob,e.detail?.seconds))
+})()
 </script><script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
