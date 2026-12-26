@@ -1,0 +1,74 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZKMAP • ಸಿನಿಮಾ</title>
+<style>
+body{margin:auto;max-width:850px;padding:5%;background:#101522;color:#eff4ff;font:16px/1.65 system-ui}
+strong,h2{color:#7fe3cb}input,textarea,select,button{font:inherit;background:#202d41;color:inherit;padding:10px;border:1px solid #486079;border-radius:9px;max-width:100%;box-sizing:border-box}
+button{background:#85e7ce;color:#102237;cursor:pointer;font-weight:bold;margin:6px 0}
+textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;background:#182234;border-radius:10px}
+</style>
+<strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
+<label>ಹೆಸರು <input id="titleBox" value="ಕುರುಕ್ಷೇತ್ರ ಯುದ್ಧ" maxlength="80"></label>
+<label>ನಿಮಿಷ <input type="number" id="mins" min="1" max="180" value="10"></label>
+<h2>ಪಾತ್ರಗಳು</h2>
+<textarea rows="3" id="castBox">ಅರ್ಜುನ, ದ್ರೌಪದಿ, ಕೃಷ್ಣ, ಕರ್ಣ, ಭೀಮ, ಧರ್ಮರಾಯ, ನಕುಲ, ಸಹದೇವ, ದುರ್ಯೋಧನ, ದುಶ್ಶಾಸನ, ಭೀಷ್ಮ, ದ್ರೋಣ, ಅಶ್ವತ್ಥಾಮ, ಅಭಿಮನ್ಯು, ಶಕುನಿ, ಕುಂತಿ, ಗಾಂಧಾರಿ, ಸುಭದ್ರೆ, ಘಟೋತ್ಕಚ, ಶಲ್ಯ</textarea>
+<h2>ಕಥೆ ಮತ್ತು ಸಂಭಾಷಣೆ</h2>
+ಪ್ರತಿ ಸಾಲಿಗೆ ಪಾತ್ರಗಳ ಸಂಖ್ಯೆ | ದೃಶ್ಯ | ಕನ್ನಡ ಸಂಭಾಷಣೆ. ಮಾದರಿ ಪಠ್ಯವನ್ನು ಬದಲಿಸಬಹುದು.
+<textarea rows="10" id="scriptBox">1,3|ನಾಲ್ಕು ಬಿಳಿ ಕುದುರೆಗಳ ರಥ ಎರಡು ಸೇನೆಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ|ಕೃಷ್ಣಾ, ರಥವನ್ನು ನಡುವೆ ನಿಲ್ಲಿಸು.
+1,11,12|ಅರ್ಜುನ ಎದುರಿನ ಗುರುಗಳನ್ನು ನೋಡಿ ಬಿಲ್ಲು ಕೆಳಗಿಡುತ್ತಾನೆ|ನನ್ನವರ ಮೇಲೆ ಹೇಗೆ ಬಾಣ ಬಿಡಲಿ?
+1,3|ಕೃಷ್ಣ ಕಡಿವಾಣ ಹಿಡಿದು ಅರ್ಜುನನತ್ತ ತಿರುಗುತ್ತಾನೆ|ಪಾರ್ಥ, ನಿನ್ನ ಕರ್ತವ್ಯವನ್ನು ಅರಿತು ನಡೆ.
+2,5|ಭೀಮನಿಗೆ ದ್ರೌಪದಿಯ ಮಾತು ನೆನಪಾಗುತ್ತದೆ|ಸಭೆಯಲ್ಲಿ ನಡೆದ ಅನ್ಯಾಯ ನೆನಪಿದೆಯೇ?
+9,10,15|ಕೌರವ ಶಿಬಿರದ ಮುಂದೆ ಧ್ವಜಗಳು ಹಾರುತ್ತವೆ|ಸೇನೆಯನ್ನು ಸಜ್ಜುಗೊಳಿಸಿ.
+6,7,8|ಪಾಂಡವರು ಸೇನೆಯ ಎರಡೂ ಬದಿಗಳನ್ನು ಕಾಯುತ್ತಾರೆ|ನಾವು ಒಟ್ಟಾಗಿ ನಿಲ್ಲೋಣ.
+14,18|ಅಭಿಮನ್ಯು ತಾಯಿಗೆ ವಂದಿಸಿ ಹೊರಡುತ್ತಾನೆ|ಅಮ್ಮಾ, ನನ್ನನ್ನು ಹರಸು.
+14,12,13|ಚಕ್ರವ್ಯೂಹದ ಬಾಗಿಲು ಮುಚ್ಚುತ್ತದೆ|ಹಿಂದಿನ ದಾರಿ ಮುಚ್ಚಿದೆ!
+19,4|ರಾತ್ರಿಯ ಕತ್ತಲಲ್ಲಿ ಘಟೋತ್ಕಚನ ನೆರಳು ಮೂಡುತ್ತದೆ|ಕರ್ಣಾ, ನನ್ನನ್ನು ಎದುರಿಸು.
+4,20,1|ಶಲ್ಯ ರಥವನ್ನು ನಿಲ್ಲಿಸುತ್ತಾನೆ, ಚಕ್ರ ಮಣ್ಣಿನಲ್ಲಿ ಸಿಲುಕುತ್ತದೆ|ರಥದ ಚಕ್ರ ಹೂತಿದೆ.
+5,9|ಸರೋವರದ ಬಳಿ ಇಬ್ಬರು ಗದೆಯನ್ನು ಎತ್ತುತ್ತಾರೆ|ಇಂದು ಇದಕ್ಕೆ ಅಂತ್ಯ ಹಾಡೋಣ.
+16,17,2|ಖಾಲಿ ಶಿಬಿರಗಳ ನಡುವೆ ತಾಯಂದಿರು ನಿಂತಿದ್ದಾರೆ|ಈ ವಿಜಯದ ಬೆಲೆ ಎಷ್ಟು?</textarea>
+<button id="plan">ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ</button> <button id="save">JSON ಉಳಿಸಿ</button>
+<p id="statusBox" role="status"></p>
+<select id="role" aria-label="ಪಾತ್ರ"></select>
+<h2>ಸ್ಥಳೀಯ MP4 ವೀಕ್ಷಣೆ</h2>
+ಕ್ರಮವಾಗಿ 0001.mp4, 0002.mp4 ಹೀಗೆ ಕ್ಲಿಪ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
+<input id="files" type="file" multiple accept="video/mp4"><video controls playsinline id="player"></video>
+<button id="play">ಆಯ್ದ ದೃಶ್ಯಗಳನ್ನು ವೀಕ್ಷಿಸಿ</button>
+<div id="list"></div>
+<script>
+const el=id=>document.getElementById(id)
+let film, queue=[], url
+function build(){
+ const title=el('titleBox').value.trim(),minutes=Number(el('mins').value)
+ const cast=el('castBox').value.split(',').map(s=>s.trim())
+ const count=minutes*12
+ if(!title||!Number.isInteger(minutes)||minutes<1||minutes>180||cast.length>20||cast.some(x=>!x||x.length>40)||new Set(cast).size!==cast.length)throw Error('ಹೆಸರು, 1–180 ನಿಮಿಷ ಮತ್ತು 1–20 ಪ್ರತ್ಯೇಕ ಪಾತ್ರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.')
+ const beats=el('scriptBox').value.trim().split(/\n+/).map((row,i)=>{
+ const [ids,action,voice,extra]=row.split('|').map(s=>s.trim()),roles=ids.split(',').map(Number)
+ if(extra!==undefined||!action||action.length>350||!/[\u0c80-\u0cff]/.test(voice||'')||voice.length>160||roles.some(n=>!Number.isInteger(n)||!cast[n-1]))throw Error('ಸಾಲು '+(i+1)+' ಪರಿಶೀಲಿಸಿ.')
+ return {roles,action,voice}
+ })
+ if(beats.length>count)throw Error('ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಹೆಚ್ಚು. ಅವಧಿ ಹೆಚ್ಚಿಸಿ.')
+ const shots=['wide establishing view','tracking shot','hands and props','over shoulder','face close-up','reaction','low angle','side profile','environment detail','slow pullback']
+ return {title,minutes,cast,scenes:Array.from({length:count},(_,i)=>{
+ const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
+ return {id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',b.roles.map(n=>cast[n-1]).join(', '),b.action,shots[j%shots.length],'continuous beat '+(j+1)].join('. '),dialogue:j===0?b.voice:''}
+ })}
+}
+function selected(){return film.scenes.filter(s=>!+el('role').value||s.roles.includes(+el('role').value))}
+function stop(){queue=[];el('player').removeAttribute('src');el('player').load();if(url)URL.revokeObjectURL(url)}
+function show(){
+ stop();const rows=selected()
+ el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಕರಡು ಮಾತ್ರ'
+ el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+s.dialogue);return d}))
+}
+el('plan').onclick=()=>{
+ try{film=build();el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
+ catch(e){el('statusBox').textContent=e.message}
+}
+for(const x of document.querySelectorAll('textarea,input:not([type=file])'))x.oninput=()=>{film=null;stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
+el('role').onchange=show
+el('save').onclick=()=>{if(!film)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film,null,2)],{type:'application/json'}));a.download='film.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+function next(){if(!queue.length)return;if(url)URL.revokeObjectURL(url);el('player').src=url=URL.createObjectURL(queue.shift());el('player').play().catch(()=>el('statusBox').textContent='ವಿಡಿಯೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.')}
+el('player').onended=next
+el('play').onclick=()=>{if(!film)return;stop();const files=new Map(Array.from(el('files').files,f=>[f.name,f]));queue=selected().map(s=>files.get(s.id+'.mp4')).filter(Boolean);el('statusBox').textContent=queue.length+' / '+selected().length+' ಕ್ಲಿಪ್‌ಗಳು ಲಭ್ಯ';next()}
+el('plan').click()
+</script></html>
