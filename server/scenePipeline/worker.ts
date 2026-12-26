@@ -1,5 +1,5 @@
 import { syncApi, syncRequest, getSyncedVideo, type Target } from './lipSync.ts';
-import { azureVoice, type Voice } from './voice.ts';
+import { speech, type Selection } from './myVoice.ts';
 import { silentTrack } from './silence.ts';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
@@ -16,7 +16,7 @@ import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 const exec = promisify(execFile);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
-  lip_sync: Target | null; data: {motionStarted?: number; lipId?: string; lipStart?:number}; description: string; dialogue: string; voice: Voice | null; image: Buffer; mime: string };
+  lip_sync: Target | null; data: {motionStarted?: number; lipId?: string; lipStart?:number}; description: string; dialogue: string; owner: string; voice: Selection | null; image: Buffer; mime: string };
 const objectKey = (job: Job, file: string) => 'scene-pipeline/' + job.id + '/' + file;
 
 async function advance(job: Job) {
@@ -27,7 +27,9 @@ async function advance(job: Job) {
   if (job.stage === 1) {
     await put('reference', job.image, job.mime);
   } else if (job.stage === 2) {
-    await put('voice.wav', job.dialogue ? await azureVoice(job.dialogue,job.voice) : silentTrack(), 'audio/wav');
+    const wav=job.dialogue ? await speech(db,job.owner,job.dialogue,job.voice) : silentTrack();
+    if(job.voice && 'id' in job.voice && wav.length>240044)throw Error('Kannada dialogue must fit five seconds.');
+    await put('voice.wav',wav,'audio/wav');
   } else if (job.stage === 3) {
     if (job.data.motionStarted && Date.now()-job.data.motionStarted > 15*60_000) throw new Error('Replicate prediction timed out. Check its status before regenerating.');
     if (job.prediction_id === 'submitting') throw new Error('Video submission outcome is unknown. Check Replicate before regenerating.');
@@ -132,7 +134,7 @@ for (;;) {
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
-    ) SELECT claimed.*,s.description,s.dialogue,s.voice,s.lip_sync,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
+    ) SELECT claimed.*,p.owner,s.description,s.dialogue,s.voice,s.lip_sync,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id JOIN studio_scene.projects p ON p.id=s.project_id
   `, [lease]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
@@ -146,9 +148,9 @@ for (;;) {
     `, [job.id,lease,done]);
   } catch (error) {
     const raw = error instanceof Error ? error.message : '';
-    const safe = /^(Lip Sync|DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
+    const safe = /^(Personal voice|Lip Sync|DATABASE_URL|R2_|REPLICATE_API_TOKEN|Azure Speech HTTP|AZURE_SPEECH_|Replicate |Video download HTTP|Video submission outcome|Kannada dialogue|Provider returned|Rendered MP4|Private preview|Unexpected video)/.test(raw)
       ? raw.slice(0,220) : 'Worker could not process this stage. Check provider connectivity and FFmpeg.';
-    const terminal = /required|missing|invalid|fit five seconds|prediction failed|prediction canceled|timed out|submission|outcome is unknown/i.test(safe);
+    const terminal = /Personal voice|required|missing|invalid|fit five seconds|prediction failed|prediction canceled|timed out|submission|outcome is unknown/i.test(safe);
     await db.query(`WITH failed AS (
       UPDATE studio_scene.jobs SET state=CASE WHEN attempts>=3 OR $3 THEN 'Failed' ELSE 'Pending' END,
         lease=NULL,lease_until=NULL,available_at=now()+attempts*interval '5 seconds'
