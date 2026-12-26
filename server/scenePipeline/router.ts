@@ -1,3 +1,4 @@
+import { azureVoice, readVoice, type Voice } from './voice.ts';
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { decodeLibraryUpload } from '../libraryUploadFormat.ts';
@@ -20,6 +21,17 @@ export function createScenePipelineRouter(identify: Identity) {
     }
   });
 
+  router.post('/voice-preview', async (req,res) => {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (text.length>160 || !/[\u0c80-\u0cff]/.test(text)) return res.sendStatus(400);
+    let voice: Voice;
+    try { voice = readVoice(req.body.voice); } catch { return res.sendStatus(400); }
+    try {
+      const wav = await azureVoice(text,voice);
+      return res.type('audio/wav').send(wav);
+    } catch { return res.status(503).json({error:'Kannada voice service unavailable.'}); }
+  });
+
   router.post('/projects', async (req,res,next) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
@@ -28,6 +40,10 @@ export function createScenePipelineRouter(identify: Identity) {
     if (!title || title.length > 120 || !description || description.length > 1000 ||
         (!silent && !/[\u0c80-\u0cff]/.test(dialogue)) || dialogue.length > 160) {
       return res.status(400).json({error:'Enter a title, scene description and a short Kannada dialogue (up to 160 characters).'});
+    }
+    let voice: Voice | null = null;
+    if (dialogue && req.body?.voice != null) {
+      try { voice = readVoice(req.body.voice); } catch { return res.sendStatus(400); }
     }
     let file;
     try {
@@ -40,10 +56,10 @@ export function createScenePipelineRouter(identify: Identity) {
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
       const id = randomUUID(), scene = randomUUID();
-      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify([description,dialogue])).digest('hex');
+      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify(voice ? [description,dialogue,voice] : [description,dialogue])).digest('hex');
       await db.query(`WITH p AS (INSERT INTO studio_scene.projects(id,owner,title) VALUES ($1,$2,$3) RETURNING id)
-        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint)
-        SELECT $4,id,$5,$6,$7,$8,$9 FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint]);
+        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint,voice)
+        SELECT $4,id,$5,$6, $7,$8,$9,$10::jsonb FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint,voice]);
       res.status(201).json({id});
     } catch (error) { next(error); }
   });
