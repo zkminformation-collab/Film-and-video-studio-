@@ -1,3 +1,4 @@
+import {inspectWorker} from './gpuHealth.ts';
 import {effectArgs} from './effects.ts';
 import { syncApi, syncRequest, getSyncedVideo, type Target } from './lipSync.ts';
 import { speech, type Selection } from './myVoice.ts';
@@ -117,9 +118,17 @@ async function advance(job: Job) {
 }
 
 let heartbeatAt = 0;
+let health: Awaited<ReturnType<typeof inspectWorker>> | undefined;
+let nextProbe=0;
 for (;;) {
   if (Date.now()-heartbeatAt > 15000) {
-    await db.query("INSERT INTO studio_scene.worker_status(id,seen_at,sync_ready) VALUES (1,now(),$1) ON CONFLICT (id) DO UPDATE SET seen_at=now(),sync_ready=excluded.sync_ready",[Boolean(process.env.SYNC_API_KEY)]);
+    if(Date.now()>=nextProbe){
+      health=await inspectWorker(sceneR2);
+      nextProbe=Date.now()+(health.account==='authenticated'?120000:60000);
+    }
+    await db.query(`INSERT INTO studio_scene.worker_status(id,seen_at,sync_ready,gpu_check) VALUES (1,now(),$1,$2::jsonb)
+      ON CONFLICT (id) DO UPDATE SET seen_at=now(),sync_ready=excluded.sync_ready,gpu_check=excluded.gpu_check`,
+      [Boolean(process.env.SYNC_API_KEY),health]);
     heartbeatAt = Date.now();
   }
   const lease = randomUUID();
@@ -160,4 +169,3 @@ for (;;) {
     ) INSERT INTO studio_scene.error_logs(job_id,stage,message) SELECT id,stage,$4 FROM failed`, [job.id,lease,terminal,safe]);
   }
 }
-
