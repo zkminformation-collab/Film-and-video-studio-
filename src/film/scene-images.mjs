@@ -1,3 +1,4 @@
+import {effectControls} from './effect-controls.mjs'
 import JSZip from 'jszip'
 import {requestFor,parseFrame,range,plateRequest} from './frame-api.mjs'
 const $=id=>document.getElementById(id)
@@ -5,6 +6,7 @@ const note=$('imageNote'),pick=$('frameId'),engine=$('frameEngine'),count=$('fra
 const state=()=>window.framePlan()
 const selection=()=>range(state().rows,pick.value,Number(count.value))
 let running=false,cancel=false
+const syncEffects=effectControls(selection,window.assignEffect)
 // Retain successful frames across edits in this tab, only for an identical shot.
 const completed=new Map()
 function signature(film,row){
@@ -42,7 +44,7 @@ $('still').onclick=e=>{
  lipControls()
 }
 function refresh(){
- lipControls()
+ syncEffects();lipControls()
  const row=state().rows.find(r=>r.id===pick.value)
  const list=selection(),ready=list.filter(r=>r.still)
  $('frameText').textContent=row?.description||'ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.'
