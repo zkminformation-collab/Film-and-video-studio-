@@ -1,5 +1,5 @@
 import {targetFor, type Target} from './lipSync.ts';
-import { azureVoice, readVoice, type Voice } from './voice.ts';
+import { mountVoices, selectVoice, owned, speech, type Selection } from './myVoice.ts';
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import { decodeLibraryUpload } from '../libraryUploadFormat.ts';
@@ -22,13 +22,14 @@ export function createScenePipelineRouter(identify: Identity) {
     }
   });
 
+  mountVoices(router);
   router.post('/voice-preview', async (req,res) => {
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (text.length>160 || !/[\u0c80-\u0cff]/.test(text)) return res.sendStatus(400);
-    let voice: Voice;
-    try { voice = readVoice(req.body.voice); } catch { return res.sendStatus(400); }
+    let voice: Selection;
+    try { voice = selectVoice(req.body.voice); } catch { return res.sendStatus(400); }
     try {
-      const wav = await azureVoice(text,voice);
+      const wav = await speech(res.locals.db,res.locals.owner,text,voice);
       return res.type('audio/wav').send(wav);
     } catch { return res.status(503).json({error:'Kannada voice service unavailable.'}); }
   });
@@ -42,9 +43,12 @@ export function createScenePipelineRouter(identify: Identity) {
         (!silent && !/[\u0c80-\u0cff]/.test(dialogue)) || dialogue.length > 160) {
       return res.status(400).json({error:'Enter a title, scene description and a short Kannada dialogue (up to 160 characters).'});
     }
-    let voice: Voice | null = null;
+    let voice: Selection | null = null;
     if (dialogue && req.body?.voice != null) {
-      try { voice = readVoice(req.body.voice); } catch { return res.sendStatus(400); }
+      try { voice = selectVoice(req.body.voice); } catch { return res.sendStatus(400); }
+    }
+    if(voice && 'id' in voice){
+      try {await owned(res.locals.db,res.locals.owner,voice)} catch {return res.sendStatus(404)}
     }
     let target: Target | null = null;
     if(req.body?.lipSync != null){
