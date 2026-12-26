@@ -1,3 +1,4 @@
+import {validateFX} from '../../src/film/effects.mjs';
 import {targetFor, type Target} from './lipSync.ts';
 import { mountVoices, selectVoice, owned, speech, type Selection } from './myVoice.ts';
 import express from 'express';
@@ -57,6 +58,8 @@ export function createScenePipelineRouter(identify: Identity) {
       const ready=await res.locals.db.query("SELECT 1 FROM studio_scene.worker_status WHERE sync_ready AND seen_at>now()-interval '5 minutes'").catch(()=>null);
       if(!ready?.rowCount)return res.status(503).json({error:'Lip Sync worker unavailable.'});
     }
+    let effects;
+    try{effects=validateFX(req.body?.effects)}catch{return res.sendStatus(400)}
     let file;
     try {
       if (typeof req.body?.image !== 'string' || req.body.image.length > 2_800_000) throw new Error();
@@ -68,10 +71,10 @@ export function createScenePipelineRouter(identify: Identity) {
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
       const id = randomUUID(), scene = randomUUID();
-      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify(target ? [description,dialogue,voice,target] : voice ? [description,dialogue,voice] : [description,dialogue])).digest('hex');
+      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify(effects ? [description,dialogue,voice,target,effects] : target ? [description,dialogue,voice,target] : voice ? [description,dialogue,voice] : [description,dialogue])).digest('hex');
       await db.query(`WITH p AS (INSERT INTO studio_scene.projects(id,owner,title) VALUES ($1,$2,$3) RETURNING id)
-        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint,voice,lip_sync)
-        SELECT $4,id,$5,$6, $7,$8,$9,$10::jsonb,$11::jsonb FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint,voice,target]);
+        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint,voice,lip_sync,effects)
+        SELECT $4,id,$5,$6, $7,$8,$9,$10::jsonb,$11::jsonb,$12::jsonb FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint,voice,target,effects]);
       res.status(201).json({id});
     } catch (error) { next(error); }
   });
