@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build",
+    "dev": "node scripts/build-motion.mjs && tsx server.ts",
+    "build": "node scripts/build-motion.mjs && vite build",
     "worker:scene": "node --import tsx server/scenePipeline/worker.ts",
     "start": "node --import tsx server.ts",
     "preview": "vite preview",
@@ -36,6 +36,7 @@
     "pg": "^8.23.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "three": "0.180.0",
     "tsx": "^4.21.0",
     "vite": "^8.3.0"
   },
@@ -51,3 +52,4 @@
     "typescript": "^7.0.2"
   }
 }
+
