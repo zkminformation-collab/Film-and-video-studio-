@@ -3,6 +3,7 @@ export function validateBatch(film,rows){
  if(!rows.length||rows.length>120)throw Error('1 ರಿಂದ 120 ದೃಶ್ಯಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.')
  for(const r of rows){
   if(r.roles.some(n=>film.lockedRoles.includes(n)))throw Error(r.id+' • ಮುಖ ಲಾಕ್ ಇದೆ. ಸ್ಥಳೀಯ film-batch ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.')
+  if(r.lipSync&&r.povId&&r.povId===r.speakerId)throw Error(r.id+' • POV ಮಾತಿಗೆ ಲಿಪ್ ಸಿಂಕ್ ತೆಗೆದುಹಾಕಿ.')
   if(r.lipSync&&(!r.dialogue||r.speakerId!==r.lipSync.speakerId||!r.roles.includes(r.speakerId)||
     (r.roles.length>1&&[r.lipSync.x,r.lipSync.y].some(v=>!Number.isFinite(v)||v<0||v>1))))
     throw Error(r.id+' • ಮಾತನಾಡುವ ಪಾತ್ರದ ಮುಖದ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.')
