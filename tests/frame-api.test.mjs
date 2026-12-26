@@ -24,3 +24,11 @@ test('filtered ranges preserve original scene IDs and enforce batch limit',()=>{
  assert.equal(range(rows,'1',120).length,120)
  assert.equal(range(rows,'259',2).length,0)
 })
+test('background plate contains the environment without actors or reference media',async()=>{
+ const {plateRequest}=await import('../src/film/frame-api.mjs')
+ const request=plateRequest('film',{place:'forest',cue:'forest, dawn',image:'secret'},'flux')
+ assert.equal(request.folder,'Backgrounds')
+ assert.match(request.prompt,/forest, dawn/)
+ assert.doesNotMatch(JSON.stringify(request),/secret/)
+ assert.equal(request.requireGeneratedImage,true)
+})
