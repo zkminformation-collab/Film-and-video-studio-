@@ -1,3 +1,4 @@
+import {gpuSummary} from './gpuHealth.ts';
 import {validateFX} from '../../src/film/effects.mjs';
 import {targetFor, type Target} from './lipSync.ts';
 import { mountVoices, selectVoice, owned, speech, type Selection } from './myVoice.ts';
@@ -88,8 +89,8 @@ export function createScenePipelineRouter(identify: Identity) {
         FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
         LEFT JOIN LATERAL (SELECT * FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
         WHERE p.owner=$1 ORDER BY p.id DESC`, [res.locals.owner]);
-      const worker = await db.query("SELECT sync_ready FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
-      res.json({projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount), syncReady: Boolean(worker.rows[0]?.sync_ready)});
+      const worker = await db.query("SELECT sync_ready,gpu_check FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
+      res.json({gpu:gpuSummary(worker.rows[0]?.gpu_check, Boolean(worker.rowCount)), projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount), syncReady: Boolean(worker.rows[0]?.sync_ready)});
     } catch (error) { next(error); }
   });
 
@@ -113,6 +114,10 @@ export function createScenePipelineRouter(identify: Identity) {
         }
         await client.query('UPDATE studio_scene.jobs SET pause_requested=$2 WHERE id=$1',[latest.id,action==='pause']);
       } else if (!latest || (action === 'regenerate' && ['Done','Failed'].includes(latest.state))) {
+        const health=await client.query("SELECT gpu_check FROM studio_scene.worker_status WHERE seen_at>now()-interval '5 minutes'");
+        if(!gpuSummary(health.rows[0]?.gpu_check,Boolean(health.rowCount)).ready){
+          await client.query('ROLLBACK');return res.status(503).json({error:'GPU preflight unavailable. Check the scene worker.'});
+        }
         const duplicate = await client.query(`SELECT 1 FROM studio_scene.jobs j JOIN studio_scene.scenes s ON s.id=j.scene_id
           JOIN studio_scene.projects p ON p.id=s.project_id WHERE p.owner=$1 AND s.fingerprint=$2 AND j.state IN ('Pending','Running') LIMIT 1`,
           [res.locals.owner,project.fingerprint]);
@@ -149,4 +154,3 @@ export function createScenePipelineRouter(identify: Identity) {
   });
   return router;
 }
-
