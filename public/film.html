@@ -6,7 +6,10 @@ strong,h2{color:#7fe3cb}input,textarea,select,button{font:inherit;background:#20
 button{background:#85e7ce;color:#102237;cursor:pointer;font-weight:bold;margin:6px 0}
 textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;background:#182234;border-radius:10px}
 #fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#portrait{padding:14px;background:#162136;border-radius:16px}button:disabled{opacity:.55}
-#environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} </style>
+#environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} select,canvas,video,img,audio{max-width:100%;box-sizing:border-box}fieldset{min-width:0}body{overflow-wrap:anywhere}
+#batch21{display:block;margin:8px 0;color:#9aeed7}
+@media(max-width:540px){#fields{grid-template-columns:minmax(0,1fr)}button{max-width:100%;white-space:normal}}
+</style>
 <strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
@@ -130,6 +133,8 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div id="frameReady" role="status"></div>
 <label>ಮೊದಲ ದೃಶ್ಯ <select id="frameId"></select></label>
 <label>ಎಷ್ಟು ದೃಶ್ಯಗಳು <input type="number" min="1" max="120" value="1" id="frameCount" style="width:90px"></label>
+<button id="all21" type="button">ಆಯ್ದ ಪಾತ್ರದ ಎಲ್ಲ ದೃಶ್ಯಗಳು</button>
+<output id="batch21" aria-live="polite"></output>
 <p id="frameText"></p>
 <small>ಪಾತ್ರಗಳ ವಿವರಣೆ ಮತ್ತು ಚಲನೆಯ ಪಠ್ಯ ಮಾತ್ರ AI ಸೇವೆಗೆ ಹೋಗುತ್ತದೆ. ಮೂಲ ಫೋಟೋ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಮುಖದ ಹೋಲಿಕೆ ವಿಡಿಯೋ ರಫ್ತಿನ ವೇಳೆ ನಡೆಯುತ್ತದೆ. ರಚಿಸಿದ ಚಿತ್ರಗಳು ಸರ್ವರ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</small>
 <div><button id="paint">ಚಿತ್ರ ತಯಾರಿಸಿ</button> <button id="halt" disabled>ಮುಂದಿನ ಚಿತ್ರ ನಿಲ್ಲಿಸಿ</button></div>
