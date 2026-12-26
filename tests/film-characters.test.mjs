@@ -110,3 +110,26 @@ test('voice clone binds to character while original take overrides only one scen
  run("applyOwn.release('c')")
  assert.equal(run('film.scenes[0].voice.name'),'Gagan')
 })
+test('environment ranges, keyword inference and selective reset',()=>{
+ const {get,run}=setup()
+ get('fromShot').value='2';get('toShot').value='4';get('place').value='1'
+ get('setEnv').click()
+ assert.equal(run('film.scenes.filter(s=>s.environment).length'),3)
+ assert.match(run('film.scenes[1].description'),/palace/)
+ get('place').value='0'
+ get('autoEnv').click()
+ assert.match(run('film.scenes[1].description'),/palace/)
+ assert.equal(run('film.scenes[80].environment.daytime'),'night')
+ assert.equal(run('film.scenes[100].environment.place'),'quiet lakeshore')
+ get('undoEnv').click()
+ assert.equal(run('film.scenes.filter(s=>s.environment).length'),117)
+ get('fromShot').value='0';get('setEnv').click()
+ assert.equal(run('film.scenes.filter(s=>s.environment).length'),117)
+})
+test('full length film can apply environment without exceeding video prompt limit',()=>{
+ const {get,run}=setup()
+ get('mins').value='180';get('plan').click()
+ get('landmark').value='ದ'.repeat(100);get('allEnv').click()
+ assert.equal(run('film.scenes.length'),2160)
+ assert.ok(run('film.scenes.every(s=>s.environment&&s.description.length<=1000)'))
+})
