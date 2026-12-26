@@ -24,6 +24,7 @@ export async function initSceneDb() {
           description text NOT NULL, dialogue text NOT NULL, image bytea NOT NULL, mime text NOT NULL,
           fingerprint text NOT NULL
         );
+        ALTER TABLE studio_scene.scenes ADD COLUMN IF NOT EXISTS voice jsonb;
         CREATE TABLE IF NOT EXISTS studio_scene.jobs (
           id uuid PRIMARY KEY, scene_id uuid NOT NULL REFERENCES studio_scene.scenes,
           generation integer NOT NULL, stage integer NOT NULL DEFAULT 0,
@@ -53,3 +54,4 @@ export async function initSceneDb() {
 }
 
 export const sceneStages = ['Story', 'Image', 'Audio', 'Motion', 'Lip Sync', 'Render', 'Preview'] as const;
+
