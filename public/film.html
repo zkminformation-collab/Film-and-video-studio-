@@ -15,6 +15,14 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <section id="portrait">
 <h2>ನೈಜ ಪಾತ್ರ ಚಿತ್ರ • Realistic Character</h2>
 <label>ಪಾತ್ರ <select id="person"></select></label>
+<h2>ಕನ್ನಡ ಧ್ವನಿ</h2>
+<label>ಮೂಲ ಧ್ವನಿ <select id="speakerVoice"><option value="Gagan">ಗಗನ್</option><option value="Sapna">ಸಪ್ನಾ</option></select></label>
+<label style="display:block">ಮಾತಿನ ವೇಗ <input type="range" id="speechRate" min="-20" max="20" value="0"><output id="rateText"></output></label>
+<label style="display:block">ಧ್ವನಿಯ ಎತ್ತರ <input type="range" id="speechPitch" min="-15" max="15" value="0"><output id="pitchText"></output></label>
+<label>ಮಾದರಿ ಮಾತು <input style="width:100%" id="voiceLine" maxlength="160" value="ನಮ್ಮ ಪ್ರಯಾಣ ಈಗ ಆರಂಭವಾಗುತ್ತದೆ."></label>
+<button id="listenVoice">ಧ್ವನಿ ಕೇಳಿ</button>
+<div role="status" id="voiceMessage"></div>
+<audio style="max-width:100%" id="voiceAudio" controls hidden></audio>
 <div id="fields"></div>
 <label>ಚಿತ್ರದ ಸೇವೆ <select id="engine"><option value="openai">OpenAI</option><option value="flux">FLUX</option><option value="stability">Stability AI</option></select></label>
 <p>AI ಚಿತ್ರಕ್ಕಾಗಿ ಪಾತ್ರದ ವಿವರಗಳನ್ನು ಸರ್ವರ್‌ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಸೇವಾ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ನಿಮ್ಮ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಅದು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ ಮತ್ತು JSON ಪ್ರತಿಯಲ್ಲಿ ಸೇರುತ್ತದೆ.</p>
@@ -42,10 +50,10 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆಗೆ ಮಾತ್ರ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
 </section>
 <h2>ಕಥೆ ಮತ್ತು ಸಂಭಾಷಣೆ</h2>
-ಪ್ರತಿ ಸಾಲಿಗೆ ಪಾತ್ರಗಳ ಸಂಖ್ಯೆ | ದೃಶ್ಯ | ಕನ್ನಡ ಸಂಭಾಷಣೆ. ಪ್ರತ್ಯೇಕ ದೃಶ್ಯದಲ್ಲಿ ಚಲನೆ ಬದಲಿಸಲು ಉದಾಹರಣೆ <code>1:run,3:guard</code>. ಆಯ್ಕೆಗಳು <code>idle, walk, run, guard, strike</code>.
+ಪ್ರತಿ ಸಾಲಿಗೆ ಪಾತ್ರಗಳ ಸಂಖ್ಯೆ | ದೃಶ್ಯ | ಕನ್ನಡ ಸಂಭಾಷಣೆ | ಮಾತನಾಡುವ ಪಾತ್ರದ ಸಂಖ್ಯೆ. ಕೊನೆಯ ಸಂಖ್ಯೆ ಬಿಟ್ಟರೆ ಮೊದಲ ಪಾತ್ರ ಮಾತನಾಡುತ್ತದೆ. ಪ್ರತ್ಯೇಕ ದೃಶ್ಯದಲ್ಲಿ ಚಲನೆ ಬದಲಿಸಲು ಉದಾಹರಣೆ <code>1:run,3:guard</code>. ಆಯ್ಕೆಗಳು <code>idle, walk, run, guard, strike</code>.
 <textarea rows="10" id="scriptBox">1,3|ನಾಲ್ಕು ಬಿಳಿ ಕುದುರೆಗಳ ರಥ ಎರಡು ಸೇನೆಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ|ಕೃಷ್ಣಾ, ರಥವನ್ನು ನಡುವೆ ನಿಲ್ಲಿಸು.
 1,11,12|ಅರ್ಜುನ ಎದುರಿನ ಗುರುಗಳನ್ನು ನೋಡಿ ಬಿಲ್ಲು ಕೆಳಗಿಡುತ್ತಾನೆ|ನನ್ನವರ ಮೇಲೆ ಹೇಗೆ ಬಾಣ ಬಿಡಲಿ?
-1,3|ಕೃಷ್ಣ ಕಡಿವಾಣ ಹಿಡಿದು ಅರ್ಜುನನತ್ತ ತಿರುಗುತ್ತಾನೆ|ಪಾರ್ಥ, ನಿನ್ನ ಕರ್ತವ್ಯವನ್ನು ಅರಿತು ನಡೆ.
+1,3|ಕೃಷ್ಣ ಕಡಿವಾಣ ಹಿಡಿದು ಅರ್ಜುನನತ್ತ ತಿರುಗುತ್ತಾನೆ|ಪಾರ್ಥ, ನಿನ್ನ ಕರ್ತವ್ಯವನ್ನು ಅರಿತು ನಡೆ.|3
 2,5|ಭೀಮನಿಗೆ ದ್ರೌಪದಿಯ ಮಾತು ನೆನಪಾಗುತ್ತದೆ|ಸಭೆಯಲ್ಲಿ ನಡೆದ ಅನ್ಯಾಯ ನೆನಪಿದೆಯೇ?
 9,10,15|ಕೌರವ ಶಿಬಿರದ ಮುಂದೆ ಧ್ವಜಗಳು ಹಾರುತ್ತವೆ|ಸೇನೆಯನ್ನು ಸಜ್ಜುಗೊಳಿಸಿ.
 6,7,8|ಪಾಂಡವರು ಸೇನೆಯ ಎರಡೂ ಬದಿಗಳನ್ನು ಕಾಯುತ್ತಾರೆ|ನಾವು ಒಟ್ಟಾಗಿ ನಿಲ್ಲೋಣ.
@@ -99,19 +107,21 @@ function build(){
  const count=minutes*12
  if(!title||!Number.isInteger(minutes)||minutes<1||minutes>180||cast.length>20||cast.some(x=>!x||x.length>40)||new Set(cast).size!==cast.length)throw Error('ಹೆಸರು, 1–180 ನಿಮಿಷ ಮತ್ತು 1–20 ಪ್ರತ್ಯೇಕ ಪಾತ್ರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.')
  const beats=el('scriptBox').value.trim().split(/\n+/).map((row,i)=>{
- const [ids,action,voice,extra]=row.split('|').map(s=>s.trim()),entries=ids.split(',').map(v=>v.trim().split(':')),roles=entries.map(v=>Number(v[0]))
+ const [ids,action,voice,speaker,extra]=row.split('|').map(s=>s.trim()),entries=ids.split(',').map(v=>v.trim().split(':')),roles=entries.map(v=>Number(v[0]))
  if(entries.some(v=>v.length>2||(v.length===2&&!['idle','walk','run','guard','strike'].includes(v[1])))||new Set(roles).size!==roles.length)throw Error('ಸಾಲು '+(i+1)+' ಪಾತ್ರ ಮತ್ತು ಚಲನೆ ಪರಿಶೀಲಿಸಿ.')
  if(extra!==undefined||!action||action.length>350||!/[\u0c80-\u0cff]/.test(voice||'')||voice.length>160||roles.some(n=>!Number.isInteger(n)||!cast[n-1]))throw Error('ಸಾಲು '+(i+1)+' ಪರಿಶೀಲಿಸಿ.')
- return {roles,action,voice,actions:entries.map(v=>v[1])}
+ const speakerId=speaker===undefined?roles[0]:Number(speaker)
+ if(!roles.includes(speakerId))throw Error('ಸಾಲು '+(i+1)+' ಮಾತನಾಡುವ ಪಾತ್ರ ದೃಶ್ಯದಲ್ಲಿ ಇರಬೇಕು.')
+ return {roles,action,voice,speakerId,actions:entries.map(v=>v[1])}
  })
  if(beats.length>count)throw Error('ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಹೆಚ್ಚು. ಅವಧಿ ಹೆಚ್ಚಿಸಿ.')
  const locks=cast.filter(name=>profile(name).faceLocked)
  const shots=['wide establishing view','tracking shot','hands and props','over shoulder','face close-up','reaction','low angle','side profile','environment detail','slow pullback']
- return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name)})),scenes:Array.from({length:count},(_,i)=>{
+ return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name),voice:{...voiceFor(name)}})),scenes:Array.from({length:count},(_,i)=>{
  const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
  const motions=sceneMotion(b.roles,cast)
  motions.forEach((m,n)=>{if(b.actions[n])m.action=b.actions[n]})
- return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),dialogue:j===0?b.voice:''}
+ return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...voiceFor(cast[b.speakerId-1])}:null,dialogue:j===0?b.voice:''}
  })}
 }
 function syncFrames(){
@@ -123,7 +133,7 @@ function stop(){queue=[];el('player').removeAttribute('src');el('player').load()
 function show(){
  stop();const rows=selected();syncFrames()
  el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
- el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+s.dialogue);return d}))
+ el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
 }
 el('plan').onclick=()=>{
  try{film=build();el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
@@ -161,7 +171,7 @@ function refresh(){
  img.src=p.image;link.href=p.image;link.download=name+(p.image.startsWith('data:')?'.jpg':'')
  link.hidden=false
  }
- el('photo').value='';lockState();syncBody()
+ el('photo').value='';lockState();syncBody();syncVoice()
 }
 function syncNames(){
  const last=person.value
@@ -263,6 +273,25 @@ function currentMotion(){
  const p=profile(person.value)
  return p.motion??={action:'idle',speed:1,turn:0,file:'',clip:''}
 }
+function voiceFor(name){
+ const p=profile(name)
+ const pos=Math.max(0,el('castBox').value.split(',').findIndex(v=>v.trim()===name))
+ return p.voice??={name:p.gender==='ಮಹಿಳೆ'?'Sapna':'Gagan',rate:(pos%5-2)*4,pitch:(Math.floor(pos/5)-1)*4}
+}
+function syncVoice(){
+ const voice=voiceFor(person.value)
+ el('speakerVoice').value=voice.name
+ el('speechRate').value=voice.rate
+ el('speechPitch').value=voice.pitch
+ el('rateText').textContent=voice.rate+'%'
+ el('pitchText').textContent=voice.pitch+'%'
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('voice-change'))
+}
+for(const id of ['speakerVoice','speechRate','speechPitch'])el(id).oninput=()=>{
+ profile(person.value).voice={name:el('speakerVoice').value,rate:Number(el('speechRate').value),pitch:Number(el('speechPitch').value)}
+ syncVoice();changed()
+}
+if(typeof window!=='undefined')window.voiceSample=()=>({text:el('voiceLine').value.trim(),voice:{...voiceFor(person.value)}})
 function syncBody(){
  const m=currentMotion()
  for(const id of ['action','speed','turn'])el(id).value=String(m[id])
