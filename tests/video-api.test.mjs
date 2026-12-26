@@ -29,3 +29,10 @@ test('stop before queued work and resume an unsubmitted project',async()=>{
  await queueScene(api,[{fingerprint:'same',state:null,id}],prepared,()=>true)
  assert.deepEqual(calls,['','/'+id+'/generate'])
 })
+test('first-person narrator keeps voice without animating somebody else',()=>{
+ const shot={...row,povId:1,speakerId:1,roles:[1,3],dialogue:'ನಿಲ್ಲಿಸು'}
+ validateBatch(film,[shot])
+ const lipSync={speakerId:1,x:0.4,y:0.5}
+ assert.throws(()=>validateBatch(film,[{...shot,lipSync}]),/POV/)
+ validateBatch(film,[{...shot,povId:3,lipSync}])
+})
