@@ -1,3 +1,4 @@
+import { silentTrack } from './silence.ts';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -42,7 +43,7 @@ async function advance(job: Job) {
   if (job.stage === 1) {
     await put('reference', job.image, job.mime);
   } else if (job.stage === 2) {
-    await put('voice.wav', await azureVoice(job.dialogue), 'audio/wav');
+    await put('voice.wav', job.dialogue ? await azureVoice(job.dialogue) : silentTrack(), 'audio/wav');
   } else if (job.stage === 3) {
     if (job.data.motionStarted && Date.now()-job.data.motionStarted > 15*60_000) throw new Error('Replicate prediction timed out. Check its status before regenerating.');
     if (job.prediction_id === 'submitting') throw new Error('Video submission outcome is unknown. Check Replicate before regenerating.');
@@ -81,7 +82,7 @@ async function advance(job: Job) {
           !result.streams?.some((s: {codec_name: string; sample_rate: string}) => s.codec_name === 'aac' && s.sample_rate === '48000')) {
         throw new Error('Rendered MP4 did not pass stream verification.');
       }
-      const srt = '1\n00:00:00,000 --> 00:00:0' + Math.min(4, Math.floor(voiceLength)) + ',' +
+      const srt = !job.dialogue ? '' : '1\n00:00:00,000 --> 00:00:0' + Math.min(4, Math.floor(voiceLength)) + ',' +
         (voiceLength >= 5 ? '999' : String(Math.floor(voiceLength % 1 * 1000)).padStart(3,'0')) + '\n' + job.dialogue + '\n';
       await Promise.all([put('scene.mp4', await readFile(output), 'video/mp4'), put('scene.srt', Buffer.from(srt), 'application/x-subrip')]);
     } finally {
@@ -141,3 +142,4 @@ for (;;) {
     ) INSERT INTO studio_scene.error_logs(job_id,stage,message) SELECT id,stage,$4 FROM failed`, [job.id,lease,terminal,safe]);
   }
 }
+
