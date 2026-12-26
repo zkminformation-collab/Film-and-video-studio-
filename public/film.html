@@ -85,6 +85,8 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <button id="plan">ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ</button> <button id="save">JSON ಉಳಿಸಿ</button>
 <p id="statusBox" role="status"></p>
 <select id="role" aria-label="ಪಾತ್ರ"></select>
+<label><input id="pov" type="checkbox"> 15 • AI ದೃಷ್ಟಿಕೋನ (POV)</label>
+<div role="status" id="povNote"></div>
 <section id="environment" style="padding:14px;background:#162136;border-radius:16px;margin:12px 0">
 <h2>ಹಿನ್ನೆಲೆ ಮತ್ತು ಪರಿಸರ</h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px">
@@ -269,10 +271,48 @@ function syncFrames(){
  if(typeof window!=='undefined')window.dispatchEvent(new Event('frame-plan'))
 }
 if(typeof window!=='undefined')window.framePlan=()=>({film,rows:film?selected():[]})
+function povShot(scene,cast,id){
+ const others=scene.roles.filter(n=>n!==id)
+ const target=others.includes(scene.speakerId)?scene.speakerId:others[0]
+ const movement=scene.motions?.find(m=>m.id===id)?.action
+ const camera={walk:'Gentle walking sway',run:'Controlled running bounce',strike:'Follow the hand motion',guard:'Hands low in a defensive stance'}[movement]||'Subtle breathing motion'
+ const description=[
+  'Photorealistic first-person shot through the eyes of '+cast[id-1]+'. Never show the viewer’s face or full body. No external camera, cuts or text.',
+  camera+'. '+(target?'Look toward '+cast[target-1]+'.':'Look forward into the scene.'),
+  scene.speakerId===id?'Viewer speaks off camera.':'',
+  'Visible cast: '+(others.map(n=>cast[n-1]).join(', ')||'none')+'.',
+  scene.environment?.cue?.slice(0,140),scene.action
+ ].filter(Boolean).join(' ')
+ if(description.length>1000)throw Error(scene.id+' • ದೃಶ್ಯದ ವಿವರಣೆ ಚಿಕ್ಕದಾಗಿಸಿ.')
+ const {still,videoProjectId,lipSync,...base}=scene
+ return {...base,povId:id,description}
+}
+let sourceFilm
+const views=new Map()
+function updateView(){
+ if(!film)return
+ if(!film.povId&&sourceFilm!==film){sourceFilm=film;views.clear()}
+ const id=+el('role').value
+ const note=el('povNote')
+ if(!el('pov').checked||!id){
+  film=sourceFilm
+  note.textContent=el('pov').checked?'ಒಂದು ಪಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ.':''
+  return
+ }
+ try{
+  if(!views.has(id)){
+   const scenes=sourceFilm.scenes.map(s=>s.roles.includes(id)?povShot(s,sourceFilm.cast,id):s)
+   views.set(id,{...sourceFilm,povId:id,scenes})
+  }
+  film=views.get(id)
+  note.textContent=film.cast[id-1]+' • '+selected().length+' ದೃಶ್ಯಗಳು • '+(selected().length?'AI ಚಿತ್ರ ರಚಿಸಿ, ನಂತರ ವಿಡಿಯೋ ರಚಿಸಿ.':'ಈ ಪಾತ್ರಕ್ಕೆ ದೃಶ್ಯಗಳಿಲ್ಲ.')
+ }catch(err){film=sourceFilm;el('pov').checked=false;note.textContent=err.message}
+}
+el('pov').onchange=()=>{if(film)show()}
 function selected(){return film.scenes.filter(s=>!+el('role').value||s.roles.includes(+el('role').value))}
 function stop(){queue=[];el('player').removeAttribute('src');el('player').load();if(url)URL.revokeObjectURL(url)}
 function show(){
- stop();const rows=selected();syncFrames()
+ stop();updateView();const rows=selected();syncFrames()
  el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
  el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ')+(s.environment?' • '+Object.keys(settings).map(key=>settings[key].find(v=>v[1]===s.environment[key])?.[0]).join(' / '):'');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
 }
