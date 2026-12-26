@@ -58,6 +58,21 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <button id="plan">ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ</button> <button id="save">JSON ಉಳಿಸಿ</button>
 <p id="statusBox" role="status"></p>
 <select id="role" aria-label="ಪಾತ್ರ"></select>
+<section id="frames" style="margin:18px 0;background:#162136;padding:14px;border-radius:16px">
+<h2>ದೃಶ್ಯಗಳ AI ಚಿತ್ರಗಳು</h2>
+<label>ಸೇವೆ <select id="frameEngine"><option value="openai">OpenAI</option><option value="flux">FLUX</option><option value="stability">Stability AI</option></select></label>
+<button id="serviceCheck">ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ</button>
+<div id="frameReady" role="status"></div>
+<label>ಮೊದಲ ದೃಶ್ಯ <select id="frameId"></select></label>
+<label>ಎಷ್ಟು ದೃಶ್ಯಗಳು <input type="number" min="1" max="120" value="1" id="frameCount" style="width:90px"></label>
+<p id="frameText"></p>
+<small>ಪಾತ್ರಗಳ ವಿವರಣೆ ಮತ್ತು ಚಲನೆಯ ಪಠ್ಯ ಮಾತ್ರ AI ಸೇವೆಗೆ ಹೋಗುತ್ತದೆ. ಮೂಲ ಫೋಟೋ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಮುಖದ ಹೋಲಿಕೆ ವಿಡಿಯೋ ರಫ್ತಿನ ವೇಳೆ ನಡೆಯುತ್ತದೆ. ರಚಿಸಿದ ಚಿತ್ರಗಳು ಸರ್ವರ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</small>
+<div><button id="paint">ಚಿತ್ರ ತಯಾರಿಸಿ</button> <button id="halt" disabled>ಮುಂದಿನ ಚಿತ್ರ ನಿಲ್ಲಿಸಿ</button></div>
+<progress id="progress" value="0" max="1" style="width:100%"></progress>
+<div role="status" id="imageNote">ಚಿತ್ರ ಸೇವೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
+<img id="still" hidden style="width:100%;border-radius:8px" alt="ಆಯ್ದ ದೃಶ್ಯದ ಚಿತ್ರ">
+<button id="jpg" disabled>JPG ಉಳಿಸಿ</button> <button id="archive" disabled>ಆಯ್ದ ಚಿತ್ರಗಳ ZIP ಉಳಿಸಿ</button>
+</section>
 <h2>ಸ್ಥಳೀಯ MP4 ವೀಕ್ಷಣೆ</h2>
 ಕ್ರಮವಾಗಿ 0001.mp4, 0002.mp4 ಹೀಗೆ ಕ್ಲಿಪ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
 <input id="files" type="file" multiple accept="video/mp4"><video controls playsinline id="player"></video>
@@ -87,10 +102,14 @@ function build(){
  return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),dialogue:j===0?b.voice:''}
  })}
 }
+function syncFrames(){
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('frame-plan'))
+}
+if(typeof window!=='undefined')window.framePlan=()=>({film,rows:film?selected():[]})
 function selected(){return film.scenes.filter(s=>!+el('role').value||s.roles.includes(+el('role').value))}
 function stop(){queue=[];el('player').removeAttribute('src');el('player').load();if(url)URL.revokeObjectURL(url)}
 function show(){
- stop();const rows=selected()
+ stop();const rows=selected();syncFrames()
  el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
  el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+s.dialogue);return d}))
 }
@@ -98,7 +117,7 @@ el('plan').onclick=()=>{
  try{film=build();el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
  catch(e){el('statusBox').textContent=e.message}
 }
-for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{film=null;stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
+for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
 el('role').onchange=show
 el('save').onclick=()=>{if(!film)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film,null,2)],{type:'application/json'}));a.download='film.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 function next(){if(!queue.length)return;if(url)URL.revokeObjectURL(url);el('player').src=url=URL.createObjectURL(queue.shift());el('player').play().catch(()=>el('statusBox').textContent='ವಿಡಿಯೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.')}
@@ -117,7 +136,7 @@ function profile(name){
 }
 const person=el('person'),notice=el('notice')
 function changed(){
- film=null;stop();el('list').replaceChildren();el('role').replaceChildren()
+ film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren()
  el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'
 }
 function refresh(){
@@ -260,4 +279,4 @@ person.onchange=refresh
 el('castBox').addEventListener('input',syncNames)
 syncNames()
 el('plan').click()
-</script><script type="module" src="/film-motion.js"></script></html>
+</script><script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
