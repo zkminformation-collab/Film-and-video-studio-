@@ -1,5 +1,6 @@
 // Node 22+, ffmpeg, ffprobe. Run from a private directory per film.
 // node scripts/film-batch.mjs film.json [--render] [--role=1]
+import {fileURLToPath} from 'node:url'
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {setTimeout as wait} from 'node:timers/promises'
@@ -14,6 +15,22 @@ check(rows.length,'Empty selection')
 const output=role===undefined?'film.mp4':'role-'+Number(role)+'.mp4'
 check(!fs.existsSync(output),'Output already exists')
 const missing=rows.filter(s=>!fs.existsSync(s.id+'.mp4'))
+const people=(film.characters||[]).filter(p=>p.faceLocked)
+const locked=people.map(p=>p.id)
+check(JSON.stringify(locked)===JSON.stringify(film.lockedRoles||[]),'Lock list changed. Export a fresh project.')
+for(const p of people)check(Number.isInteger(p.id)&&p.id>0&&film.cast[p.id-1]===p.name&&p.image,'Invalid locked character')
+const checks=rows.map(s=>{
+ const ids=[...new Set(s.roles.filter(n=>locked.includes(n)))]
+ return {ids,path:s.id+(missing.includes(s)?'.jpg':'.mp4')}
+}).filter(x=>x.ids.length)
+function verifyFaces(items){
+ if(!items.length)return
+ const selectedPeople=people.filter(p=>items.some(x=>x.ids.includes(p.id)))
+ execFileSync('python3',[fileURLToPath(new URL('./face_lock.py',import.meta.url))],{
+  input:JSON.stringify({people:selectedPeople,checks:items}),stdio:['pipe','inherit','inherit']
+ })
+}
+verifyFaces(checks)
 if(missing.length){
  const {STUDIO_URL,STUDIO_TOKEN,MAX_NEW_SCENES}=process.env
  check(process.argv.includes('--render')&&STUDIO_TOKEN&&Number(MAX_NEW_SCENES)>=missing.length,'Missing clips. Remote rendering disabled or over limit.')
@@ -54,6 +71,8 @@ if(missing.length){
   const tmp=s.id+'.part'
   fs.writeFileSync(tmp,new Uint8Array(await response.arrayBuffer()))
   probe(tmp,5)
+  const lock=checks.find(c=>c.path===s.id+'.jpg')
+  if(lock)verifyFaces([{...lock,path:tmp}])
   fs.renameSync(tmp,s.id+'.mp4')
  }
 }
