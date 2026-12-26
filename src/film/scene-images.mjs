@@ -14,13 +14,13 @@ function signature(film,row){
 }
 const chosen=()=>state().rows.find(row=>row.id===pick.value)
 function lipControls(){
- const row=chosen(),enabled=!!(row?.dialogue&&row?.still)
+ const row=chosen(),offscreen=!!row?.povId&&row.povId===row.speakerId,enabled=!!(row?.dialogue&&row?.still&&!offscreen)
  const toggle=$('lipToggle'),marker=$('lipMark')
  toggle.disabled=running||!enabled
  toggle.checked=!!row?.lipSync
  marker.hidden=true
  const who=row?.speakerId?state().film.cast[row.speakerId-1]:''
- $('lipInfo').textContent=!row?.dialogue?'ಮೌನ ದೃಶ್ಯ':!enabled?'ಮೊದಲು ಚಿತ್ರ ರಚಿಸಿ.':
+ $('lipInfo').textContent=!row?.dialogue?'ಮೌನ ದೃಶ್ಯ':offscreen?'ಈ ಪಾತ್ರದ ಕಣ್ಣಿನಿಂದ ದೃಶ್ಯ ಕಾಣುತ್ತದೆ. ಧ್ವನಿ ಮಾತ್ರ, ಮುಖಕ್ಕೆ ಲಿಪ್ ಸಿಂಕ್ ಅಗತ್ಯವಿಲ್ಲ.':!enabled?'ಮೊದಲು ಚಿತ್ರ ರಚಿಸಿ.':
   who+' • '+(!toggle.checked?'Lip Sync ಆಫ್':row.lipSync.x!=null?'ಮುಖ ಗುರುತಿಸಲಾಗಿದೆ':row.roles.length===1?'ಸ್ವಯಂಚಾಲಿತ ಮುಖ ಆಯ್ಕೆ':'ಚಿತ್ರದಲ್ಲಿ ಮುಖವನ್ನು ಗುರುತಿಸಿ')
  if(toggle.checked&&row.lipSync.x!=null){
   marker.style.left=row.lipSync.x*100+'%';marker.style.top=row.lipSync.y*100+'%';marker.hidden=false
@@ -28,7 +28,7 @@ function lipControls(){
 }
 $('lipToggle').onchange=()=>{
  const row=chosen()
- if(!row?.dialogue||!row.still)return
+ if(!row?.dialogue||!row.still||row.povId===row.speakerId)return
  if($('lipToggle').checked)row.lipSync={speakerId:row.speakerId,x:null,y:null}
  else delete row.lipSync
  delete row.videoProjectId
@@ -47,6 +47,10 @@ function refresh(){
  syncEffects();lipControls()
  const row=state().rows.find(r=>r.id===pick.value)
  const list=selection(),ready=list.filter(r=>r.still)
+ const total=state().rows.length
+ $('all21').disabled=running||!total||total>120
+ $('all21').textContent='ಎಲ್ಲ '+total+' ದೃಶ್ಯಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ'
+ $('batch21').textContent=total>120?'ಒಮ್ಮೆ ಗರಿಷ್ಠ 120 ದೃಶ್ಯಗಳು. ಮೊದಲ ದೃಶ್ಯ ಮತ್ತು ಸಂಖ್ಯೆ ಆಯ್ಕೆ ಮಾಡಿ.':list.length+' / '+total+' ದೃಶ್ಯಗಳು • '+list.length*5+' ಸೆಕೆಂಡು'
  $('frameText').textContent=row?.description||'ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.'
  $('still').hidden=!row?.still
  if(row?.still)$('still').src=row.still.url
@@ -64,6 +68,7 @@ function reset(){
   const existing=completed.get(row.id)
   if(existing&&existing.key===signature(film,row))row.still=existing.image
  }
+ if(+count.value>rows.length)count.value=String(rows.length||1)
  pick.replaceChildren(...rows.map(r=>new Option(r.id+' • '+r.roles.map(n=>film.cast[n-1]).join(', '),r.id)))
  $('progress').value=0;refresh()
 }
@@ -151,6 +156,11 @@ async function save(zip){
 }
 $('jpg').onclick=()=>save(false)
 $('archive').onclick=()=>save(true)
+$('all21').onclick=()=>{
+ const rows=state().rows
+ if(!rows.length||rows.length>120||running)return
+ pick.value=rows[0].id;count.value=String(rows.length);refresh()
+}
 pick.onchange=count.oninput=refresh
 window.addEventListener('frame-plan',reset)
 reset()
@@ -182,3 +192,4 @@ $('makePlate').onclick=async()=>{
  }catch(e){status.textContent=e.message}
  finally{controls.forEach(e=>e.disabled=false);busy(false)}
 }
+
