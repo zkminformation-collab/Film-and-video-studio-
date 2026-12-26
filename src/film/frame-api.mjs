@@ -1,7 +1,7 @@
 const labels={openai:'OpenAI (',flux:'Black Forest Labs (',stability:'Stability AI ('}
 export function requestFor(film,scene,provider){
  if(!Object.hasOwn(labels,provider))throw Error('ಸೇವೆ ಆಯ್ಕೆ ಮಾಡಿ.')
- const people=scene.roles.map(id=>{
+ const people=scene.roles.filter(id=>id!==scene.povId).map(id=>{
   const p=film.characters[id-1]
   return [p.name,p.gender,p.age,p.body,p.skin,p.hair,p.eyes,p.clothes,p.expression].filter(Boolean).join(', ')
  })
