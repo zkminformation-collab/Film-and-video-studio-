@@ -13,7 +13,7 @@ export function validateBatch(film,rows){
 export async function prepareVideo(film,row,blob){
  if(blob.type!=='image/jpeg'||!blob.size||blob.size>2097152)throw Error('JPEG ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ.')
  const description=row.description.trim(),dialogue=row.dialogue.trim().replace(/\s+/g,' ')
- const voice=dialogue&&row.voice?{name:row.voice.name,rate:row.voice.rate,pitch:row.voice.pitch}:undefined
+ const voice=dialogue&&row.voice?row.voice.id?{name:row.voice.name,id:row.voice.id}:{name:row.voice.name,rate:row.voice.rate,pitch:row.voice.pitch}:undefined
  const lipSync=row.lipSync?{speakerId:row.speakerId,x:row.lipSync.x,y:row.lipSync.y}:undefined
  const bytes=await new Blob([blob,JSON.stringify(lipSync?[description,dialogue,voice??null,lipSync]:voice?[description,dialogue,voice]:[description,dialogue])]).arrayBuffer()
  const hash=await crypto.subtle.digest('SHA-256',bytes)
