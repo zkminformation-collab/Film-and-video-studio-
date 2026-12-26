@@ -1,3 +1,4 @@
+import {targetFor, type Target} from './lipSync.ts';
 import { azureVoice, readVoice, type Voice } from './voice.ts';
 import express from 'express';
 import { createHash, randomUUID } from 'node:crypto';
@@ -45,6 +46,13 @@ export function createScenePipelineRouter(identify: Identity) {
     if (dialogue && req.body?.voice != null) {
       try { voice = readVoice(req.body.voice); } catch { return res.sendStatus(400); }
     }
+    let target: Target | null = null;
+    if(req.body?.lipSync != null){
+      if(!dialogue)return res.sendStatus(400);
+      try{target=targetFor(req.body.lipSync)}catch{return res.sendStatus(400)}
+      const ready=await res.locals.db.query("SELECT 1 FROM studio_scene.worker_status WHERE sync_ready AND seen_at>now()-interval '5 minutes'").catch(()=>null);
+      if(!ready?.rowCount)return res.status(503).json({error:'Lip Sync worker unavailable.'});
+    }
     let file;
     try {
       if (typeof req.body?.image !== 'string' || req.body.image.length > 2_800_000) throw new Error();
@@ -56,10 +64,10 @@ export function createScenePipelineRouter(identify: Identity) {
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
       const id = randomUUID(), scene = randomUUID();
-      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify(voice ? [description,dialogue,voice] : [description,dialogue])).digest('hex');
+      const fingerprint = createHash('sha256').update(file.bytes).update(JSON.stringify(target ? [description,dialogue,voice,target] : voice ? [description,dialogue,voice] : [description,dialogue])).digest('hex');
       await db.query(`WITH p AS (INSERT INTO studio_scene.projects(id,owner,title) VALUES ($1,$2,$3) RETURNING id)
-        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint,voice)
-        SELECT $4,id,$5,$6, $7,$8,$9,$10::jsonb FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint,voice]);
+        INSERT INTO studio_scene.scenes(id,project_id,description,dialogue,image,mime,fingerprint,voice,lip_sync)
+        SELECT $4,id,$5,$6, $7,$8,$9,$10::jsonb,$11::jsonb FROM p`, [id,res.locals.owner,title,scene,description,dialogue,file.bytes,file.mime,fingerprint,voice,target]);
       res.status(201).json({id});
     } catch (error) { next(error); }
   });
@@ -67,14 +75,14 @@ export function createScenePipelineRouter(identify: Identity) {
   router.get('/projects', async (_req,res,next) => {
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
-      const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,s.fingerprint,
+      const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,s.fingerprint,s.lip_sync,
         COALESCE((SELECT json_agg(log) FROM (SELECT stage,message,created_at FROM studio_scene.error_logs
           WHERE job_id=j.id ORDER BY id DESC LIMIT 20) log),'[]') AS errors
         FROM studio_scene.projects p JOIN studio_scene.scenes s ON s.project_id=p.id
         LEFT JOIN LATERAL (SELECT * FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
         WHERE p.owner=$1 ORDER BY p.id DESC`, [res.locals.owner]);
-      const worker = await db.query("SELECT 1 FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
-      res.json({projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount)});
+      const worker = await db.query("SELECT sync_ready FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
+      res.json({projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount), syncReady: Boolean(worker.rows[0]?.sync_ready)});
     } catch (error) { next(error); }
   });
 
