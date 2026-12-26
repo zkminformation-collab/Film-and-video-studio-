@@ -59,6 +59,33 @@ export function createScenePipelineRouter(identify: Identity) {
     finally{store?.close();joining.delete(owner)}
   });
 
+  router.get('/backups',async (_req,res,next)=>{
+    try{
+      const {rows}=await res.locals.db.query(`SELECT id,created,left(data->'fields'->>0,80) AS title
+        FROM studio_scene.backups WHERE owner=$1 ORDER BY created DESC,id DESC LIMIT 50`,[res.locals.owner]);
+      res.json(rows);
+    }catch(error){next(error)}
+  });
+  router.get('/backups/:id',async (req,res,next)=>{
+    if(!/^[0-9a-f-]{36}$/.test(req.params.id))return res.sendStatus(400);
+    try{
+      const {rows}=await res.locals.db.query('SELECT data FROM studio_scene.backups WHERE owner=$1 AND id=$2',[res.locals.owner,req.params.id]);
+      if(!rows.length)return res.sendStatus(404);
+      res.json(rows[0].data);
+    }catch(error){next(error)}
+  });
+  router.post('/backups',async (req,res,next)=>{
+    const data=req.body;
+    if(data?.version!==19||!Array.isArray(data.fields)||data.fields.length!==4||
+       !data.fields.every((v:unknown)=>typeof v==='string')||!['people','env','fx'].every(k=>Array.isArray(data[k])))return res.sendStatus(400);
+    const json=JSON.stringify(data);
+    if(Buffer.byteLength(json)>1000000)return res.sendStatus(413);
+    try{
+      const id=randomUUID();
+      await res.locals.db.query('INSERT INTO studio_scene.backups(id,owner,data) VALUES ($1,$2,$3::jsonb)',[id,res.locals.owner,json]);
+      res.status(201).json({id});
+    }catch(error){next(error)}
+  });
   mountVoices(router);
   router.post('/voice-preview', async (req,res) => {
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
