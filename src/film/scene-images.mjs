@@ -1,0 +1,122 @@
+import JSZip from 'jszip'
+import {requestFor,parseFrame,range} from './frame-api.mjs'
+const $=id=>document.getElementById(id)
+const note=$('imageNote'),pick=$('frameId'),engine=$('frameEngine'),count=$('frameCount')
+const state=()=>window.framePlan()
+const selection=()=>range(state().rows,pick.value,Number(count.value))
+let running=false,cancel=false
+// Retain successful frames across edits in this tab, only for an identical shot.
+const completed=new Map()
+function signature(film,row){
+ return JSON.stringify(requestFor(film,row,'openai'))
+}
+function refresh(){
+ const row=state().rows.find(r=>r.id===pick.value)
+ const list=selection(),ready=list.filter(r=>r.still)
+ $('frameText').textContent=row?.description||'ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.'
+ $('still').hidden=!row?.still
+ if(row?.still)$('still').src=row.still.url
+ else $('still').removeAttribute('src')
+ $('jpg').disabled=running||!row?.still
+ $('archive').disabled=running||!ready.length
+ $('paint').disabled=running||list.length===ready.length
+ $('paint').textContent='ಚಿತ್ರ ತಯಾರಿಸಿ ('+(list.length-ready.length)+')'
+ note.textContent=list.length?ready.length+' / '+list.length+' ಚಿತ್ರಗಳು ಲಭ್ಯ. '+(row?.still?.provider||''):'ಲಭ್ಯವಿರುವ ದೃಶ್ಯಗಳ ಸಂಖ್ಯೆಯನ್ನು ಪರಿಶೀಲಿಸಿ (1–120).'
+}
+function reset(){
+ if(running)cancel=true
+ const {film,rows}=state()
+ if(film&&completed.size)for(const row of film.scenes){
+  const existing=completed.get(row.id)
+  if(existing&&existing.key===signature(film,row))row.still=existing.image
+ }
+ pick.replaceChildren(...rows.map(r=>new Option(r.id+' • '+r.roles.map(n=>film.cast[n-1]).join(', '),r.id)))
+ $('progress').value=0;refresh()
+}
+function busy(flag){
+ running=flag
+ for(const node of [engine,pick,count,$('serviceCheck'),$('plan'),$('role')])node.disabled=flag
+ $('halt').disabled=!flag
+ refresh()
+}
+async function check(provider){
+ const res=await fetch('/api/images/library?folder=Film%20Scenes&projectId=__provider_check__',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(!res.ok)throw Error('Studio HTTP '+res.status)
+ const data=await res.json()
+ if(!data.success||data.providers?.[provider]?.configured!==true)throw Error('ಆಯ್ದ ಸೇವೆಯ API ಕೀ ಸರ್ವರ್‌ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ.')
+ $('frameReady').textContent='ಸರ್ವರ್‌ನಲ್ಲಿ ಆಯ್ದ ಸೇವೆಯ ಕೀ ಇದೆ. ಚಿತ್ರ ರಚನೆಯಿಂದ ಸಂಪರ್ಕ ದೃಢಪಡುತ್ತದೆ.'
+}
+$('serviceCheck').onclick=async()=>{
+ const provider=engine.value
+ engine.disabled=$('serviceCheck').disabled=true
+ try{await check(provider)}catch(e){$('frameReady').textContent=e.message}
+ finally{if(!running)engine.disabled=$('serviceCheck').disabled=false}
+}
+engine.onchange=()=>{$('frameReady').textContent=''}
+$('halt').onclick=()=>{cancel=true;note.textContent='ಈಗ ನಡೆಯುತ್ತಿರುವ ವಿನಂತಿ ಮುಗಿದ ನಂತರ ನಿಲ್ಲುತ್ತದೆ.'}
+$('paint').onclick=async()=>{
+ if(running)return
+ const {film}=state(),provider=engine.value
+ const batch=selection().filter(s=>!s.still)
+ if(!batch.length||!confirm(provider+' • '+batch.length+' ಚಿತ್ರಗಳು. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
+ cancel=false;busy(true)
+ $('progress').max=batch.length;$('progress').value=0
+ let result='';let current
+ try{
+  await check(provider)
+  for(const row of batch){
+   if(cancel||state().film!==film)break
+   current=row
+   note.textContent=row.id+' ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ…'
+   const res=await fetch('/api/images/generate',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(180000),body:JSON.stringify(requestFor(film,row,provider))})
+   if(!res.ok)throw Error('ಚಿತ್ರ ಸೇವೆ HTTP '+res.status)
+   const img=parseFrame(await res.json(),provider)
+   const preview=new Image();preview.src=img.url;await preview.decode()
+   completed.set(row.id,{key:signature(film,row),image:img})
+   if(state().film!==film)break
+   row.still=img
+   $('progress').value++
+   $('still').src=img.url;$('still').hidden=false
+  }
+  result=state().film!==film?'ಯೋಜನೆ ಬದಲಾಗಿದೆ. ಹಿಂದಿನ ಫಲಿತಾಂಶಕ್ಕೆ ಸರ್ವರ್ ಲೈಬ್ರರಿ ನೋಡಿ.':cancel?'ಮುಂದಿನ ವಿನಂತಿಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ.':''
+ }catch(e){result=(current?.id||'')+' '+e.message+' ಮರುಪ್ರಯತ್ನದ ಮೊದಲು ಲೈಬ್ರರಿ ಪರಿಶೀಲಿಸಿ.'}
+ finally{busy(false);if(result)note.textContent=result}
+}
+async function jpeg(row){
+ const img=new Image();img.src=row.still.url;await img.decode()
+ const c=document.createElement('canvas')
+ const scale=Math.min(1,1600/img.naturalWidth,900/img.naturalHeight)
+ c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale)
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9))
+ if(!blob||blob.size>2097152)throw Error(row.id+' JPG ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ.')
+ return blob
+}
+function download(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function save(zip){
+ const rows=selection().filter(r=>r.still)
+ const row=state().rows.find(r=>r.id===pick.value)
+ busy(true);cancel=false
+ let error=''
+ try{
+  if(!zip)download(await jpeg(row),row.id+'.jpg')
+  else{
+   const out=new JSZip()
+   for(const r of rows){
+    if(cancel){error='ZIP ನಿಲ್ಲಿಸಲಾಗಿದೆ.';return}
+    note.textContent='ZIP • '+r.id
+    out.file(r.id+'.jpg',await jpeg(r))
+   }
+   download(await out.generateAsync({type:'blob'}),'ZKMAP-'+rows[0].id+'-'+rows.at(-1).id+'.zip')
+  }
+ }catch(e){error=e.message}
+ finally{busy(false);if(error)note.textContent=error}
+}
+$('jpg').onclick=()=>save(false)
+$('archive').onclick=()=>save(true)
+pick.onchange=count.oninput=refresh
+window.addEventListener('frame-plan',reset)
+reset()
