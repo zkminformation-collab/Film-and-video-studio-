@@ -66,3 +66,17 @@ test('lock protects the selected reference, invalidates stale plans and can be r
  assert.equal(run('film'),null)
  assert.equal(get('photo').disabled,false)
 })
+test('per-character defaults and scene overrides stay separate',()=>{
+ const {get,run}=setup()
+ get('action').value='walk';get('action').oninput()
+ get('person').value='ದ್ರೌಪದಿ';get('person').onchange()
+ assert.equal(get('action').value,'idle')
+ get('scriptBox').value='1:run,3:guard|move|ಬನ್ನಿ\n1|stop|ನಿಲ್ಲಿ'
+ get('plan').click()
+ assert.equal(run('film.scenes[0].motions[0].action'),'run')
+ assert.equal(run('film.scenes[0].motions[1].action'),'guard')
+ assert.equal(run('film.scenes.at(-1).motions[0].action'),'walk')
+ assert.ok(run("film.scenes[0].description.includes('run')"))
+ get('scriptBox').value='1:jump|test|ಬನ್ನಿ'
+ assert.throws(()=>run('build()'))
+})
