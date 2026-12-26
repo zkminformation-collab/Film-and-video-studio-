@@ -1,4 +1,4 @@
-import {assemble,orderJobs} from './assemble.mjs';
+import {assemble,orderJobs,SceneError} from './assemble.mjs';
 import {gpuSummary} from './gpuHealth.ts';
 import {validateFX} from '../../src/film/effects.mjs';
 import {targetFor, type Target} from './lipSync.ts';
@@ -47,8 +47,15 @@ export function createScenePipelineRouter(identify: Identity) {
       if(done!==ids.length)return res.status(202).json({done});
       store=sceneR2();
       await assemble(jobs,(job:any)=>store!.get('scene-pipeline/'+job.id+'/scene.mp4'),
-        (file:string)=>new Promise<void>((ok,fail)=>res.download(file,'ZKMAP.mp4',err=>err?fail(err):ok())),abort.signal);
-    }catch(error){if(!res.headersSent&&!res.destroyed)next(error)}
+        (file:string,repairs:number[])=>{
+          res.setHeader('X-ZKMAP-Repairs',repairs.join(','));
+          return new Promise<void>((ok,fail)=>res.download(file,'ZKMAP.mp4',err=>err?fail(err):ok()));
+        },abort.signal);
+     }catch(error){
+      if(res.headersSent||res.destroyed)return;
+      if(error instanceof SceneError)return res.status(422).json({index:error.index,reason:error.reason});
+      next(error);
+    }
     finally{store?.close();joining.delete(owner)}
   });
 
