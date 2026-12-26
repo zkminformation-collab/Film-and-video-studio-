@@ -18,3 +18,16 @@ test('verified H264 and AAC join in playback order',{skip:!process.env.CHECK_MED
  })
  await assert.rejects(assemble(['bad'],()=>Buffer.from('bad'),()=>assert.fail()))
 })
+test('repair only mismatched scenes, report missing audio and invalid files by index',{skip:!process.env.CHECK_MEDIA},async()=>{
+ const make=(size,rate,d)=>run('ffmpeg',['-v','error','-f','lavfi','-i','color=s='+size+':d='+d,...(rate?['-f','lavfi','-i','sine=r='+rate+':d='+d,'-c:a','aac']:[]),'-c:v','libx264','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'])
+ const good=make('160x90',48000,5),other=make('320x240',44100,4.7)
+ const original=Buffer.from(other)
+ await assemble([good,other],x=>x,(out,repairs)=>{
+  assert.deepEqual(repairs,[1,2])
+  assert.deepEqual(other,original)
+  run('ffmpeg',['-v','error','-xerror','-i',out,'-f','null','-'])
+ })
+ for(const [bad,reason] of [[make('160x90',0,5),'audio'],[make('160x90',48000,3),'duration'],[Buffer.from('damaged'),'unreadable']]){
+  await assert.rejects(assemble([good,bad],x=>x,()=>assert.fail()),{index:2,reason})
+ }
+})
