@@ -48,7 +48,7 @@ export function attachVideo(selection,jpeg){
   login.disabled=running;el('logoutVideo').hidden=!owner
  }
  function clear(){
-  resetSample();version++;cancel=true;online=false;clearTimeout(timer)
+  el('gpuHealth').textContent='ಸ್ಥಿತಿ ತಿಳಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.';resetSample();version++;cancel=true;online=false;clearTimeout(timer)
   player.pause();player.removeAttribute('src');player.load();player.hidden=true
   list.replaceChildren();el('renderProgress').value=0;controls()
  }
@@ -77,12 +77,17 @@ export function attachVideo(selection,jpeg){
   b.onclick=async()=>{b.disabled=true;try{await handler(b)}catch(e){tell(e)}finally{b.disabled=false}}
   return b
  }
- function render({projects,workerOnline,syncReady,stages}){
-  online=workerOnline;controls();list.replaceChildren()
+ function render({projects,workerOnline,syncReady,stages,gpu}){
+  const labels={authenticated:'ಖಾತೆ ದೃಢಪಟ್ಟಿದೆ',denied:'ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ',missing:'API ಟೋಕನ್ ಇಲ್ಲ',limited:'ವಿನಂತಿ ಮಿತಿ',unreachable:'ಸಂಪರ್ಕ ವಿಫಲ',unexpected:'ಅನಿರೀಕ್ಷಿತ ಉತ್ತರ'}
+  const flag=value=>value===true?'ಹೌದು':value===false?'ಇಲ್ಲ':'ಪರಿಶೀಲನೆ ಬಾಕಿ'
+  el('gpuHealth').textContent=['ರೆಂಡರ್ ವರ್ಕರ್ • '+flag(workerOnline),'Replicate • '+(labels[gpu?.account]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
+    'FFmpeg ಮತ್ತು FFprobe • '+flag(gpu?.media),'ಸಂಗ್ರಹಣೆ ಕಾನ್ಫಿಗರ್ ಆಗಿದೆಯೇ • '+flag(gpu?.storageConfigured),
+    gpu?.checkedAt?'ಕೊನೆಯ ಪರಿಶೀಲನೆ • '+new Date(gpu.checkedAt).toLocaleString('kn-IN'):''].join('\n')
+  online=workerOnline&&gpu?.ready===true;controls();list.replaceChildren()
   const jobs=projects.filter(p=>p.job_id)
   const pending=jobs.some(p=>['Running','Pending'].includes(p.state)&&!p.pause_requested)
   const bar=el('renderProgress');bar.max=jobs.length||1;bar.value=jobs.filter(p=>p.state==='Done').length
-  if(!running)status.textContent=(online?'ರೆಂಡರ್ ಸೇವೆ ಸಕ್ರಿಯ':'ರೆಂಡರ್ ಸೇವೆ ಆಫ್‌ಲೈನ್')+' • ಖಾತೆಯಲ್ಲಿ ಪೂರ್ಣಗೊಂಡದ್ದು '+bar.value+' / '+jobs.length+' • Lip Sync '+(syncReady?'ಸಿದ್ಧ':'ಲಭ್ಯವಿಲ್ಲ')
+  if(!running)status.textContent=(online?'ಪ್ರಾಥಮಿಕ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿ':'ರೆಂಡರ್ ಸೇವೆ ಸಿದ್ಧವಾಗಿಲ್ಲ')+' • ಖಾತೆಯಲ್ಲಿ ಪೂರ್ಣಗೊಂಡದ್ದು '+bar.value+' / '+jobs.length+' • Lip Sync '+(syncReady?'ಸಿದ್ಧ':'ಲಭ್ಯವಿಲ್ಲ')
   for(const p of jobs){
    const line=document.createElement('div')
    line.textContent=p.title+' • '+(p.pause_requested?'ವಿರಾಮ':p.state+' '+(p.state==='Done'?'':stages?.[p.stage]||''))+' '
@@ -114,7 +119,7 @@ export function attachVideo(selection,jpeg){
  async function refresh(){
   const id=++version
   try{const data=await api();if(id===version)render(data)}
-  catch(e){if(id===version){online=false;controls();throw e}}
+  catch(e){if(id===version){online=false;el('gpuHealth').textContent='ಸರ್ವರ್ ಸ್ಥಿತಿ ಲಭ್ಯವಿಲ್ಲ.';controls();throw e}}
  }
  login.onclick=async()=>{
   try{if(!auth.currentUser)await signInWithPopup(auth,new GoogleAuthProvider());else await refresh()}
@@ -133,7 +138,8 @@ export function attachVideo(selection,jpeg){
   running=true;cancel=false;clearTimeout(timer);controls()
   let error
   try{
-   const {projects,workerOnline,syncReady}=await api()
+   const {projects,workerOnline,syncReady,gpu}=await api()
+   if(!gpu?.ready)throw Error('GPU ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ ಬಾಕಿ')
    if(syncCount&&!syncReady)throw Error('Lip Sync ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ. ಸರ್ವರ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.')
    if(!workerOnline)throw Error('ರೆಂಡರ್ ಸೇವೆ ಆಫ್‌ಲೈನ್')
    for(const row of rows){
