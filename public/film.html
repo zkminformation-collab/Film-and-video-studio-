@@ -73,6 +73,18 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <img id="still" hidden style="width:100%;border-radius:8px" alt="ಆಯ್ದ ದೃಶ್ಯದ ಚಿತ್ರ">
 <button id="jpg" disabled>JPG ಉಳಿಸಿ</button> <button id="archive" disabled>ಆಯ್ದ ಚಿತ್ರಗಳ ZIP ಉಳಿಸಿ</button>
 </section>
+<section id="videoPanel" style="background:#162136;border-radius:14px;padding:14px">
+<h2>ಚಿತ್ರದಿಂದ AI ವಿಡಿಯೋ</h2>
+<small>ಮೇಲೆ ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ತಲಾ 5 ಸೆಕೆಂಡು • 16:9 • 480p. ಸಂಭಾಷಣೆ ಇಲ್ಲದ ದೃಶ್ಯ ಮೌನವಾಗಿರುತ್ತದೆ. ಮುಖ ಲಾಕ್ ಮಾಡಿದ ದೃಶ್ಯಗಳಿಗೆ ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.</small>
+<div><button id="connectVideo">Google ಲಾಗಿನ್ / ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ</button>
+<button id="logoutVideo" hidden>ಲಾಗ್ ಔಟ್</button></div>
+<button id="submitVideo" disabled>ಆಯ್ದ ವಿಡಿಯೋ ತಯಾರಿಸಿ</button>
+<button id="stopVideo" disabled>ಹೊಸ ವಿನಂತಿ ನಿಲ್ಲಿಸಿ</button>
+<div role="status" id="renderStatus">ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ</div>
+<progress id="renderProgress" max="1" value="0" style="width:100%"></progress>
+<video id="cloudPlayer" hidden controls playsinline preload="none"></video>
+<div id="renderList" style="max-height:360px;overflow:auto"></div>
+</section>
 <h2>ಸ್ಥಳೀಯ MP4 ವೀಕ್ಷಣೆ</h2>
 ಕ್ರಮವಾಗಿ 0001.mp4, 0002.mp4 ಹೀಗೆ ಕ್ಲಿಪ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
 <input id="files" type="file" multiple accept="video/mp4"><video controls playsinline id="player"></video>
