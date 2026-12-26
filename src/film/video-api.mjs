@@ -1,0 +1,34 @@
+export function validateBatch(film,rows){
+ if(!rows.length||rows.length>120)throw Error('1 ರಿಂದ 120 ದೃಶ್ಯಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.')
+ for(const r of rows){
+  if(r.roles.some(n=>film.lockedRoles.includes(n)))throw Error(r.id+' • ಮುಖ ಲಾಕ್ ಇದೆ. ಸ್ಥಳೀಯ film-batch ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.')
+  if(!r.still?.url)throw Error(r.id+' • ಮೊದಲು ದೃಶ್ಯದ ಚಿತ್ರ ಸಿದ್ಧಪಡಿಸಿ.')
+  if(!r.description.trim()||r.description.length>1000||r.dialogue.length>160||
+    (r.dialogue!==''&&!/[\u0c80-\u0cff]/.test(r.dialogue)))throw Error(r.id+' • ವಿವರಣೆ ಅಥವಾ ಕನ್ನಡ ಸಂಭಾಷಣೆ ಪರಿಶೀಲಿಸಿ.')
+ }
+}
+export async function prepareVideo(film,row,blob){
+ if(blob.type!=='image/jpeg'||!blob.size||blob.size>2097152)throw Error('JPEG ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ.')
+ const description=row.description.trim(),dialogue=row.dialogue.trim().replace(/\s+/g,' ')
+ const bytes=await new Blob([blob,JSON.stringify([description,dialogue])]).arrayBuffer()
+ const hash=await crypto.subtle.digest('SHA-256',bytes)
+ const fingerprint=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+ const image=await new Promise((resolve,reject)=>{
+  const reader=new FileReader()
+  reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('ಚಿತ್ರ ಓದಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.'));reader.readAsDataURL(blob)
+ })
+ return {fingerprint,body:{title:film.title.slice(0,80)+' '+row.id,description,dialogue,
+  silent:dialogue==='',image,name:row.id+'.jpg',mime:blob.type}}
+}
+export async function queueScene(api,projects,prepared,active){
+ const matches=projects.filter(p=>p.fingerprint===prepared.fingerprint)
+ const prior=matches.find(p=>p.state==='Done')||matches.find(p=>p.state)||matches[0]
+ if(prior?.state)return prior.id
+ if(!active())return
+ const id=prior?.id||(await api('',prepared.body)).id
+ if(!/^[a-f0-9-]{36}$/i.test(id))throw Error('Invalid Studio ID')
+ if(!active())return
+ await api('/'+id+'/generate',{})
+ projects.push({id,fingerprint:prepared.fingerprint,state:'Pending'})
+ return id
+}
