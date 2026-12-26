@@ -1,10 +1,14 @@
 <!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZKMAP • VR 13</title>
+<title>ZKMAP • VR 14</title>
 <style>
 body{background:#090f19;color:#edf6ff;font:16px/1.6 system-ui;margin:4vh auto;padding:0 4%;max-width:920px}b,a{color:#56e2ca}h1{margin:.3em 0}section{display:flex;flex-wrap:wrap;gap:12px;align-items:center}select,button,input{font:inherit;color:inherit;background:#192839;border:1px solid #385069;border-radius:12px;padding:10px;max-width:100%;box-sizing:border-box}button{cursor:pointer}#save{background:#56e2ca;color:#092532;font-weight:bold}canvas{width:100%;aspect-ratio:16/9;display:block;background:#03060b;touch-action:none;border-radius:14px;margin:18px 0}canvas:fullscreen{height:100%;margin:0}p,small{color:#b4c7d9}input[type=range]{flex:1;min-width:90px;accent-color:#56e2ca}button:disabled{opacity:.5}
 </style>
-<b>ZKMAP STUDIO　/　13</b><h1>VR ವಿಡಿಯೋ</h1>
-<input id="file" type="file" accept="video/*"><p>ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ. ಸಾಮಾನ್ಯ ವಿಡಿಯೋ ಮುಂಭಾಗದಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉಳಿದ ಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ.</p>
+<b>ZKMAP STUDIO　/　14</b><h1>ಪಾತ್ರದ ಕಣ್ಣಿನಿಂದ</h1>
+<section><select id="who" aria-label="ಪಾತ್ರ"></select><button id="mark">ದಿಕ್ಕು ಉಳಿಸಿ</button><button id="remove">ತೆಗೆದುಹಾಕಿ</button></section>
+<p id="track"></p>
+<label>ಆಯ್ದ ಪಾತ್ರಕ್ಕೆ ವಿಡಿಯೋ ಸೇರಿಸಿ<br>
+<input id="file" type="file" accept="video/*"></label>
+<details><summary>ಬಳಸುವ ವಿಧಾನ</summary>ಪ್ರತಿ ಪಾತ್ರಕ್ಕೂ ಆ ಪಾತ್ರದ ಕಣ್ಣಿನ ಎತ್ತರದಿಂದ ಚಿತ್ರೀಕರಿಸಿದ ಅಥವಾ ರೆಂಡರ್ ಮಾಡಿದ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಎಲ್ಲ ವಿಡಿಯೋಗಳ ಆರಂಭದ ಸಮಯ ಒಂದೇ ಇರಲಿ. ಪಾತ್ರ ಬದಲಿಸಿದಾಗ ಅದೇ ಸಮಯದಿಂದ ಪ್ಲೇ ಆಗುತ್ತದೆ. ಪನೋರಮಾದಲ್ಲಿ ಎಳೆದು ದಿಕ್ಕು ಉಳಿಸಬಹುದು. ಇದು ವೀಕ್ಷಣೆಗೆ ಮಾತ್ರ. ರಫ್ತಿನಲ್ಲಿ ಆಯ್ದ ಪಾತ್ರದ ಸಂಪೂರ್ಣ ವಿಡಿಯೋ ಬರುತ್ತದೆ. ಪುಟ ಮುಚ್ಚಿದರೆ ಆಯ್ಕೆಗಳು ಅಳಿಯುತ್ತವೆ.</details><p>ಮೂಲ ವಿಡಿಯೋ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ. ಸಾಮಾನ್ಯ ವಿಡಿಯೋ ಮುಂಭಾಗದಲ್ಲಿ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಉಳಿದ ಭಾಗ ಕಪ್ಪಾಗಿರುತ್ತದೆ.</p>
 <section><select id="kind" aria-label="ಮೂಲ"><option value="0">ಸಾಮಾನ್ಯ 2D</option><option value="1">180° Equirectangular</option><option value="2">360° Equirectangular</option></select>
 <label><input id="pair" type="checkbox"> ಮೂಲ SBS (ಎಡ / ಬಲ)</label>
 <label>ರಫ್ತು <select id="angle"><option value="1">180°</option><option value="2">360°</option></select></label></section>
@@ -76,12 +80,54 @@ $('center').onclick=()=>{yaw=pitch=0;draw()}
 $('full').onclick=()=>c.requestFullscreen?.().catch(()=>say('ಪೂರ್ಣ ಪರದೆ ಲಭ್ಯವಿಲ್ಲ'))
 document.onfullscreenchange=draw
 function clearLink(){URL.revokeObjectURL($('link').href);$('link').hidden=true}
+const who=$('who'),tracks=new Map()
+let names='ಅರ್ಜುನ, ದ್ರೌಪದಿ, ಕೃಷ್ಣ, ಕರ್ಣ, ಭೀಮ, ಧರ್ಮರಾಯ, ನಕುಲ, ಸಹದೇವ, ದುರ್ಯೋಧನ, ದುಶ್ಶಾಸನ, ಭೀಷ್ಮ, ದ್ರೋಣ, ಅಶ್ವತ್ಥಾಮ, ಅಭಿಮನ್ಯು, ಶಕುನಿ, ಕುಂತಿ, ಗಾಂಧಾರಿ, ಸುಭದ್ರೆ, ಘಟೋತ್ಕಚ, ಶಲ್ಯ'
+try{if(location.hash.length>4)names=decodeURIComponent(location.hash.slice(1))}catch{}
+for(const name of names.split(/[,\n]/).map(n=>n.trim()).filter(Boolean).slice(0,20))who.add(new Option(name,String(who.length)))
+if(!who.length)who.add(new Option('ನಾಯಕ','0'))
+let clock=0,resume=false,current=null
+function label(){
+ const t=tracks.get(who.value)
+ $('track').textContent=who.selectedOptions[0].text+' • '+(t?t.file.name:'ವಿಡಿಯೋ ಸೇರಿಸಿಲ್ಲ')
+ $('remove').disabled=$('mark').disabled=!t
+}
+function switchView(){
+ const prev=tracks.get(current)
+ if(v.readyState>=2){
+  clock=v.ended?0:v.currentTime
+  resume=!v.paused
+  if(prev){prev.kind=$('kind').value;prev.pair=$('pair').checked;prev.angle=$('angle').value}
+ }
+ current=who.value
+ v.pause();clearLink();$('save').disabled=true
+ v.removeAttribute('src');v.load();c.width=c.width
+ $('seek').value=0;$('time').textContent='0:00'
+ const t=tracks.get(current);label()
+ if(!t){say('ಈ ಪಾತ್ರಕ್ಕೆ ದೃಷ್ಟಿಕೋನದ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ.');return}
+ yaw=t.yaw;pitch=t.pitch
+ $('kind').value=t.kind;$('pair').checked=t.pair;$('angle').value=t.angle
+ v.src=t.url
+}
+who.onchange=switchView
+$('mark').onclick=()=>{Object.assign(tracks.get(current),{yaw,pitch});say('ಈ ಪಾತ್ರದ ವೀಕ್ಷಣಾ ದಿಕ್ಕು ಉಳಿಸಲಾಗಿದೆ')}
+$('remove').onclick=()=>{
+ URL.revokeObjectURL(tracks.get(current).url);tracks.delete(current);switchView()
+}
 $('file').onchange=e=>{
- const f=e.target.files[0];if(!f)return
- clearLink();$('save').disabled=true;URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);yaw=pitch=0
+ const file=e.target.files[0];if(!file)return
+ const old=tracks.get(who.value)
+ if(old)URL.revokeObjectURL(old.url)
+ current=null
+ tracks.set(who.value,{file,url:URL.createObjectURL(file),yaw:0,pitch:0,kind:'0',angle:'1',pair:false})
+ e.target.value='';switchView()
+}
+label()
+v.onloadedmetadata=()=>{
+ if(clock>0&&clock<v.duration)v.currentTime=clock
+ else if(clock>=v.duration){resume=false;clock=0;say('ಈ ವಿಡಿಯೋ ಚಿಕ್ಕದಾಗಿದೆ. ಆರಂಭದಿಂದ ನೋಡಿ.')}
 }
 for(const id of ['kind','pair','angle','split'])$(id).onchange=()=>{if(id==='kind')$('angle').value=$('kind').value==='2'?'2':'1';draw()}
-v.onloadeddata=()=>{draw();$('seek').max=v.duration;$('save').disabled=false;say(v.videoWidth+' × '+v.videoHeight+' • '+Math.round(v.duration)+' ಸೆಕೆಂಡು')}
+v.onloadeddata=()=>{if(resume)v.play().catch(()=>say('ಪ್ಲೇ ಒತ್ತಿ'));draw();$('seek').max=v.duration;$('save').disabled=false;say(v.videoWidth+' × '+v.videoHeight+' • '+Math.round(v.duration)+' ಸೆಕೆಂಡು')}
 v.onerror=()=>{if(rec)$('stop').click();say('ವಿಡಿಯೋ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ')}
 $('seek').oninput=()=>v.currentTime=+$('seek').value
 v.onseeked=draw
@@ -116,7 +162,7 @@ $('save').onclick=async()=>{
  stream.getVideoTracks()[0].stop()
  if(!discard&&chunks.length){
  const l=$('link');l.href=URL.createObjectURL(new Blob(chunks,{type:mime.split(';')[0]}))
- l.download='ZKMAP-'+wide*180+(eyes===2?'-SBS':'-Mono')+(mime.includes('mp4')?'.mp4':'.webm')
+ l.download='ZKMAP-'+who.selectedOptions[0].text+'-'+wide*180+(eyes===2?'-SBS':'-Mono')+(mime.includes('mp4')?'.mp4':'.webm')
  l.hidden=false;say(l.download)
  }else say('ರಫ್ತು ಪೂರ್ಣಗೊಂಡಿಲ್ಲ')
  restore()}
