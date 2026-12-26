@@ -43,11 +43,45 @@ export function attachVideo(selection,jpeg){
   }catch{if(current===revision)message.textContent='ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಾಗಿನ್ ಮತ್ತು Azure ಸೇವೆ ಪರಿಶೀಲಿಸಿ.'}
   finally{listen.disabled=false}
  }
+ let merging,download
+ function resetFilm(){
+  merging?.abort()
+  if(download)URL.revokeObjectURL(download)
+  download=null;el('filmDownload').hidden=true;el('mergeInfo').textContent=''
+ }
+ window.addEventListener('frame-plan',resetFilm)
+ async function joinFilm(ids,who){
+  const ctrl=new AbortController()
+  merging=ctrl
+  const info=el('mergeInfo')
+  try{
+   while(!ctrl.signal.aborted&&owner===who){
+    const token=await who.getIdToken()
+    if(owner!==who||ctrl.signal.aborted)return
+    const response=await fetch('/api/scene-pipeline/projects/assemble',{method:'POST',redirect:'error',
+     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({ids}),signal:ctrl.signal})
+    if(response.status===202){
+     const {done}=await response.json()
+     info.textContent='ಸಿದ್ಧವಾದ ದೃಶ್ಯಗಳು '+done+' / '+ids.length+' • ಪುಟ ತೆರೆದಿಡಿ'
+     await new Promise(resolve=>setTimeout(resolve,10000));continue
+    }
+    if(response.status!==200||!response.headers.get('content-type')?.startsWith('video/mp4'))throw Error(response.status===409?'ವಿಫಲ ದೃಶ್ಯವನ್ನು ಮರುಪ್ರಯತ್ನಿಸಿ.':'MP4 ಜೋಡಣೆ ಆಗಲಿಲ್ಲ • '+response.status)
+    const blob=await response.blob()
+    if(ctrl.signal.aborted||owner!==who)return
+    download=URL.createObjectURL(blob)
+    const link=el('filmDownload');link.href=download;link.hidden=false
+    info.textContent=ids.length+' ದೃಶ್ಯಗಳು • '+ids.length*5+' ಸೆಕೆಂಡು'
+    return
+   }
+  }catch(e){if(!ctrl.signal.aborted)info.textContent=e.message}
+  finally{if(merging===ctrl){merging=null;controls()}}
+ }
  function controls(){
-  start.disabled=running||!online||!owner;stop.disabled=!running
+  start.disabled=!!merging||running||!online||!owner;stop.disabled=!running&&!merging
   login.disabled=running;el('logoutVideo').hidden=!owner
  }
  function clear(){
+  resetFilm()
   el('gpuHealth').textContent='ಸ್ಥಿತಿ ತಿಳಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.';resetSample();version++;cancel=true;online=false;clearTimeout(timer)
   player.pause();player.removeAttribute('src');player.load();player.hidden=true
   list.replaceChildren();el('renderProgress').value=0;controls()
@@ -129,7 +163,7 @@ export function attachVideo(selection,jpeg){
   catch(e){tell(e)}
  }
  el('logoutVideo').onclick=()=>signOut(auth).catch(tell)
- stop.onclick=()=>{cancel=true;status.textContent='ಈಗಾಗಲೇ ಕಳುಹಿಸಿದ ಕೆಲಸಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.'}
+ stop.onclick=()=>{cancel=true;resetFilm();status.textContent='ಈಗಾಗಲೇ ಕಳುಹಿಸಿದ ಕೆಲಸಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.'}
  window.addEventListener('frame-plan',()=>{cancel=true})
  start.onclick=async()=>{
   const rows=selection(),{film}=window.framePlan()
@@ -138,6 +172,8 @@ export function attachVideo(selection,jpeg){
   const syncCount=rows.filter(r=>r.lipSync).length
   if(!confirm((rows.some(r=>r.voice?.name==='Clone')?'AI ಧ್ವನಿಗೆ ಮಾತನ್ನು ElevenLabsಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ':'')+(syncCount?syncCount+' Lip Sync • ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Sync ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ':'')+rows.length+' ದೃಶ್ಯಗಳವರೆಗೆ • ಚಿತ್ರ ಮತ್ತು ಪಠ್ಯವನ್ನು ರೆಂಡರ್ ಸೇವೆಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸಬೇಕೇ?'))return
   const who=owner,active=()=>!cancel&&who===owner&&film===window.framePlan().film
+  resetFilm()
+  const join=el('autoJoin').checked,ids=[]
   running=true;cancel=false;clearTimeout(timer);controls()
   let error
   try{
@@ -150,7 +186,11 @@ export function attachVideo(selection,jpeg){
     status.textContent=row.id+' • ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ'
     const prepared=await prepareVideo(film,row,await jpeg(row))
     const id=await queueScene(api,projects,prepared,active)
-    if(id&&active())row.videoProjectId=id
+    if(id&&active()){row.videoProjectId=id;ids.push(id)}
+   }
+   if(join&&active()&&ids.length===rows.length){
+    el('mergeInfo').textContent='ಅಂತಿಮ MP4 ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…'
+    void joinFilm(ids,who)
    }
   }catch(e){error=e}
   finally{
