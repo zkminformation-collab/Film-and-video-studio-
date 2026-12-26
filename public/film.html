@@ -163,7 +163,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 ಕ್ರಮವಾಗಿ 0001.mp4, 0002.mp4 ಹೀಗೆ ಕ್ಲಿಪ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
 <input id="files" type="file" multiple accept="video/mp4"><video controls playsinline id="player"></video>
 <button id="play">ಆಯ್ದ ದೃಶ್ಯಗಳನ್ನು ವೀಕ್ಷಿಸಿ</button>
-<a style="color:#49cacc" href="vr.html" target="_blank" rel="noopener">180° / 360° VR</a>
+<a style="color:#49cacc" href="vr.html" target="_blank" rel="noopener">180° / 360° VR</a> <a style="color:#49cacc" href="vr.html#pov" target="_blank" rel="noopener" onclick="this.hash=encodeURIComponent(document.getElementById('castBox').value)">ಪಾತ್ರದ ಕಣ್ಣಿನಿಂದ</a>
 <div id="list"></div>
 <script>
 const el=id=>document.getElementById(id)
