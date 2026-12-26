@@ -1,3 +1,4 @@
+import {assemble,orderJobs} from './assemble.mjs';
 import {gpuSummary} from './gpuHealth.ts';
 import {validateFX} from '../../src/film/effects.mjs';
 import {targetFor, type Target} from './lipSync.ts';
@@ -22,6 +23,33 @@ export function createScenePipelineRouter(identify: Identity) {
     } catch {
       res.status(503).json({error: process.env.DATABASE_URL ? 'Scene database or account verification is unavailable.' : 'DATABASE_URL is missing.'});
     }
+  });
+
+  const joining = new Set<string>();
+  router.post('/projects/assemble', async (req,res,next) => {
+    const owner:string=res.locals.owner;
+    const ids=req.body?.ids;
+    if(!Array.isArray(ids)||!ids.length||ids.length>120||ids.some(id=>typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)))return res.sendStatus(400);
+    if(joining.has(owner))return res.sendStatus(429);
+    joining.add(owner);
+    const abort=new AbortController();
+    res.once('close',()=>abort.abort());
+    let store: ReturnType<typeof sceneR2>|undefined;
+    try{
+      const {rows}=await res.locals.db.query(`SELECT p.id AS project,j.id,j.state FROM studio_scene.projects p
+       JOIN studio_scene.scenes s ON s.project_id=p.id
+       JOIN LATERAL (SELECT id,state FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
+       WHERE p.owner=$1 AND p.id=ANY($2::uuid[])`,[owner,ids]);
+      if(rows.length!==new Set(ids).size)return res.sendStatus(404);
+      const jobs=orderJobs(ids,rows);
+      if(jobs.some((j:any)=>j.state==='Failed'))return res.sendStatus(409);
+      const done=jobs.filter((j:any)=>j.state==='Done').length;
+      if(done!==ids.length)return res.status(202).json({done});
+      store=sceneR2();
+      await assemble(jobs,(job:any)=>store!.get('scene-pipeline/'+job.id+'/scene.mp4'),
+        (file:string)=>new Promise<void>((ok,fail)=>res.download(file,'ZKMAP.mp4',err=>err?fail(err):ok())),abort.signal);
+    }catch(error){if(!res.headersSent&&!res.destroyed)next(error)}
+    finally{store?.close();joining.delete(owner)}
   });
 
   mountVoices(router);
