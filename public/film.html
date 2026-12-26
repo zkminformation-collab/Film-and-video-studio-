@@ -20,6 +20,8 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <p>AI ಚಿತ್ರಕ್ಕಾಗಿ ಪಾತ್ರದ ವಿವರಗಳನ್ನು ಸರ್ವರ್‌ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಸೇವಾ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ನಿಮ್ಮ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಅದು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ ಮತ್ತು JSON ಪ್ರತಿಯಲ್ಲಿ ಸೇರುತ್ತದೆ.</p>
 <button type="button" id="make">AI ಪಾತ್ರದ ಚಿತ್ರ ರಚಿಸಿ</button>
 <label>ಅಥವಾ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ <input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
+<div><button id="faceLock" type="button"></button> <strong id="faceStatus" role="status"></strong></div>
+<small>ಒಬ್ಬರ ಮುಖ ಸ್ಪಷ್ಟವಾಗಿರುವ ಅನುಮತಿ ಪಡೆದ ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ. ಲಾಕ್ ಮಾಡಿದ ಫೋಟೋ JSON ಪ್ರತಿಯಲ್ಲಿರುತ್ತದೆ. ಪಾತ್ರಗಳ ಪಟ್ಟಿ ಬದಲಿಸಲು ಎಲ್ಲ ಲಾಕ್ ತೆರೆಯಿರಿ. ಸ್ಥಳೀಯ ಪ್ಲೇಯರ್ ಮುಖ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.</small>
 <div id="notice" role="status"></div>
 <img hidden id="preview" style="max-width:100%;max-height:370px;display:block" alt="">
 <a hidden id="downloadPhoto" style="color:#85e7ce">ಚಿತ್ರ ಉಳಿಸಿ</a>
@@ -62,17 +64,18 @@ function build(){
  return {roles,action,voice}
  })
  if(beats.length>count)throw Error('ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಹೆಚ್ಚು. ಅವಧಿ ಹೆಚ್ಚಿಸಿ.')
+ const locks=cast.filter(name=>profile(name).faceLocked)
  const shots=['wide establishing view','tracking shot','hands and props','over shoulder','face close-up','reaction','low angle','side profile','environment detail','slow pullback']
- return {title,minutes,cast,characters:cast.map((name,i)=>({id:i+1,name,...profile(name)})),scenes:Array.from({length:count},(_,i)=>{
+ return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name)})),scenes:Array.from({length:count},(_,i)=>{
  const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
- return {id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',b.roles.map(n=>cast[n-1]).join(', '),b.roles.map(n=>{const p=profile(cast[n-1]);return cast[n-1]+' '+[p.age,p.hair,p.clothes].filter(Boolean).join(' ')}).join('; ').slice(0,380),b.action,shots[j%shots.length],'continuous beat '+(j+1)].join('. '),dialogue:j===0?b.voice:''}
+ return {id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',b.roles.map(n=>cast[n-1]).join(', '),b.roles.map(n=>{const p=profile(cast[n-1]);return cast[n-1]+' '+[p.age,p.hair,p.clothes].filter(Boolean).join(' ')}).join('; ').slice(0,380),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),dialogue:j===0?b.voice:''}
  })}
 }
 function selected(){return film.scenes.filter(s=>!+el('role').value||s.roles.includes(+el('role').value))}
 function stop(){queue=[];el('player').removeAttribute('src');el('player').load();if(url)URL.revokeObjectURL(url)}
 function show(){
  stop();const rows=selected()
- el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಕರಡು ಮಾತ್ರ'
+ el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
  el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ');d.append(h,s.description+' '+s.dialogue);return d}))
 }
 el('plan').onclick=()=>{
@@ -111,7 +114,7 @@ function refresh(){
  img.src=p.image;link.href=p.image;link.download=name+(p.image.startsWith('data:')?'.jpg':'')
  link.hidden=false
  }
- el('photo').value=''
+ el('photo').value='';lockState()
 }
 function syncNames(){
  const last=person.value
@@ -144,6 +147,7 @@ function busy(value){
  for(const node of [...el('portrait').querySelectorAll('input,select,button'),el('castBox')])node.disabled=value
 }
 function setPhoto(name,image,source){
+ if(profile(name).faceLocked)return
  Object.assign(profile(name),{image,source});refresh();changed()
 }
 el('removePhoto').onclick=()=>setPhoto(person.value,'','')
@@ -160,7 +164,7 @@ el('photo').onchange=async()=>{
  c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
  setPhoto(name,c.toDataURL('image/jpeg',.88),'ಸ್ಥಳೀಯ ಫೋಟೋ')
  }catch{notice.textContent='5 MB ಒಳಗಿನ ಸರಿಯಾದ JPG, PNG ಅಥವಾ WebP ಆಯ್ಕೆ ಮಾಡಿ.'}
- finally{busy(false)}
+ finally{busy(false);lockState()}
 }
 el('make').onclick=async()=>{
  const name=person.value,provider=el('engine').value
@@ -174,7 +178,38 @@ el('make').onclick=async()=>{
  const check=new Image();check.src=result.url;await check.decode()
  setPhoto(name,result.url,result.provider)
  }catch(e){notice.textContent=e.message||'ಚಿತ್ರ ರಚನೆ ವಿಫಲವಾಗಿದೆ.'}
- finally{busy(false)}
+ finally{busy(false);lockState()}
+}
+function lockState(){
+ el('castBox').readOnly=[...profiles.values()].some(p=>p.faceLocked)
+ const p=profile(person.value)
+ el('faceLock').textContent=p.faceLocked?'ಮುಖದ ಲಾಕ್ ತೆರೆಯಿರಿ':'ಈ ಮುಖವನ್ನು ಲಾಕ್ ಮಾಡಿ'
+ el('faceLock').disabled=!p.image
+ el('faceStatus').textContent=p.faceLocked?'🔒 ಮೂಲ ಚಿತ್ರ ಲಾಕ್ ಆಗಿದೆ • ಮುಖ ಹೋಲಿಕೆ ರಫ್ತಿನ ವೇಳೆ ಮಾತ್ರ':'ಮುಖ ಲಾಕ್ ಆಗಿಲ್ಲ'
+ for(const node of [el('photo'),el('make'),el('removePhoto')])node.disabled=!!p.faceLocked
+}
+el('faceLock').onclick=async()=>{
+ const name=person.value,p=profile(name)
+ if(p.faceLocked){
+  if(!confirm('ಈ ಪಾತ್ರದ ಮುಖದ ಲಾಕ್ ತೆರೆಯಬೇಕೇ?'))return
+  p.faceLocked=false;lockState();changed();return
+ }
+ if(!p.image)return
+ busy(true)
+ try{
+  if(!p.image.startsWith('data:image/jpeg;base64,')){
+   const img=el('preview')
+   await img.decode()
+   const c=document.createElement('canvas'),ratio=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight))
+   c.width=Math.round(img.naturalWidth*ratio);c.height=Math.round(img.naturalHeight*ratio)
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+   const data=c.toDataURL('image/jpeg',.92)
+   if(!data.startsWith('data:image/jpeg;base64,'))throw Error()
+   p.image=data
+  }
+  p.faceLocked=true;refresh();changed()
+ }catch{notice.textContent='ಚಿತ್ರ ಲಾಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ.'}
+ finally{busy(false);lockState()}
 }
 person.onchange=refresh
 el('castBox').addEventListener('input',syncNames)
