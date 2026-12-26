@@ -1,3 +1,4 @@
+import { azureVoice, type Voice } from './voice.ts';
 import { silentTrack } from './silence.ts';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
@@ -14,27 +15,8 @@ import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 const exec = promisify(execFile);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
-  data: {motionStarted?: number}; description: string; dialogue: string; image: Buffer; mime: string };
+  data: {motionStarted?: number}; description: string; dialogue: string; voice: Voice | null; image: Buffer; mime: string };
 const objectKey = (job: Job, file: string) => 'scene-pipeline/' + job.id + '/' + file;
-
-async function azureVoice(text: string) {
-  const key = process.env.AZURE_SPEECH_KEY;
-  const region = process.env.AZURE_SPEECH_REGION;
-  if (!key || !region) throw new Error('AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are required.');
-  if (!/^[a-z0-9]+$/.test(region)) throw new Error('AZURE_SPEECH_REGION is invalid.');
-  const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  const response = await fetch('https://' + region + '.tts.speech.microsoft.com/cognitiveservices/v1', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25000),
-    headers: {'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml',
-      'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm'},
-    body: '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="kn-IN">' +
-      '<voice name="kn-IN-SapnaNeural">' + escaped + '</voice></speak>',
-  });
-  if (!response.ok) throw new Error('Azure Speech HTTP ' + response.status);
-  const audio = Buffer.from(await response.arrayBuffer());
-  if (audio.length <= 44 || audio.toString('ascii', 0, 4) !== 'RIFF') throw new Error('Azure returned invalid audio.');
-  return audio;
-}
 
 async function advance(job: Job) {
   if (job.stage === 0) return true; // User-authored scene was validated on save.
@@ -43,7 +25,7 @@ async function advance(job: Job) {
   if (job.stage === 1) {
     await put('reference', job.image, job.mime);
   } else if (job.stage === 2) {
-    await put('voice.wav', job.dialogue ? await azureVoice(job.dialogue) : silentTrack(), 'audio/wav');
+    await put('voice.wav', job.dialogue ? await azureVoice(job.dialogue,job.voice) : silentTrack(), 'audio/wav');
   } else if (job.stage === 3) {
     if (job.data.motionStarted && Date.now()-job.data.motionStarted > 15*60_000) throw new Error('Replicate prediction timed out. Check its status before regenerating.');
     if (job.prediction_id === 'submitting') throw new Error('Video submission outcome is unknown. Check Replicate before regenerating.');
@@ -118,7 +100,7 @@ for (;;) {
     ), claimed AS (
       UPDATE studio_scene.jobs j SET state='Running', lease=$1, lease_until=now()+interval '5 minutes', attempts=attempts+1
       FROM ready WHERE j.id=ready.id RETURNING j.*
-    ) SELECT claimed.*,s.description,s.dialogue,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
+    ) SELECT claimed.*,s.description,s.dialogue,s.voice,s.image,s.mime FROM claimed JOIN studio_scene.scenes s ON s.id=claimed.scene_id
   `, [lease]);
   const job = rows[0];
   if (!job) { await sleep(1500); continue; }
