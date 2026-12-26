@@ -21,3 +21,11 @@ export function range(rows,start,count){
  if(i<0||!Number.isInteger(count)||count<1||count>120||i+count>rows.length)return []
  return rows.slice(i,i+count)
 }
+
+export function plateRequest(title,environment,provider){
+ if(!Object.hasOwn(labels,provider)||(!environment.place&&!environment.detail))throw Error('ಸ್ಥಳ ಮತ್ತು AI ಸೇವೆ ಆಯ್ಕೆ ಮಾಡಿ.')
+ return {provider,projectName:title,titlePrefix:title+' • Environment',
+  prompt:['Empty photorealistic cinematic background plate, wide establishing shot.',environment.cue,
+   'Realistic scale and atmospheric depth. Keep foreground clear for actors. No people, characters, text or watermark.'].join('\n'),
+  requireGeneratedImage:true,count:1,aspectRatio:'16:9',style:'Photorealistic',folder:'Backgrounds',resolution:'1024px'}
+}
