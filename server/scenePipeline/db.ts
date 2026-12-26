@@ -16,6 +16,12 @@ export async function initSceneDb() {
       await client.query('SELECT pg_advisory_xact_lock(79340413)');
       await client.query(`
         CREATE SCHEMA IF NOT EXISTS studio_scene;
+        CREATE TABLE IF NOT EXISTS studio_scene.media20 (
+          id uuid PRIMARY KEY,owner text NOT NULL,name text NOT NULL,title text NOT NULL,mime text NOT NULL,
+          bytes bigint NOT NULL, ready boolean NOT NULL DEFAULT false,expires timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS media20_owner ON studio_scene.media20(owner,expires);
+        CREATE INDEX IF NOT EXISTS media20_expiry ON studio_scene.media20(expires);
         CREATE TABLE IF NOT EXISTS studio_scene.backups (
           id uuid PRIMARY KEY, owner text NOT NULL, data jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now()
         );
