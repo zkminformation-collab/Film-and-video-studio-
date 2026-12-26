@@ -16,6 +16,25 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <h2>ನೈಜ ಪಾತ್ರ ಚಿತ್ರ • Realistic Character</h2>
 <label>ಪಾತ್ರ <select id="person"></select></label>
 <h2>ಕನ್ನಡ ಧ್ವನಿ</h2>
+<details id="myPanel"><summary><strong>My Voice • ನನ್ನ ಧ್ವನಿ</strong></summary>
+<p>ರೆಕಾರ್ಡಿಂಗ್ ಆಯ್ದ ಸಂಭಾಷಣೆಗೆ ಮಾತ್ರ. AI ಪ್ರತಿಯು ಆಯ್ದ ಪಾತ್ರದ ಹೊಸ ಮಾತುಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಸಂಭಾಷಣೆಗೆ ಪ್ರತ್ಯೇಕವಾಗಿ ಆಯ್ದ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ ಮೊದಲ ಆದ್ಯತೆ.</p>
+<label>ಬಳಕೆ <select id="mineMode"><option value="Recording">ನೇರ ಮಾತು • 5 ಸೆಕೆಂಡಿನವರೆಗೆ</option><option value="Clone">AI ಧ್ವನಿ ಪ್ರತಿ • 30–300 ಸೆಕೆಂಡು</option></select></label>
+<label>ಹೆಸರು <input id="mineLabel" maxlength="60" value="ನನ್ನ ಧ್ವನಿ"></label>
+<div><button id="micStart">● ರೆಕಾರ್ಡ್</button> <button id="micStop" disabled>ನಿಲ್ಲಿಸಿ</button> <output id="elapsed"></output></div>
+<label>ಅಥವಾ ಆಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ <input id="micFile" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm"></label>
+<audio id="mineAudio" controls hidden style="max-width:100%"></audio>
+<button id="eraseSample">ಮಾದರಿ ತೆರವು</button>
+<div><label><input type="checkbox" id="noise"> AI ಪ್ರತಿಗೆ ಹಿನ್ನೆಲೆ ಶಬ್ದ ಕಡಿಮೆ ಮಾಡಿ</label></div>
+<p>ನೇರ ಮಾತು Studio ಖಾತೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. AI ಪ್ರತಿಗಾಗಿ ಮಾದರಿಯನ್ನು ElevenLabsಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</p>
+<label><input type="checkbox" id="consent"> ಇದು ನನ್ನ ಸ್ವಂತ ಧ್ವನಿ. ಆಯ್ಕೆ ಮಾಡಿದ ಬಳಕೆಗೆ ನನ್ನ ಒಪ್ಪಿಗೆ ಇದೆ.</label>
+<div><button id="voiceLogin">Google ಲಾಗಿನ್</button> <button id="storeMine">ಉಳಿಸಿ</button></div>
+<div id="mineStatus" role="status"></div>
+<button id="myRefresh">ನನ್ನ ಧ್ವನಿಗಳ ಪಟ್ಟಿ</button>
+<select id="myLibrary" aria-label="ನನ್ನ ಧ್ವನಿಗಳು"></select>
+<label>ನೇರ ಮಾತಿಗೆ ಸಂಭಾಷಣೆ <select id="myLine"></select></label>
+<div><button id="bindMine">ಆಯ್ದ ಪಾತ್ರಕ್ಕೆ ಜೋಡಿಸಿ</button> <button id="clearMine">ಪಾತ್ರದಿಂದ ಬಿಡಿಸಿ</button> <button id="deleteMine">ಖಾತೆಯಿಂದ ಅಳಿಸಿ</button></div>
+<div id="bindingInfo"></div>
+</details>
 <label>ಮೂಲ ಧ್ವನಿ <select id="speakerVoice"><option value="Gagan">ಗಗನ್</option><option value="Sapna">ಸಪ್ನಾ</option></select></label>
 <label style="display:block">ಮಾತಿನ ವೇಗ <input type="range" id="speechRate" min="-20" max="20" value="0"><output id="rateText"></output></label>
 <label style="display:block">ಧ್ವನಿಯ ಎತ್ತರ <input type="range" id="speechPitch" min="-15" max="15" value="0"><output id="pitchText"></output></label>
@@ -123,11 +142,11 @@ function build(){
  if(beats.length>count)throw Error('ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಹೆಚ್ಚು. ಅವಧಿ ಹೆಚ್ಚಿಸಿ.')
  const locks=cast.filter(name=>profile(name).faceLocked)
  const shots=['wide establishing view','tracking shot','hands and props','over shoulder','face close-up','reaction','low angle','side profile','environment detail','slow pullback']
- return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name),voice:{...voiceFor(name)}})),scenes:Array.from({length:count},(_,i)=>{
+ return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name),voice:{...actorVoice(name)}})),scenes:Array.from({length:count},(_,i)=>{
  const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
  const motions=sceneMotion(b.roles,cast)
  motions.forEach((m,n)=>{if(b.actions[n])m.action=b.actions[n]})
- return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...voiceFor(cast[b.speakerId-1])}:null,dialogue:j===0?b.voice:''}
+ return {motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
  })}
 }
 function syncFrames(){
@@ -279,6 +298,33 @@ function currentMotion(){
  const p=profile(person.value)
  return p.motion??={action:'idle',speed:1,turn:0,file:'',clip:''}
 }
+const personalRoles=new Map(),personalLines=new Map()
+const speechKey=(name,id,text)=>JSON.stringify([name,id,text])
+function actorVoice(name){return personalRoles.get(name)||voiceFor(name)}
+function lineVoice(name,id,text){return personalLines.get(speechKey(name,id,text))||actorVoice(name)}
+if(typeof window!=='undefined')window.myCast={
+ name:()=>person.value,
+ bound:()=>personalRoles.get(person.value),
+ assign(voice,id){
+  if(voice.name==='Clone')personalRoles.set(person.value,voice)
+  else{
+   const r=film?.scenes.find(r=>r.id===id)
+   if(!r?.dialogue||film.cast[r.speakerId-1]!==person.value)throw Error('ಮೊದಲು ಈ ಪಾತ್ರದ ಸಂಭಾಷಣೆ ಆಯ್ಕೆ ಮಾಡಿ.')
+   personalLines.set(speechKey(person.value,id,r.dialogue),voice)
+  }
+  syncVoice();el('plan').click()
+ },
+ release(id){
+  for(const map of [personalRoles,personalLines])for(const [key,v] of map){
+   if(id?v.id===id:map===personalRoles?key===person.value:JSON.parse(key)[0]===person.value)map.delete(key)
+  }
+  syncVoice();el('plan').click()
+ },
+ reset(){
+  if(!personalRoles.size&&!personalLines.size)return
+  personalRoles.clear();personalLines.clear();syncVoice();changed()
+ }
+}
 function voiceFor(name){
  const p=profile(name)
  const pos=Math.max(0,el('castBox').value.split(',').findIndex(v=>v.trim()===name))
@@ -297,7 +343,7 @@ for(const id of ['speakerVoice','speechRate','speechPitch'])el(id).oninput=()=>{
  profile(person.value).voice={name:el('speakerVoice').value,rate:Number(el('speechRate').value),pitch:Number(el('speechPitch').value)}
  syncVoice();changed()
 }
-if(typeof window!=='undefined')window.voiceSample=()=>({text:el('voiceLine').value.trim(),voice:{...voiceFor(person.value)}})
+if(typeof window!=='undefined')window.voiceSample=()=>({text:el('voiceLine').value.trim(),voice:{...actorVoice(person.value)}})
 function syncBody(){
  const m=currentMotion()
  for(const id of ['action','speed','turn'])el(id).value=String(m[id])
