@@ -1,3 +1,4 @@
+import {installMouth} from './mouth.mjs'
 import {portrait} from './portrait.mjs'
 import {cpuRenderer} from './cpuRenderer.mjs'
 import * as T from 'three'
@@ -78,13 +79,14 @@ function init(){
    const {motion}=window.filmMotion.get(),time=seconds*motion.speed
    if(target){target.group.rotation.y=motion.turn*Math.PI/180;target.mixer.setTime(time)}
    else{body.root.rotation.y=motion.turn*Math.PI/180;body.pose(motion.action,time)}
-   speak(cue);expression(seconds);renderer.render(scene,camera);return canvas
+   speak(cue);expression(seconds);target?.mouth?.();renderer.render(scene,camera);return canvas
   },
   end(){
    if(jaw)jaw.bone.rotation.x=jaw.x
    take=false;body.speak(0,0)
    for(const {weights,dict,fields,rest} of faces)fields.forEach((k,i)=>weights[dict[k]]=rest[i])
    if(target?.expressive)expression()
+   target?.mouth?.()
    renderer.setPixelRatio(Math.min(2,devicePixelRatio));resize()
   }
  }
@@ -167,7 +169,7 @@ function init(){
    const clips=gltf.animations
    clips.forEach((clip,i)=>{clip.name=(i+1)+' '+(clip.name||'Motion')})
    release(assets.get(name))
-   assets.set(name,{file:file.name,group,clips,mixer:new T.AnimationMixer(gltf.scene)})
+   assets.set(name,{mouth:installMouth(T,gltf.scene,data),file:file.name,group,clips,mixer:new T.AnimationMixer(gltf.scene)})
    window.filmMotion.attach(file.name,clips[0]?.name||'');display()
   }catch{message.textContent='30 MB ಒಳಗಿನ ಸ್ವತಂತ್ರ GLB ಆಯ್ಕೆ ಮಾಡಿ. ಹೊರಗಿನ ಫೈಲ್‌ಗಳಿಗೆ ಅನುಮತಿ ಇಲ್ಲ.'}
   finally{input.value='';input.disabled=false}
