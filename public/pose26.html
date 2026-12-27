@@ -1,17 +1,39 @@
 <!doctype html><meta charset="utf-8">
-<script type=module>
-let model;
-onmessage=async e=>{
- if(e.source!==parent||!e.data?.bitmap)return;
- const {bitmap,id}=e.data;
- try{
+<script>
+let model,net,cpu;
+function script(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)})}
+async function cpuPose(bitmap){
+ if(!net){
+  if(!window.tf)await script('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js');
+  await tf.setBackend('cpu');await tf.ready();
+  if(!window.posenet)await script('https://cdn.jsdelivr.net/npm/@tensorflow-models/posenet@2.2.2/dist/posenet.min.js');
+  net=await posenet.load({architecture:'MobileNetV1',outputStride:16,inputResolution:{width:513,height:321},multiplier:0.75,quantBytes:2});
+ }
+ const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;c.getContext('2d').drawImage(bitmap,0,0);
+ const poses=await net.estimateMultiplePoses(c,{maxDetections:3,scoreThreshold:.35,nmsRadius:25});
+ return poses.filter(p=>p.score>.19&&p.keypoints[0].score>.32&&Math.max(p.keypoints[5].score,p.keypoints[6].score)>.33).map(p=>{
+  const points=Array.from({length:33},()=>({x:0,y:0,visibility:0}));
+  [0,5,6,7,8,9,10].forEach((k,i)=>{let pt=p.keypoints[k];points[i?10+i:0]={x:pt.position.x/c.width,y:pt.position.y/c.height,visibility:pt.score}});
+  return points
+ })
+}
+async function detect(bitmap){
+ if(cpu===undefined)cpu=!document.createElement('canvas').getContext('webgl2');
+ if(!cpu)try{
   const root='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304';
   const {FilesetResolver,PoseLandmarker}=await import(root+'/vision_bundle.mjs');
   model??=await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(root+'/wasm'),{
    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},
    runningMode:'IMAGE',numPoses:3,minPoseDetectionConfidence:.42,minPosePresenceConfidence:.4
   });
-  parent.postMessage({id,poses:model.detect(bitmap).landmarks},'*');
- }catch{parent.postMessage({id,failed:true},'*')}finally{bitmap.close()}
+  const poses=model.detect(bitmap).landmarks;if(poses.length)return poses
+ }catch{cpu=true}
+ return cpuPose(bitmap)
+}
+onmessage=async e=>{
+ if(e.source!==parent||!e.data?.bitmap)return;
+ const {bitmap,id}=e.data;
+ try{parent.postMessage({id,poses:await detect(bitmap)},'*')}
+ catch(err){console.warn('Local pose estimator unavailable',String(err.message).slice(0,145));parent.postMessage({id,failed:true},'*')}finally{bitmap.close()}
 }
 </script>

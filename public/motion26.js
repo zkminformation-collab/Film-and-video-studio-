@@ -1,18 +1,18 @@
 (()=>{
  const $=k=>document.getElementById(k+'25'),canvas=$('screen'),ctx=canvas.getContext('2d'),msg=s=>$('msg').textContent=s;
  let media,url,out,busy=false,rigs=[],frame,serial=0,base=document.createElement('canvas');
- const clear=()=>{if(out)URL.revokeObjectURL(out);out=null;$('get').hidden=true};
+ const clear=()=>{if(out)URL.revokeObjectURL(out);out=null;$('result').pause();$('result').hidden=true;$('result').removeAttribute('src');$('get').hidden=true};
  function controls(){for(const k of ['file','cam','dust','body','sound','track','demo'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
  async function findPoses(){
   if(!frame){
-   frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html';
+   frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html?v=2';
    await new Promise(ok=>{frame.onload=ok;document.body.append(frame)});
   }
   const bitmap=await createImageBitmap(base),id=++serial;
   return new Promise(resolve=>{
    const done=value=>{clearTimeout(timer);removeEventListener('message',receive);resolve(value)};
    function receive(e){if(e.source===frame.contentWindow&&e.data?.id===id)done(e.data.poses)}
-   const timer=setTimeout(()=>done(null),22000);
+   const timer=setTimeout(()=>done(null),35000);
    addEventListener('message',receive);frame.contentWindow.postMessage({bitmap,id},'*',[bitmap])
   })
  }
@@ -99,7 +99,7 @@
  done=new Promise(ok=>{rec.onstop=ok});rec.start()}
  source?.start();msg(save?'ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ಈ ಪುಟ ತೆರೆದಿಡಿ.':'ಪ್ರಿವ್ಯೂ ನಡೆಯುತ್ತಿದೆ…');
  const start=performance.now();await new Promise((ok,no)=>{function tick(){try{let p=Math.min(1,(performance.now()-start)/5000);draw(p);if(p>=1)ok();else requestAnimationFrame(tick)}catch(e){no(e)}}tick()});
- if(rec){rec.stop();await done;if(!parts.length)throw Error();let ext=rec.mimeType.includes('mp4')?'mp4':'webm',a=$('get');out=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.href=out;a.download='ZKMAP-Motion.'+ext;a.textContent='↓ '+ext.toUpperCase()+' ಡೌನ್‌ಲೋಡ್';a.hidden=false;msg('ವಿಡಿಯೋ ಸಿದ್ಧ. ಈಗ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.')}else msg('ಪ್ರಿವ್ಯೂ ಮುಗಿದಿದೆ.')}
+ if(rec){rec.stop();await done;if(!parts.length)throw Error();let ext=rec.mimeType.includes('mp4')?'mp4':'webm',a=$('get');out=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));$('result').src=out;$('result').hidden=false;a.href=out;a.download='ZKMAP-Motion.'+ext;a.textContent='↓ '+ext.toUpperCase()+' ಡೌನ್‌ಲೋಡ್';a.hidden=false;msg('ವಿಡಿಯೋ ಸಿದ್ಧ. ಈಗ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.')}else msg('ಪ್ರಿವ್ಯೂ ಮುಗಿದಿದೆ.')}
  catch(e){msg(/^(ಧ್ವನಿ|ಕನ್ನಡ)/.test(e.message)?e.message:'ಪ್ರಿವ್ಯೂ ಅಥವಾ ರೆಕಾರ್ಡಿಂಗ್ ವಿಫಲ. Chrome ಅಥವಾ ಬೇರೆ ಧ್ವನಿ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.')}
  finally{stream?.getTracks().forEach(t=>t.stop());ac?.close();media?.pause?.();busy=false;controls()}}
  $('play').onclick=()=>run(false);$('save').onclick=()=>run(true)
