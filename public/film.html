@@ -11,6 +11,10 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 @media(max-width:540px){#fields{grid-template-columns:minmax(0,1fr)}button{max-width:100%;white-space:normal}}
 </style>
 <strong>ZKMAP STUDIO / FILM</strong><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
+<div style="background:#162136;padding:14px;border-radius:12px;overflow-wrap:anywhere">
+<button type="button" id="quickLogin">Google ಲಾಗಿನ್</button>
+<div id="loginFeedback" role="status" style="white-space:pre-line"></div>
+<a style="color:#85e7ce" href="#videoPanel">ವಿಡಿಯೋ ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳು ↓</a></div>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
@@ -166,7 +170,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div><button id="connectVideo">Google ಲಾಗಿನ್ / ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ</button>
 <button id="logoutVideo" hidden>ಲಾಗ್ ಔಟ್</button></div>
 <div style="padding:12px;border:1px solid #475970;border-radius:10px;margin:10px 0">
-<strong>GPU • Replicate</strong>
+<div id="inlineFeedback" style="overflow-wrap:anywhere"></div><strong>GPU • Replicate</strong>
 <div id="gpuHealth" role="status" style="white-space:pre-line">ಸ್ಥಿತಿ ತಿಳಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.</div>
 <small>ಇಲ್ಲಿ ಸಂಪರ್ಕ ಮಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಮಾದರಿ ವಿಡಿಯೋ ರೆಂಡರ್ ಆರಂಭವಾಗುವುದಿಲ್ಲ.</small>
 </div>
@@ -875,4 +879,38 @@ el('plan').click()
  setInterval(()=>list().catch(fail),3600000)
 })()
 </script>
+<script>(()=>{
+ const by=id=>document.getElementById(id),btn=by('connectVideo'),topBtn=by('quickLogin'),out=by('loginFeedback'),health=by('gpuHealth'),status=by('renderStatus'),logout=by('logoutVideo')
+ const sync=()=>{
+  topBtn.disabled=btn.disabled
+  topBtn.textContent=btn.textContent=logout.hidden?'Google ಲಾಗಿನ್':'ಸಂಪರ್ಕ ಮರುಪರಿಶೀಲಿಸಿ'
+ }
+ new MutationObserver(sync).observe(logout,{attributes:true,attributeFilter:['hidden']})
+ new MutationObserver(sync).observe(btn,{attributes:true,attributeFilter:['disabled']})
+ sync()
+ new MutationObserver(()=>{by('inlineFeedback').textContent=out.textContent.startsWith('Google ಲಾಗಿನ್ ಯಶಸ್ವಿ')?'':out.textContent}).observe(out,{childList:true})
+ let count=0
+ const report=()=>{
+  if(logout.hidden)return
+  const denied=health.textContent.includes('ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ')
+  out.textContent='Google ಲಾಗಿನ್ ಯಶಸ್ವಿ. '+(denied?'Replicate ಅನುಮತಿ ನಿರಾಕರಿಸಿದೆ. Renderನಲ್ಲಿ API ಟೋಕನ್ ಪರಿಶೀಲಿಸಿ.':health.textContent)
+ }
+ new MutationObserver(report).observe(health,{childList:true,subtree:true,characterData:true})
+ new MutationObserver(()=>{if(logout.hidden)out.textContent='Google ಲಾಗಿನ್ ಅಗತ್ಯ.'}).observe(logout,{attributes:true,attributeFilter:['hidden']})
+ topBtn.onclick=()=>btn.click()
+ btn.addEventListener('click',()=>{
+  const n=++count
+  const waiting=logout.hidden?'Google ಲಾಗಿನ್ ತೆರೆಯುತ್ತಿದೆ…':'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸುತ್ತಿದೆ…'
+  out.textContent=waiting
+  if(!btn.onclick){out.textContent='ಲಾಗಿನ್ ಸೌಲಭ್ಯ ಇನ್ನೂ ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ಬಳಿಕ ಮತ್ತೆ ಒತ್ತಿ.';return}
+  const observer=new MutationObserver(()=>{
+   if(n!==count)return
+   const msg=status.textContent
+   if(/popup|auth\/|Firebase/i.test(msg))out.textContent='Google ಲಾಗಿನ್ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. Chrome ನಲ್ಲಿ ಈ ಪುಟ ತೆರೆದು ಪಾಪ್‌ಅಪ್ ಅನುಮತಿಸಿ. '+msg
+   else if(!logout.hidden)report()
+  })
+  observer.observe(status,{childList:true,subtree:true})
+  setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
+ })
+})()</script>
 <script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
