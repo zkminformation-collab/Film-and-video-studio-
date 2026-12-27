@@ -23,6 +23,11 @@ export function createBody(){
  const neck=joint(torso,0,.535,0,.064)
  oval(neck,0,.139,0,.099,.134,.112,trim)
  oval(neck,0,.148,.068,.096,.044,.057,dark)
+ const mouth=oval(neck,0,.096,.107,.032,.003,.008,dark)
+ function speak(amount,spread){
+  mouth.scale.set(.032*(1+.28*spread),.003+amount*.016,.008)
+  mouth.position.y=.096-amount*.008
+ }
  const limbs=[-1,1].map(side=>{
   const hip=joint(pelvis,.098*side,0,0,.071)
   oval(hip,0,-.19,0,.083,.202,.089)
@@ -62,5 +67,5 @@ export function createBody(){
   }
  }
  pose('idle',0)
- return {root,pose,limbs}
+ return {root,pose,limbs,speak}
 }

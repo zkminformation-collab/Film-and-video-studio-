@@ -35,6 +35,8 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <details id="custom25"><summary>ನನ್ನ ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋಗೆ ಚಲನೆ ಸೇರಿಸಿ</summary>
 <small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ಪೂರ್ಣ ದೇಹ ಕಾಣುವ ಫೋಟೋ ಬಳಸಿ. ಗುರುತಿಸಿದ ಕೀಲುಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
 <input id="file25" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ">
+<button type="button" id="model25">3D ಪಾತ್ರ ಬಳಸಿ</button> <a href="#stage">3D ಚಲನೆ ಆಯ್ಕೆ ಮಾಡಿ ↓</a>
+<div id="modelInfo25" role="status"></div>
 <button type="button" id="demo25">ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ</button>
 <div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="full">ಪೂರ್ಣ ದೇಹ • ತೂಕ ಬದಲಾವಣೆ</option><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
 <label>ಧ್ವನಿ <select id="sound25"><option value="test">ತುಟಿ ಪರೀಕ್ಷೆ • ಕೃತಕ ಸ್ವರಗಳು</option><option value="wind">ಗಾಳಿಯ ಸದ್ದು</option><option value="mine">ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್</option><option value="file">ಧ್ವನಿ ಫೈಲ್</option><option value="none">ಮೌನ</option></select></label></div>
@@ -42,8 +44,14 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <small>ಕನ್ನಡ ಧ್ವನಿ ವಿಭಾಗದ ರೆಕಾರ್ಡಿಂಗ್ ಅಥವಾ ಫೈಲ್‌ನ ಮೊದಲ 5 ಸೆಕೆಂಡ್ ಬಳಸಲಾಗುತ್ತದೆ. ವಿಡಿಯೋದ ಮೂಲ ಧ್ವನಿ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ.</small>
 <div id="pose25" role="status"></div>
 <fieldset style="min-width:0;border:1px solid #49637a;border-radius:12px;margin:12px 0">
-<legend>ತುಟಿ ಚಲನೆ • ಫೋಟೋಗೆ ಮಾತ್ರ</legend>
+<legend>ತುಟಿ ಚಲನೆ • ಫೋಟೋ ಮತ್ತು 3D</legend>
 <label><input type="checkbox" id="sync25" checked> ಧ್ವನಿಯ ಏರಿಳಿತಕ್ಕೆ ತಕ್ಕ ಚಲನೆ</label>
+<label>ರೆಕಾರ್ಡಿಂಗ್‌ನ ಕನ್ನಡ ಸಂಭಾಷಣೆ<input type="text" id="words25" maxlength="140" style="width:100%" placeholder="ಉದಾ. ಅರ್ಜುನ, ಮುಂದೆ ನೋಡು"></label>
+<small>ಸಂಭಾಷಣೆಗೆ ಧ್ವನಿ ಫೈಲ್ ಅಥವಾ ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಆಯ್ಕೆ ಮಾಡಿ. ಸ್ವರ ಪರೀಕ್ಷೆಯಲ್ಲಿ ಆ ಈ ಊ ಏ ಓ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ.</small>
+<details><summary>ಅಕ್ಷರದ ಸಮಯ ಸರಿಪಡಿಸಿ</summary>
+<label>ಆರಂಭದ ಸಮಯಗಳು (ಸೆಕೆಂಡ್)<input id="timing25" style="width:100%" placeholder="ಉದಾ. 0.1 0.4 0.8"></label>
+<small>ಖಾಲಿ ಬಿಟ್ಟರೆ ಮಾತಿನ ಅವಧಿಗೆ ಅನುಗುಣವಾಗಿ ಅಂದಾಜು. ಪ್ರಿವ್ಯೂ ನಂತರ ಕೆಳಗೆ ಪ್ರತಿ ಅಕ್ಷರದ ಸಮಯ ಕಾಣಿಸುತ್ತದೆ.</small></details>
+<div id="cues25" style="overflow-wrap:anywhere;color:#f7ddab"></div><output id="now25"></output>
 <div class="bar25"><label>ಮಾತನಾಡುವವರು <select id="actor25"><option value="0">ಪಾತ್ರ 1</option></select></label>
 <button type="button" id="mark25" disabled>ತುಟಿ ಗುರುತಿಸಿ</button></div>
 <label>ತುಟಿ ಅಗಲ <input type="range" id="width25" min="45" max="190" value="100"></label>
@@ -55,7 +63,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=3"></script>
+<script src="/motion26.js?v=4"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
@@ -120,12 +128,12 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <label>ವೇಗ <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
 <label>ದಿಕ್ಕು <input id="turn" type="range" min="-180" max="180" value="0"></label>
 <canvas style="display:block;width:100%;height:clamp(290px,52vh,510px);border-radius:12px" id="stage"></canvas>
-<div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
+<a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
 <button id="pauseBody">ವಿರಾಮ</button> <button id="resetBody">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
 <label>ನಿಮ್ಮ ಮಾದರಿ <input id="glb" type="file" accept=".glb"></label>
 <select id="clips" hidden aria-label="GLB ಚಲನೆ"></select>
 <button id="dropGLB" hidden>ಅಭ್ಯಾಸ ಮಾದರಿಗೆ ಹಿಂತಿರುಗಿ</button>
-<small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆಗೆ ಮಾತ್ರ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
+<small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆ ಮತ್ತು 5 ಸೆಕೆಂಡ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
 </section>
 <h2>ಕಥೆ ಮತ್ತು ಸಂಭಾಷಣೆ</h2>
 ಪ್ರತಿ ಸಾಲಿಗೆ ಪಾತ್ರಗಳ ಸಂಖ್ಯೆ | ದೃಶ್ಯ | ಕನ್ನಡ ಸಂಭಾಷಣೆ | ಮಾತನಾಡುವ ಪಾತ್ರದ ಸಂಖ್ಯೆ. ಕೊನೆಯ ಸಂಖ್ಯೆ ಬಿಟ್ಟರೆ ಮೊದಲ ಪಾತ್ರ ಮಾತನಾಡುತ್ತದೆ. ಪ್ರತ್ಯೇಕ ದೃಶ್ಯದಲ್ಲಿ ಚಲನೆ ಬದಲಿಸಲು ಉದಾಹರಣೆ <code>1:run,3:guard</code>. ಆಯ್ಕೆಗಳು <code>idle, walk, run, guard, strike</code>.
@@ -954,4 +962,4 @@ el('plan').click()
   setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
  })
 })()</script>
-<script type="module" src="/film-motion.js"></script><script type="module" src="/scene-images.js"></script></html>
+<script type="module" src="/film-motion.js?v=4"></script><script type="module" src="/scene-images.js"></script></html>

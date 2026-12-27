@@ -26,9 +26,55 @@ function init(){
  const assets=new Map()
  let target,playing=true,t=0,previous=0,visible=true
  function resize(){
+  if(take)return
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+ }
+ // Drive the existing Three.js scene on the audio clock for a local take.
+ let take=false,faces=[]
+ function mapFace(){
+  faces=[]
+  if(!target)return
+  target.group.traverse(obj=>{
+   if(!obj.morphTargetDictionary||!obj.morphTargetInfluences)return
+   const dict=Object.fromEntries(Object.entries(obj.morphTargetDictionary).map(([k,v])=>[k.toLowerCase().replace(/[^a-z0-9]/g,''),v]))
+   const fields=['jawopen','mouthopen','mouthpucker','mouthfunnel','mouthsmileleft','mouthsmileright','mouthclose','visemeaa','visemeih','visemee','visemeoh','visemeou','visemepp','visemeff','visemess','visemedd'].filter(k=>dict[k]!==undefined)
+   if(fields.length)faces.push({weights:obj.morphTargetInfluences,dict,fields,rest:fields.map(k=>obj.morphTargetInfluences[dict[k]])})
+  })
+ }
+ function speak([amount=0,spread=0,key='C'] = []){
+  body.speak(amount,spread)
+  const viseme=({A:'aa',I:'ih',E:'e',O:'oh',U:'ou',PP:'pp',FF:'ff',SS:'ss',DD:'dd'})[key]
+  for(const {weights,dict,fields} of faces){
+   const mapped=viseme&&dict['viseme'+viseme]!==undefined
+   for(const name of fields){
+    let value=0
+    if(mapped)value=name==='viseme'+viseme?(key==='PP'?1:Math.min(1,.22+amount)):0
+    else if(name==='jawopen'||(name==='mouthopen'&&dict.jawopen===undefined))value=amount*.85
+    else if(name==='mouthclose')value=key==='PP'?1:0
+    else if(name==='mouthpucker'||name==='mouthfunnel')value=Math.max(0,-spread)*amount
+    else if(name.startsWith('mouthsmile'))value=Math.max(0,spread)*amount*.45
+    weights[dict[name]]=value
+   }
+  }
+ }
+ window.studioTake={
+  begin(){
+   mapFace();take=true;renderer.setPixelRatio(1);renderer.setSize(1280,720,false);camera.aspect=16/9;camera.updateProjectionMatrix()
+   return target?('GLB • '+(target.clips.length?'ಚಲನೆ ಲಭ್ಯ':'ದೇಹದ ಕ್ಲಿಪ್ ಇಲ್ಲ')+' • '+(faces.length?'ಮುಖದ ನಿಯಂತ್ರಣ ಲಭ್ಯ':'ತುಟಿ ನಿಯಂತ್ರಣ ಇಲ್ಲ')):'3D ಅಭ್ಯಾಸ ಮಾದರಿ • ದೇಹ ಮತ್ತು ಬಾಯಿ ಚಲನೆ'
+  },
+  frame(seconds,cue){
+   const {motion}=window.filmMotion.get(),time=seconds*motion.speed
+   if(target){target.group.rotation.y=motion.turn*Math.PI/180;target.mixer.setTime(time)}
+   else{body.root.rotation.y=motion.turn*Math.PI/180;body.pose(motion.action,time)}
+   speak(cue);renderer.render(scene,camera);return canvas
+  },
+  end(){
+   take=false;body.speak(0,0)
+   for(const {weights,dict,fields,rest} of faces)fields.forEach((k,i)=>weights[dict[k]]=rest[i])
+   renderer.setPixelRatio(Math.min(2,devicePixelRatio));resize()
+  }
  }
  new ResizeObserver(resize).observe(canvas);resize()
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(canvas)
@@ -99,7 +145,7 @@ function init(){
  window.addEventListener('film-person',display);display()
  function animate(now){
   const dt=Math.min(.05,(now-previous)/1000);previous=now
-  if(!visible||document.hidden)return
+  if(take||!visible||document.hidden)return
   const {motion,height}=window.filmMotion.get()
   if(playing)t+=dt*motion.speed
   if(target){
