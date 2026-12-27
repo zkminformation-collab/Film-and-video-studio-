@@ -1,4 +1,4 @@
-import {inspectWorker} from './gpuHealth.ts';
+import {gpuSummary,inspectWorker} from './gpuHealth.ts';
 import {effectArgs} from './effects.ts';
 import { syncApi, syncRequest, getSyncedVideo, type Target } from './lipSync.ts';
 import { speech, type Selection } from './myVoice.ts';
@@ -15,6 +15,7 @@ import { initSceneDb } from './db.ts';
 import { sceneR2 } from './r2.ts';
 import { downloadPrediction, videoPrediction } from './videoProvider.ts';
 
+if(process.env.SCENE_COMPANION==='1' && process.connected) process.once('disconnect',()=>process.exit(0));
 const exec = promisify(execFile);
 const db = await initSceneDb();
 type Job = { id: string; scene_id: string; lease: string; stage: number; attempts: number; prediction_id: string | null;
@@ -131,6 +132,8 @@ for (;;) {
       [Boolean(process.env.SYNC_API_KEY),health]);
     heartbeatAt = Date.now();
   }
+  // Leave the queue untouched until the worker's own checks pass.
+  if (!gpuSummary(health,true).ready) { await sleep(5000); continue; }
   const lease = randomUUID();
   await db.query(`WITH expired AS (
     UPDATE studio_scene.jobs SET state='Failed', lease=NULL, lease_until=NULL
