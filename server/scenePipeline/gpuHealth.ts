@@ -30,5 +30,19 @@ export function gpuSummary(check:Report|null|undefined,online:boolean,now=Date.n
   const age=now-Date.parse(check?.checkedAt??'')
   if(!online||!check||!(age>=-60000&&age<=300000))return {provider:'Replicate',account:'unknown',media:null,storageConfigured:null,checkedAt:null,ready:false}
   return {provider:'Replicate',account:check.account,storageStatus:check.storageStatus,storageProvider:check.storageProvider,media:check.media,storageConfigured:check.storageConfigured,checkedAt:check.checkedAt,
-    ready:!['missing','readDenied','bucketMissing','invalid','unreachable'].includes(check.storageStatus)&&check.account==='authenticated'&&check.media===true&&check.storageConfigured===true}
+    ready:['read','empty'].includes(check.storageStatus)&&check.account==='authenticated'&&check.media===true&&check.storageConfigured===true}
+}
+
+
+// Web-server diagnostics are never used to approve GPU jobs.
+export function webProbe(open:()=>Reader,inspect=inspectWorker){
+ let pending:ReturnType<typeof inspectWorker>|undefined
+ let expires=0
+ return async()=>{
+  if(!pending||Date.now()>=expires){
+   expires=Date.now()+60000
+   pending=inspect(open).catch(error=>{pending=undefined;throw error})
+  }
+  return {...await pending,ready:false}
+ }
 }

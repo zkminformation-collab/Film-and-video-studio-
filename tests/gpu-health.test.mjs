@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {accountProbe,toolsAvailable,gpuSummary} from '../server/scenePipeline/gpuHealth.ts'
+import {accountProbe,toolsAvailable,gpuSummary,webProbe} from '../server/scenePipeline/gpuHealth.ts'
 test('GPU check uses read-only endpoint without returning account fields',async()=>{
  let calls=0
  const status=await accountProbe('mock',async(url,options)=>{
@@ -19,7 +19,7 @@ test('distinguish missing token, permission, rate limit and outage',async()=>{
  assert.equal(await accountProbe('mock',async()=>Response.json({})),'unexpected')
 })
 test('stale, missing and offline reports cannot start jobs',()=>{
- const h={checkedAt:new Date().toISOString(),account:'authenticated',media:true,storageConfigured:true}
+ const h={checkedAt:new Date().toISOString(),account:'authenticated',media:true,storageConfigured:true,storageStatus:"read"}
  assert.ok(gpuSummary(h,true).ready)
  for(const patch of [{checkedAt:'invalid'},{media:false},{storageConfigured:false},{account:'denied'}])
   assert.equal(gpuSummary({...h,...patch},true).ready,false)
@@ -28,3 +28,17 @@ test('stale, missing and offline reports cannot start jobs',()=>{
  assert.equal(gpuSummary(h,true,Date.now()+310000).ready,false)
 })
 test('local FFmpeg encoder check',{skip:process.env.CHECK_MEDIA!=='1'},async()=>assert.equal(await toolsAvailable(),true))
+
+
+test('web checks share one probe and never approve jobs',async()=>{
+ let count=0
+ const probe=webProbe(()=>{},async()=>{count++;return {ready:true,account:'authenticated'}})
+ const results=await Promise.all([probe(),probe()])
+ assert.equal(count,1)
+ assert.ok(results.every(r=>!r.ready))
+})
+test('indeterminate storage checks cannot authorize rendering',()=>{
+ const h={checkedAt:new Date().toISOString(),account:'authenticated',media:true,storageConfigured:true}
+ for(const storageStatus of ['listDenied','notFound',undefined,'unrecognized'])
+  assert.equal(gpuSummary({...h,storageStatus},true).ready,false)
+})

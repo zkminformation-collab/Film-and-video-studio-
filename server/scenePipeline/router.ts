@@ -1,6 +1,6 @@
 import {mountMedia} from './media20.mjs';
 import {assemble,orderJobs,SceneError} from './assemble.mjs';
-import {gpuSummary} from './gpuHealth.ts';
+import {gpuSummary,webProbe} from './gpuHealth.ts';
 import {validateFX} from '../../src/film/effects.mjs';
 import {targetFor, type Target} from './lipSync.ts';
 import { mountVoices, selectVoice, owned, speech, type Selection } from './myVoice.ts';
@@ -13,13 +13,21 @@ import { sceneR2 } from './r2.ts';
 type Identity = (header?: string) => Promise<{userId: string} | null>;
 export function createScenePipelineRouter(identify: Identity) {
   const router = express.Router();
+  const diagnostics=webProbe(sceneR2);
   router.use(async (req,res,next) => {
     res.setHeader('Cache-Control','private, no-store');
     try {
       const user = await identify(req.get('authorization'));
       if (!user) return res.status(401).json({error:'Sign in with a verified Studio account.'});
       res.locals.owner = user.userId;
-      res.locals.db = await initSceneDb();
+      try {
+        res.locals.db = await initSceneDb();
+      } catch {
+        if(req.method==='GET' && req.path==='/projects'){
+          return res.status(503).json({database:process.env.DATABASE_URL?'unavailable':'missing',web:await diagnostics()});
+        }
+        return res.status(503).json({error:'Database unavailable.'});
+      }
       next();
     } catch {
       res.status(503).json({error: process.env.DATABASE_URL ? 'Scene database or account verification is unavailable.' : 'DATABASE_URL is missing.'});
@@ -154,7 +162,7 @@ export function createScenePipelineRouter(identify: Identity) {
         LEFT JOIN LATERAL (SELECT * FROM studio_scene.jobs WHERE scene_id=s.id ORDER BY generation DESC LIMIT 1) j ON true
         WHERE p.owner=$1 ORDER BY p.id DESC`, [res.locals.owner]);
       const worker = await db.query("SELECT sync_ready,gpu_check FROM studio_scene.worker_status WHERE seen_at > now()-interval '5 minutes'");
-      res.json({gpu:gpuSummary(worker.rows[0]?.gpu_check, Boolean(worker.rowCount)), projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount), syncReady: Boolean(worker.rows[0]?.sync_ready)});
+      res.json({database:'connected',web:worker.rowCount?undefined:await diagnostics(),gpu:gpuSummary(worker.rows[0]?.gpu_check, Boolean(worker.rowCount)), projects: rows, stages: sceneStages, workerOnline: Boolean(worker.rowCount), syncReady: Boolean(worker.rows[0]?.sync_ready)});
     } catch (error) { next(error); }
   });
 

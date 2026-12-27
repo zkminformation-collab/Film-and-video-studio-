@@ -112,6 +112,7 @@ export function attachVideo(selection,jpeg){
    signal:AbortSignal.timeout(30000),redirect:'error'})
   if(res.status===503){
    const detail=await res.json().catch(()=>null)
+   if(!path&&!body&&detail?.web&&owner===who) return {database:detail.database,web:detail.web,projects:[],workerOnline:false}
    if(detail?.error==='DATABASE_URL is missing.')throw Error('ಕ್ಲೌಡ್ ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕ ಬಾಕಿ. ಸಾಧನದ ಬ್ಯಾಕಪ್ ಮತ್ತು ಸ್ಥಳೀಯ ವಿಡಿಯೋ ವೀಕ್ಷಣೆ ಬಳಸಬಹುದು.')
   }
   if(!res.ok)throw Error('Studio HTTP '+res.status+' • ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ.')
@@ -124,16 +125,24 @@ export function attachVideo(selection,jpeg){
   b.onclick=async()=>{b.disabled=true;try{await handler(b)}catch(e){tell(e)}finally{b.disabled=false}}
   return b
  }
- function render({projects,workerOnline,syncReady,stages,gpu}){
+ function render({projects,workerOnline,syncReady,stages,gpu,database,web}){
+  const dbOK=database==='connected'
+  const report=workerOnline?gpu:web
   const labels={authenticated:'ಖಾತೆ ದೃಢಪಟ್ಟಿದೆ',denied:'ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ',missing:'API ಟೋಕನ್ ಇಲ್ಲ',limited:'ವಿನಂತಿ ಮಿತಿ',unreachable:'ಸಂಪರ್ಕ ವಿಫಲ',unexpected:'ಅನಿರೀಕ್ಷಿತ ಉತ್ತರ'}
   const storageLabels={missing:'ಅಗತ್ಯ ಸೆಟ್ಟಿಂಗ್ ಇಲ್ಲ ಅಥವಾ ತಪ್ಪಾಗಿದೆ',empty:'ಪಟ್ಟಿ ಲಭ್ಯ • ಪರೀಕ್ಷೆಗೆ ಫೈಲ್ ಸಿಗಲಿಲ್ಲ',read:'ಫೈಲ್ ಓದುವ ಪರೀಕ್ಷೆ ಯಶಸ್ವಿ',listDenied:'ಪಟ್ಟಿ ನೋಡಲು ಅನುಮತಿ ಇಲ್ಲ • ಓದುವ ಪರೀಕ್ಷೆ ಬಾಕಿ',readDenied:'ಫೈಲ್ ಓದಲು ಅನುಮತಿ ಇಲ್ಲ',bucketMissing:'ಬಕೆಟ್ ಸಿಗಲಿಲ್ಲ',notFound:'ಆಯ್ದ ಫೈಲ್ ಈಗ ಲಭ್ಯವಿಲ್ಲ',invalid:'ಅಮಾನ್ಯ ಉತ್ತರ',unreachable:'ಸಂಪರ್ಕ ವಿಫಲ'}
   const flag=value=>value===true?'ಹೌದು':value===false?'ಇಲ್ಲ':'ಪರಿಶೀಲನೆ ಬಾಕಿ'
-  el('gpuHealth').textContent=['ರೆಂಡರ್ ವರ್ಕರ್ • '+flag(workerOnline),'Replicate • '+(labels[gpu?.account]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
-    'FFmpeg ಮತ್ತು FFprobe • '+flag(gpu?.media),'ಸಂಗ್ರಹಣೆ ಕಾನ್ಫಿಗರ್ ಆಗಿದೆಯೇ • '+flag(gpu?.storageConfigured),
-    'Cloud Storage • '+({'r2':'Cloudflare R2','studio-s3':'Studio S3'}[gpu?.storageProvider]||'—')+' • '+(storageLabels[gpu?.storageStatus]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
+  el('gpuHealth').textContent=['PostgreSQL • '+(dbOK?'ಸಂಪರ್ಕ ಯಶಸ್ವಿ':database==='missing'?'ಸಂಪರ್ಕ ವಿಳಾಸ ನೀಡಿಲ್ಲ':'ಸಂಪರ್ಕ ವಿಫಲ'),
+    'ಪರಿಶೀಲನೆ • '+(workerOnline?'ರೆಂಡರ್ ವರ್ಕರ್':'ವೆಬ್ ಸರ್ವರ್ ಮಾತ್ರ'),'ರೆಂಡರ್ ವರ್ಕರ್ • '+flag(workerOnline),'Replicate • '+(labels[report?.account]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
+    'FFmpeg ಮತ್ತು FFprobe • '+flag(report?.media),'ಸಂಗ್ರಹಣೆ ಕಾನ್ಫಿಗರ್ ಆಗಿದೆಯೇ • '+flag(report?.storageConfigured),
+    'Cloud Storage • '+({'r2':'Cloudflare R2','studio-s3':'Studio S3'}[report?.storageProvider]||'—')+' • '+(storageLabels[report?.storageStatus]||'ಪರಿಶೀಲನೆ ಬಾಕಿ'),
     'ಫೈಲ್ ಬರೆಯುವ ಅನುಮತಿಯನ್ನು ಇಲ್ಲಿ ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ.',
-    gpu?.checkedAt?'ಕೊನೆಯ ಪರಿಶೀಲನೆ • '+new Date(gpu.checkedAt).toLocaleString('kn-IN'):''].join('\n')
-  online=workerOnline&&gpu?.ready===true;controls();list.replaceChildren()
+    report?.checkedAt?'ಕೊನೆಯ ಪರಿಶೀಲನೆ • '+new Date(report.checkedAt).toLocaleString('kn-IN'):''].join('\n')
+  online=dbOK&&workerOnline&&gpu?.ready===true;controls();list.replaceChildren()
+  if(!dbOK){
+   el('renderProgress').value=0
+   status.textContent='ಕ್ಲೌಡ್ ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕ ಬಾಕಿ. ಸ್ಥಳೀಯ ಬ್ಯಾಕಪ್ ಮತ್ತು ವಿಡಿಯೋ ವೀಕ್ಷಣೆ ಲಭ್ಯ.'
+   return
+  }
   const jobs=projects.filter(p=>p.job_id)
   const pending=jobs.some(p=>['Running','Pending'].includes(p.state)&&!p.pause_requested)
   const bar=el('renderProgress');bar.max=jobs.length||1;bar.value=jobs.filter(p=>p.state==='Done').length
