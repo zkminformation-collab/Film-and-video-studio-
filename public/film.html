@@ -35,7 +35,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <details id="custom25"><summary>ನನ್ನ ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋಗೆ ಚಲನೆ ಸೇರಿಸಿ</summary>
 <small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ಪೂರ್ಣ ದೇಹ ಕಾಣುವ ಫೋಟೋ ಬಳಸಿ. ಗುರುತಿಸಿದ ಕೀಲುಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
 <input id="file25" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ">
-<button type="button" id="model25">3D ಪಾತ್ರ ಬಳಸಿ</button> <a href="#stage">3D ಚಲನೆ ಆಯ್ಕೆ ಮಾಡಿ ↓</a>
+<button type="button" id="model25">3D ಪಾತ್ರ ಬಳಸಿ</button> <a href="#stage">ನಡಿಗೆ, ಓಟ ಅಥವಾ ಮುಖದ ಕ್ಲೋಸ್‌ಅಪ್ ↓</a>
 <div id="modelInfo25" role="status"></div>
 <button type="button" id="demo25">ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ</button>
 <div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="full">ಪೂರ್ಣ ದೇಹ • ತೂಕ ಬದಲಾವಣೆ</option><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
@@ -63,7 +63,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=4"></script>
+<script src="/motion26.js?v=5"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
@@ -128,7 +128,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <label>ವೇಗ <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
 <label>ದಿಕ್ಕು <input id="turn" type="range" min="-180" max="180" value="0"></label>
 <canvas style="display:block;width:100%;height:clamp(290px,52vh,510px);border-radius:12px" id="stage"></canvas>
-<a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
+<a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="engine29" role="status"></div><button type="button" id="face29">ಮುಖ ಹತ್ತಿರ ನೋಡಿ</button><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
 <button id="pauseBody">ವಿರಾಮ</button> <button id="resetBody">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
 <label>ನಿಮ್ಮ ಮಾದರಿ <input id="glb" type="file" accept=".glb"></label>
 <select id="clips" hidden aria-label="GLB ಚಲನೆ"></select>
@@ -962,4 +962,4 @@ el('plan').click()
   setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
  })
 })()</script>
-<script type="module" src="/film-motion.js?v=4"></script><script type="module" src="/scene-images.js"></script></html>
+<script type="module" src="/film-motion.js?v=5"></script><script type="module" src="/scene-images.js"></script></html>

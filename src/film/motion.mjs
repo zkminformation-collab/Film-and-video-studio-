@@ -1,3 +1,4 @@
+import {cpuRenderer} from './cpuRenderer.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -7,7 +8,10 @@ const ui=id=>document.getElementById(id)
 const message=ui('motionStatus')
 function init(){
  const canvas=ui('stage')
- const renderer=new T.WebGLRenderer({canvas,antialias:true})
+ const context=canvas.getContext('webgl2',{antialias:true,alpha:false})
+ const renderer=context?new T.WebGLRenderer({canvas,context,antialias:true}):cpuRenderer(canvas)
+ const engine=context?'WebGL 2':'CPU 3D'
+ ui('engine29').textContent=engine+' • '+(context?'ವೇಗವರ್ಧಿತ ವೀಕ್ಷಣೆ':'ಸರಳ ಬೆಳಕು • ಹಗುರವಾದ GLB ಬಳಸಿ')
  renderer.setPixelRatio(Math.min(2,devicePixelRatio))
  renderer.outputColorSpace=T.SRGBColorSpace
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.02,80)
@@ -62,7 +66,7 @@ function init(){
  window.studioTake={
   begin(){
    mapFace();take=true;renderer.setPixelRatio(1);renderer.setSize(1280,720,false);camera.aspect=16/9;camera.updateProjectionMatrix()
-   return target?('GLB • '+(target.clips.length?'ಚಲನೆ ಲಭ್ಯ':'ದೇಹದ ಕ್ಲಿಪ್ ಇಲ್ಲ')+' • '+(faces.length?'ಮುಖದ ನಿಯಂತ್ರಣ ಲಭ್ಯ':'ತುಟಿ ನಿಯಂತ್ರಣ ಇಲ್ಲ')):'3D ಅಭ್ಯಾಸ ಮಾದರಿ • ದೇಹ ಮತ್ತು ಬಾಯಿ ಚಲನೆ'
+   return engine+' • '+(target?('GLB • '+(target.clips.length?'ಚಲನೆ ಲಭ್ಯ':'ದೇಹದ ಕ್ಲಿಪ್ ಇಲ್ಲ')+' • '+(faces.length?'ಮುಖದ ನಿಯಂತ್ರಣ ಲಭ್ಯ':'ತುಟಿ ನಿಯಂತ್ರಣ ಇಲ್ಲ')):'3D ಅಭ್ಯಾಸ ಮಾದರಿ • ದೇಹ ಮತ್ತು ಬಾಯಿ ಚಲನೆ')
   },
   frame(seconds,cue){
    const {motion}=window.filmMotion.get(),time=seconds*motion.speed
@@ -141,7 +145,17 @@ function init(){
   finally{input.value='';input.disabled=false}
  }
  ui('pauseBody').onclick=()=>{playing=!playing;ui('pauseBody').textContent=playing?'ವಿರಾಮ':'ಚಾಲನೆ'}
- ui('resetBody').onclick=()=>{camera.position.set(1.7,1.43,3.25);controls.update()}
+ function frameBody(close){
+   if(take)return
+   const {height}=window.filmMotion.get()
+   const k=target?1:height>=100&&height<=230?height/180:1
+   controls.minDistance=close?.42:1.1
+   controls.target.set(0,(close?1.56:.92)*k,0)
+   camera.position.set(close?.04*k:1.7*k,(close?1.56:1.43)*k,(close?.95:3.25)*k)
+   controls.update()
+ }
+ ui('face29').onclick=()=>frameBody(true)
+ ui('resetBody').onclick=()=>frameBody(false)
  window.addEventListener('film-person',display);display()
  function animate(now){
   const dt=Math.min(.05,(now-previous)/1000);previous=now
@@ -160,4 +174,4 @@ function init(){
  }
  renderer.setAnimationLoop(animate)
 }
-try{init()}catch{message.textContent='3D ವೀಕ್ಷಣೆಗೆ WebGL 2 ಬೆಂಬಲ ಬೇಕು.'}
+try{init()}catch{message.textContent='3D ವೀಕ್ಷಣೆ ಆರಂಭವಾಗಲಿಲ್ಲ. ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ.'}

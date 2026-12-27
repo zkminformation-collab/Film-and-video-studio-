@@ -189,7 +189,7 @@
  media=m;actors();draw(0);canvas.hidden=false;msg('ಪ್ರಿವ್ಯೂ ಸಿದ್ಧ • 5 ಸೆಕೆಂಡ್')}
  catch{media=null;msg('ಫೈಲ್ ತೆರೆಯಲಿಲ್ಲ. JPG, PNG ಅಥವಾ MP4 ಪ್ರಯತ್ನಿಸಿ.')}finally{busy=false;controls()}}
  $('model').onclick=()=>{
- if(!window.studioTake){$('modelInfo').textContent='3D ವೀಕ್ಷಣೆಗೆ WebGL 2 ಬೇಕು. ಫೋಟೋ ಚಲನೆ ಬಳಸಬಹುದು.';return}
+ if(!window.studioTake){$('modelInfo').textContent='3D ಸಿದ್ಧವಾಗಿಲ್ಲ. ಪುಟ ಲೋಡ್ ಆದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';return}
  clear();media?.pause?.();media={model:true};rigs=[];levels=[];placing=false;canvas.hidden=false;
  $('pose').textContent='';$('mark').disabled=true;$('file').value='';
  try{$('modelInfo').textContent=window.studioTake.begin();ctx.drawImage(window.studioTake.frame(0),0,0,1280,720)}
