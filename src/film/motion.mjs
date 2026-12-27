@@ -1,3 +1,4 @@
+import {portrait} from './portrait.mjs'
 import {cpuRenderer} from './cpuRenderer.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -77,22 +78,37 @@ function init(){
    const {motion}=window.filmMotion.get(),time=seconds*motion.speed
    if(target){target.group.rotation.y=motion.turn*Math.PI/180;target.mixer.setTime(time)}
    else{body.root.rotation.y=motion.turn*Math.PI/180;body.pose(motion.action,time)}
-   speak(cue);renderer.render(scene,camera);return canvas
+   speak(cue);expression();renderer.render(scene,camera);return canvas
   },
   end(){
    if(jaw)jaw.bone.rotation.x=jaw.x
    take=false;body.speak(0,0)
    for(const {weights,dict,fields,rest} of faces)fields.forEach((k,i)=>weights[dict[k]]=rest[i])
+   if(target?.expressive)expression()
    renderer.setPixelRatio(Math.min(2,devicePixelRatio));resize()
   }
  }
  new ResizeObserver(resize).observe(canvas);resize()
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(canvas)
+ function expression(){
+  if(!target?.expressive)return
+  const mood=ui('mood31').value
+  for(const {weights,dict} of faces){
+   for(const k of ['mouthsmileleft','mouthsmileright','browinnerup','browdownleft','browdownright']){
+    if(dict[k]===undefined)continue
+    const match=k.startsWith('mouth')?'smile':k==='browinnerup'?'wonder':'focus'
+    const w=mood===match?.74:0
+    weights[dict[k]]=take&&match==='smile'?Math.max(weights[dict[k]],w):w
+   }
+  }
+ }
+ ui('mood31').onchange=expression
  function display(){
   const {name,motion}=window.filmMotion.get()
   if(target)scene.remove(target.group)
   target=assets.get(name)
   body.root.visible=!target
+  ui('expression31').hidden=true
   ui('clips').replaceChildren()
   ui('clips').hidden=!target?.clips.length
   ui('dropGLB').hidden=!target
@@ -103,6 +119,9 @@ function init(){
    target.mixer.stopAllAction()
    if(id>=0){ui('clips').value=id;target.mixer.clipAction(target.clips[id]).play()}
    mapFace()
+   target.expressive=faces.some(f=>f.dict.browinnerup!==undefined&&f.dict.browdownleft!==undefined&&f.dict.mouthsmileleft!==undefined)
+   ui('expression31').hidden=!target.expressive
+   expression()
    message.textContent='GLB • '+(target.clips.length?target.clips.length+' ಚಲನಾ ಕ್ಲಿಪ್':'ಸ್ಥಿರ ಮಾದರಿ')+' • '+(faces.some(f=>f.fields.some(k=>k.startsWith('viseme')))?'ಸ್ವರಕ್ಕೆ ತುಟಿ ಚಲನೆ':jaw||faces.some(f=>f.fields.some(k=>['jawopen','mouthopen'].includes(k)))?'ದವಡೆ ಚಲನೆ':'ಬಾಯಿ ತೆರೆಯುವ ನಿಯಂತ್ರಣ ಇಲ್ಲ')
   }else message.textContent='3D ಅಭ್ಯಾಸ ಮಾದರಿ • ತಿರುಗಿಸಲು ಎಳೆಯಿರಿ'
   t=0
@@ -137,7 +156,8 @@ function init(){
    if([...(data.images||[]),...(data.buffers||[])].some(v=>v.uri!==undefined))throw Error()
    const manager=new T.LoadingManager()
    manager.setURLModifier(url=>{if(!url.startsWith('blob:'))throw Error();return url})
-   const gltf=await new GLTFLoader(manager).parseAsync(buffer,'')
+   const upgraded=portrait(buffer,data)
+   const gltf=await new GLTFLoader(manager).parseAsync(upgraded||buffer,'')
    const group=new T.Group(),box=new T.Box3().setFromObject(gltf.scene),size=box.getSize(new T.Vector3())
    const center=box.getCenter(new T.Vector3())
    if(!(size.y>0&&Number.isFinite(size.y))||window.filmMotion.get().name!==name)throw Error()
@@ -171,7 +191,7 @@ function init(){
   if(playing)t+=dt*motion.speed
   if(target){
    target.group.rotation.y=motion.turn*Math.PI/180
-   target.mixer.setTime(t)
+   target.mixer.setTime(t);expression()
   }else{
    const scale=height>=100&&height<=230?height/180:1
    body.root.scale.setScalar(scale);body.root.rotation.y=motion.turn*Math.PI/180

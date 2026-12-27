@@ -131,6 +131,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="engine29" role="status"></div><button type="button" id="face29">ಮುಖ ಹತ್ತಿರ ನೋಡಿ</button><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
 <button id="pauseBody">ವಿರಾಮ</button> <button id="resetBody">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
 <label>ನಿಮ್ಮ ಮಾದರಿ <input id="glb" type="file" accept=".glb"></label>
+<label id="expression31" hidden>ಮುಖಭಾವ <select id="mood31"><option value="rest">ಸಹಜ</option><option value="smile">ನಗು</option><option value="wonder">ಆಶ್ಚರ್ಯ</option><option value="focus">ಗಂಭೀರ</option></select></label>
 <select id="clips" hidden aria-label="GLB ಚಲನೆ"></select>
 <button id="dropGLB" hidden>ಅಭ್ಯಾಸ ಮಾದರಿಗೆ ಹಿಂತಿರುಗಿ</button>
 <small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆ ಮತ್ತು 5 ಸೆಕೆಂಡ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
@@ -962,4 +963,4 @@ el('plan').click()
   setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
  })
 })()</script>
-<script type="module" src="/film-motion.js?v=6"></script><script type="module" src="/scene-images.js"></script></html>
+<script type="module" src="/film-motion.js?v=7"></script><script type="module" src="/scene-images.js"></script></html>
