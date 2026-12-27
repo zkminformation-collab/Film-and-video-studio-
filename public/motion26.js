@@ -60,6 +60,15 @@
   }else if(voice.length)for(const item of shapes){
    times.push(voice[Math.min(voice.length-1,Math.floor(voice.length*offset/total))]);offset+=item.weight
   }
+  // Move inferred boundaries to nearby acoustic valleys. Keep explicit times untouched.
+  if(!anchors.trim())for(let k=1;k<times.length;k++){
+   const t=times[k],radius=Math.min(5,Math.floor((t-times[k-1])/3),Math.floor(((times[k+1]??frames.length)-t)/3));
+   let best=frames[t][0];
+   for(let j=t-radius;j<=t+radius;j++){
+    const score=frames[j][0]+.035*Math.abs(j-t);
+    if(score<best&&frames[j][0]>.05){best=score;times[k]=j}
+   }
+  }
   const result=frames.map(([energy,hiss],i)=>{
    let index=times.findLastIndex(t=>t<=i),item=shapes[index];
    let key='A',label='';
@@ -67,11 +76,16 @@
    if(item){
     const elapsed=i-times[index],duration=(times[index+1]??((voice.at(-1)??249)+1))-times[index];
     key=item.start&&elapsed<Math.max(1,Math.min(5,duration*.29))?item.start:item.vowel;
-    if(/[ಂ]$/.test(item.s)&&elapsed>=duration*.84)key='PP';
+    if(elapsed>=duration*.65){
+     if(/[ಐೈ]/.test(item.s))key='I';
+     if(/[ಔೌ]/.test(item.s))key='U';
+    }
+    if(/ಂ$/.test(item.s)&&elapsed>=duration*.84)key=shapes[index+1]?.start==='PP'?'PP':'DD';
+    if(shapes[index+1]?.start==='PP'&&duration>=6&&times[index+1]-i===1)key='PP';
     label=item.s;
    }
    const [amount,spread]=({PP:[0,0],C:[0,0],FF:[.2,.55],SS:[.24,.95],DD:[.48,.43],A:[1,.18],I:[.39,1],U:[.52,-.7],O:[.8,-.52],E:[.62,.9]})[key];
-   return [energy*amount,item?spread:hiss,energy<.05?'C':key,label]
+   return energy<.05?[0,0,'C',label]:[energy*amount,item?spread:hiss,key,label]
   });
   return {result,summary:shapes.map((o,i)=>o.s+' '+(times[i]===undefined?'–':(times[i]/50).toFixed(2))).join(' · ')}
  }

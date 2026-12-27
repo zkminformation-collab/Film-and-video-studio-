@@ -36,19 +36,24 @@ function init(){
   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  // Drive the existing Three.js scene on the audio clock for a local take.
- let take=false,faces=[]
+ let take=false,faces=[],jaw=null
  function mapFace(){
-  faces=[]
+  faces=[];jaw=null
   if(!target)return
   target.group.traverse(obj=>{
+   if(!jaw&&obj.isBone&&/^(?:mixamorig|ccbase|j)b?jaw(?:bone)?$|^(?:jaw|lowerjaw|mandible|jbipcjaw)$/i.test(obj.name.replace(/[^a-z0-9]/gi,'')))jaw={bone:obj,x:obj.rotation.x}
    if(!obj.morphTargetDictionary||!obj.morphTargetInfluences)return
    const dict=Object.fromEntries(Object.entries(obj.morphTargetDictionary).map(([k,v])=>[k.toLowerCase().replace(/[^a-z0-9]/g,''),v]))
+   for(const [from,to] of Object.entries({aa:'aa',ih:'ih',ou:'ou',ee:'e',oh:'oh'})){
+    for(const prefix of ['vrm','fclmth',''])if(dict[prefix+from]!==undefined)dict['viseme'+to]??=dict[prefix+from]
+   }
    const fields=['jawopen','mouthopen','mouthpucker','mouthfunnel','mouthsmileleft','mouthsmileright','mouthclose','visemeaa','visemeih','visemee','visemeoh','visemeou','visemepp','visemeff','visemess','visemedd'].filter(k=>dict[k]!==undefined)
    if(fields.length)faces.push({weights:obj.morphTargetInfluences,dict,fields,rest:fields.map(k=>obj.morphTargetInfluences[dict[k]])})
   })
  }
  function speak([amount=0,spread=0,key='C'] = []){
   body.speak(amount,spread)
+  if(jaw&&!faces.some(f=>f.fields.some(k=>/^(jawopen|mouthopen|visemeaa)$/.test(k))))jaw.bone.rotation.x=jaw.x+amount*.24
   const viseme=({A:'aa',I:'ih',E:'e',O:'oh',U:'ou',PP:'pp',FF:'ff',SS:'ss',DD:'dd'})[key]
   for(const {weights,dict,fields} of faces){
    const mapped=viseme&&dict['viseme'+viseme]!==undefined
@@ -66,7 +71,7 @@ function init(){
  window.studioTake={
   begin(){
    mapFace();take=true;renderer.setPixelRatio(1);renderer.setSize(1280,720,false);camera.aspect=16/9;camera.updateProjectionMatrix()
-   return engine+' • '+(target?('GLB • '+(target.clips.length?'ಚಲನೆ ಲಭ್ಯ':'ದೇಹದ ಕ್ಲಿಪ್ ಇಲ್ಲ')+' • '+(faces.length?'ಮುಖದ ನಿಯಂತ್ರಣ ಲಭ್ಯ':'ತುಟಿ ನಿಯಂತ್ರಣ ಇಲ್ಲ')):'3D ಅಭ್ಯಾಸ ಮಾದರಿ • ದೇಹ ಮತ್ತು ಬಾಯಿ ಚಲನೆ')
+   return engine+' • '+(target?('GLB • '+(target.clips.length?'ಚಲನೆ ಲಭ್ಯ':'ದೇಹದ ಕ್ಲಿಪ್ ಇಲ್ಲ')+' • '+(faces.length||jaw?'ಮುಖದ ನಿಯಂತ್ರಣ ಲಭ್ಯ':'ತುಟಿ ನಿಯಂತ್ರಣ ಇಲ್ಲ')):'3D ಅಭ್ಯಾಸ ಮಾದರಿ • ದೇಹ ಮತ್ತು ಬಾಯಿ ಚಲನೆ')
   },
   frame(seconds,cue){
    const {motion}=window.filmMotion.get(),time=seconds*motion.speed
@@ -75,6 +80,7 @@ function init(){
    speak(cue);renderer.render(scene,camera);return canvas
   },
   end(){
+   if(jaw)jaw.bone.rotation.x=jaw.x
    take=false;body.speak(0,0)
    for(const {weights,dict,fields,rest} of faces)fields.forEach((k,i)=>weights[dict[k]]=rest[i])
    renderer.setPixelRatio(Math.min(2,devicePixelRatio));resize()
@@ -96,7 +102,8 @@ function init(){
    const id=target.clips.findIndex(c=>c.name===motion.clip)
    target.mixer.stopAllAction()
    if(id>=0){ui('clips').value=id;target.mixer.clipAction(target.clips[id]).play()}
-   message.textContent=target.clips.length?'GLB • ಫೈಲ್‌ನ ಸ್ವಂತ ಚಲನೆ':'GLB • ಸ್ಥಿರ ಮಾದರಿ, ಚಲನೆ ಇಲ್ಲ'
+   mapFace()
+   message.textContent='GLB • '+(target.clips.length?target.clips.length+' ಚಲನಾ ಕ್ಲಿಪ್':'ಸ್ಥಿರ ಮಾದರಿ')+' • '+(faces.some(f=>f.fields.some(k=>k.startsWith('viseme')))?'ಸ್ವರಕ್ಕೆ ತುಟಿ ಚಲನೆ':jaw||faces.some(f=>f.fields.some(k=>['jawopen','mouthopen'].includes(k)))?'ದವಡೆ ಚಲನೆ':'ಬಾಯಿ ತೆರೆಯುವ ನಿಯಂತ್ರಣ ಇಲ್ಲ')
   }else message.textContent='3D ಅಭ್ಯಾಸ ಮಾದರಿ • ತಿರುಗಿಸಲು ಎಳೆಯಿರಿ'
   t=0
  }
