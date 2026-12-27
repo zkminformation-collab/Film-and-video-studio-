@@ -33,51 +33,21 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><a href="/kuru25.mp4" download="Kuru-Motion.mp4">↓ MP4 ಡೌನ್‌ಲೋಡ್</a><small>5 ಸೆಕೆಂಡ್ · 720p · 1.95 MB</small></div>
 <small>ಕುದುರೆಗಳ ಓಟ, ಚಕ್ರದ ತಿರುಗುವಿಕೆ ಮತ್ತು ಗೊರಸಿನ ಶಬ್ದ • ಉಚಿತ ಮಾದರಿ</small>
 <details id="custom25"><summary>ನನ್ನ ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋಗೆ ಚಲನೆ ಸೇರಿಸಿ</summary>
-<small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ಚಿತ್ರಕ್ಕೆ ಕ್ಯಾಮೆರಾ ಚಲನೆ ಮತ್ತು ಧೂಳು ಸೇರಿಸಬಹುದು. ಮಾದರಿಯಲ್ಲಿರುವ ಪಾತ್ರಗಳ ಚಲನೆ ಪ್ರತ್ಯೇಕವಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ.</small>
+<small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ವ್ಯಕ್ತಿಯ ತಲೆ, ಭುಜ ಮತ್ತು ಕೈಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
 <input id="file25" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ">
+<button type="button" id="demo25">ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ</button>
+<div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
+<label>ಧ್ವನಿ <select id="sound25"><option value="wind">ಗಾಳಿಯ ಸದ್ದು</option><option value="mine">ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್</option><option value="file">ಧ್ವನಿ ಫೈಲ್</option><option value="none">ಮೌನ</option></select></label></div>
+<label>ನಿಮ್ಮ ಧ್ವನಿ ಸೇರಿಸಿ <input type="file" id="track25" accept="audio/*,.m4a,.mp3,.wav"></label>
+<small>ಕನ್ನಡ ಧ್ವನಿ ವಿಭಾಗದ ರೆಕಾರ್ಡಿಂಗ್ ಅಥವಾ ಫೈಲ್‌ನ ಮೊದಲ 5 ಸೆಕೆಂಡ್ ಬಳಸಲಾಗುತ್ತದೆ. ವಿಡಿಯೋದ ಮೂಲ ಧ್ವನಿ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ.</small>
+<div id="pose25" role="status"></div>
 <div class="bar25"><label>ಕ್ಯಾಮೆರಾ <select id="cam25"><option value="out">ಹಿಂದೆ ಸರಿಸಿ</option><option value="in">ಹತ್ತಿರಕ್ಕೆ</option><option value="pan">ಎಡದಿಂದ ಬಲಕ್ಕೆ</option><option value="still">ಸ್ಥಿರ</option></select></label>
 <label><input id="dust25" type="checkbox" checked> ಧೂಳು</label></div>
 <canvas id="screen25" hidden width="1280" height="720"></canvas>
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
-<div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಹೊಸ ವಿಡಿಯೋ ಧ್ವನಿಯಿಲ್ಲದೆ ಉಳಿಯುತ್ತದೆ.</div>
+<div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script>
-(()=>{
- const $=k=>document.getElementById(k+'25'),canvas=$('screen'),ctx=canvas.getContext('2d'),msg=s=>$('msg').textContent=s;
- let media,url,out,busy=false;
- const clear=()=>{if(out)URL.revokeObjectURL(out);$('get').hidden=true};
- const controls=()=>{for(const k of ['file','cam','dust'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream};
- function draw(p){
- const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight,v=$('cam').value,t=p*p*(3-2*p);
- let scale=Math.min(1280/w,720/h)*(1+.18*(v==='out'?1-t:v==='in'?t:v==='pan'?1:0));
- let W=w*scale,H=h*scale;
- ctx.fillStyle='#080e16';ctx.fillRect(0,0,1280,720);ctx.drawImage(media,(1280-W)*(v==='pan'&&W>1280?t:.5),(720-H)/2,W,H);
- if($('dust').checked)for(let i=0;i<92;i++){
- const a=(i*.618+p*(.6+i%4*.13))%1,x=((i*257+p*640)%1550)-135,y=755-a*(105+i%9*24),r=i%4?2+i%3:115;
- const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,203,134,'+Math.sin(a*Math.PI)*(r>10?.21:.78)+')');g.addColorStop(1,'rgba(253,196,120,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
- }
- $('file').onchange=async()=>{
- const f=$('file').files[0];if(!f)return;
- clear();media?.pause?.();media=null;busy=true;controls();canvas.hidden=true;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
- try{let m;if(f.type.startsWith('video/')){m=document.createElement('video');m.muted=true;m.playsInline=true;m.loop=true;await new Promise((ok,no)=>{m.onloadeddata=ok;m.onerror=no;m.src=url})}else{m=new Image();m.src=url;await m.decode()}
- media=m;draw(0);canvas.hidden=false;msg('ಪ್ರಿವ್ಯೂ ಸಿದ್ಧ. ಮೊದಲ 5 ಸೆಕೆಂಡ್ ಬಳಸಲಾಗುತ್ತದೆ. ಚಿಕ್ಕ ವಿಡಿಯೋ ಮರುಕಳಿಸುತ್ತದೆ.')}
- catch{media=null;msg('ಫೈಲ್ ತೆರೆಯಲಿಲ್ಲ. JPG, PNG ಅಥವಾ MP4 ಪ್ರಯತ್ನಿಸಿ.')}finally{busy=false;controls()}};
- for(const k of ['cam','dust'])$(k).onchange=()=>{clear();if(media)draw(0)};
- async function run(save){
- busy=true;controls();$('kuru').pause();let rec,stream,parts=[],done;
- try{
- if(media.play){media.currentTime=0;await media.play()}
- if(save){clear();const mime=['video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
- if(!mime)throw Error();stream=canvas.captureStream(30);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4200000});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
- done=new Promise(ok=>{rec.onstop=ok});rec.start()}
- msg(save?'ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ಈ ಪುಟ ತೆರೆದಿಡಿ.':'ಪ್ರಿವ್ಯೂ ನಡೆಯುತ್ತಿದೆ…');
- const start=performance.now();await new Promise((ok,no)=>{function tick(){try{let p=Math.min(1,(performance.now()-start)/5000);draw(p);if(p>=1)ok();else requestAnimationFrame(tick)}catch(e){no(e)}}tick()});
- if(rec){rec.stop();await done;if(!parts.length)throw Error();let ext=rec.mimeType.includes('mp4')?'mp4':'webm',a=$('get');out=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.href=out;a.download='ZKMAP-Motion.'+ext;a.textContent='↓ '+ext.toUpperCase()+' ಡೌನ್‌ಲೋಡ್';a.hidden=false;msg('ವಿಡಿಯೋ ಸಿದ್ಧ. ಈಗ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.')}else msg('ಪ್ರಿವ್ಯೂ ಮುಗಿದಿದೆ.')}
- catch{msg('ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ವಿಡಿಯೋ ತಯಾರಿಸಲು ಆಗಲಿಲ್ಲ. Chrome ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.')}
- finally{stream?.getTracks().forEach(t=>t.stop());media.pause?.();busy=false;controls()}}
- $('play').onclick=()=>run(false);$('save').onclick=()=>run(true)
-})();
-</script>
+<script src="/motion26.js"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
