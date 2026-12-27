@@ -33,21 +33,29 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><a href="/kuru25.mp4" download="Kuru-Motion.mp4">↓ MP4 ಡೌನ್‌ಲೋಡ್</a><small>5 ಸೆಕೆಂಡ್ · 720p · 1.95 MB</small></div>
 <small>ಕುದುರೆಗಳ ಓಟ, ಚಕ್ರದ ತಿರುಗುವಿಕೆ ಮತ್ತು ಗೊರಸಿನ ಶಬ್ದ • ಉಚಿತ ಮಾದರಿ</small>
 <details id="custom25"><summary>ನನ್ನ ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋಗೆ ಚಲನೆ ಸೇರಿಸಿ</summary>
-<small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ವ್ಯಕ್ತಿಯ ತಲೆ, ಭುಜ ಮತ್ತು ಕೈಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
+<small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ಪೂರ್ಣ ದೇಹ ಕಾಣುವ ಫೋಟೋ ಬಳಸಿ. ಗುರುತಿಸಿದ ಕೀಲುಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
 <input id="file25" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ">
 <button type="button" id="demo25">ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ</button>
-<div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
-<label>ಧ್ವನಿ <select id="sound25"><option value="wind">ಗಾಳಿಯ ಸದ್ದು</option><option value="mine">ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್</option><option value="file">ಧ್ವನಿ ಫೈಲ್</option><option value="none">ಮೌನ</option></select></label></div>
+<div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="full">ಪೂರ್ಣ ದೇಹ • ತೂಕ ಬದಲಾವಣೆ</option><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
+<label>ಧ್ವನಿ <select id="sound25"><option value="test">ತುಟಿ ಪರೀಕ್ಷೆ • ಕೃತಕ ಸ್ವರಗಳು</option><option value="wind">ಗಾಳಿಯ ಸದ್ದು</option><option value="mine">ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್</option><option value="file">ಧ್ವನಿ ಫೈಲ್</option><option value="none">ಮೌನ</option></select></label></div>
 <label>ನಿಮ್ಮ ಧ್ವನಿ ಸೇರಿಸಿ <input type="file" id="track25" accept="audio/*,.m4a,.mp3,.wav"></label>
 <small>ಕನ್ನಡ ಧ್ವನಿ ವಿಭಾಗದ ರೆಕಾರ್ಡಿಂಗ್ ಅಥವಾ ಫೈಲ್‌ನ ಮೊದಲ 5 ಸೆಕೆಂಡ್ ಬಳಸಲಾಗುತ್ತದೆ. ವಿಡಿಯೋದ ಮೂಲ ಧ್ವನಿ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ.</small>
 <div id="pose25" role="status"></div>
+<fieldset style="min-width:0;border:1px solid #49637a;border-radius:12px;margin:12px 0">
+<legend>ತುಟಿ ಚಲನೆ • ಫೋಟೋಗೆ ಮಾತ್ರ</legend>
+<label><input type="checkbox" id="sync25" checked> ಧ್ವನಿಯ ಏರಿಳಿತಕ್ಕೆ ತಕ್ಕ ಚಲನೆ</label>
+<div class="bar25"><label>ಮಾತನಾಡುವವರು <select id="actor25"><option value="0">ಪಾತ್ರ 1</option></select></label>
+<button type="button" id="mark25" disabled>ತುಟಿ ಗುರುತಿಸಿ</button></div>
+<label>ತುಟಿ ಅಗಲ <input type="range" id="width25" min="45" max="190" value="100"></label>
+<small>ಪಾತ್ರಗಳು ಎಡದಿಂದ ಬಲಕ್ಕೆ. ಸ್ಥಾನ ಸರಿಪಡಿಸಲು “ತುಟಿ ಗುರುತಿಸಿ” ಒತ್ತಿ ಕೆಳಗಿನ ಚಿತ್ರದಲ್ಲಿ ತುಟಿಯ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಿಮ್ಮ ಮಾತಿಗೆ “ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್” ಅಥವಾ ಧ್ವನಿ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ. ಗಾಳಿಯ ಸದ್ದು ಮತ್ತು ಮೌನಕ್ಕೆ ತುಟಿ ಚಲಿಸುವುದಿಲ್ಲ.</small>
+</fieldset>
 <div class="bar25"><label>ಕ್ಯಾಮೆರಾ <select id="cam25"><option value="out">ಹಿಂದೆ ಸರಿಸಿ</option><option value="in">ಹತ್ತಿರಕ್ಕೆ</option><option value="pan">ಎಡದಿಂದ ಬಲಕ್ಕೆ</option><option value="still">ಸ್ಥಿರ</option></select></label>
 <label><input id="dust25" type="checkbox" checked> ಧೂಳು</label></div>
 <canvas id="screen25" hidden width="1280" height="720"></canvas>
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=2"></script>
+<script src="/motion26.js?v=3"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>

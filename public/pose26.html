@@ -13,7 +13,7 @@ async function cpuPose(bitmap){
  const poses=await net.estimateMultiplePoses(c,{maxDetections:3,scoreThreshold:.35,nmsRadius:25});
  return poses.filter(p=>p.score>.19&&p.keypoints[0].score>.32&&Math.max(p.keypoints[5].score,p.keypoints[6].score)>.33).map(p=>{
   const points=Array.from({length:33},()=>({x:0,y:0,visibility:0}));
-  [0,5,6,7,8,9,10].forEach((k,i)=>{let pt=p.keypoints[k];points[i?10+i:0]={x:pt.position.x/c.width,y:pt.position.y/c.height,visibility:pt.score}});
+  [0,5,6,7,8,9,10,11,12,13,14,15,16,1,2].forEach((k,i)=>{let pt=p.keypoints[k];points[[0,11,12,13,14,15,16,23,24,25,26,27,28,2,5][i]]={x:pt.position.x/c.width,y:pt.position.y/c.height,visibility:pt.score}});
   return points
  })
 }

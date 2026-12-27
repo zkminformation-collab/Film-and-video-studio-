@@ -2,10 +2,10 @@
  const $=k=>document.getElementById(k+'25'),canvas=$('screen'),ctx=canvas.getContext('2d'),msg=s=>$('msg').textContent=s;
  let media,url,out,busy=false,rigs=[],frame,serial=0,base=document.createElement('canvas');
  const clear=()=>{if(out)URL.revokeObjectURL(out);out=null;$('result').pause();$('result').hidden=true;$('result').removeAttribute('src');$('get').hidden=true};
- function controls(){for(const k of ['file','cam','dust','body','sound','track','demo'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
+ function controls(){for(const k of ['file','cam','dust','body','sound','track','demo','actor','width','sync'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
  async function findPoses(){
   if(!frame){
-   frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html?v=2';
+   frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html?v=3';
    await new Promise(ok=>{frame.onload=ok;document.body.append(frame)});
   }
   const bitmap=await createImageBitmap(base),id=++serial;
@@ -24,60 +24,161 @@
  }
  // Feather each articulated joint patch so the rest of the scene stays fixed.
  const layer=document.createElement('canvas'),brush=layer.getContext('2d');
- function rotatePatch(dest,x,y,r,pivotX,pivotY,angle,dy){
+ function rotatePatch(dest,x,y,r,pivotX,pivotY,angle,dy,dx=0){
   const side=Math.ceil(r*2);if(side<3||side>3000)return;
-  if(layer.width!==side){layer.width=side;layer.height=side}
-  brush.clearRect(0,0,side,side);brush.save();brush.translate(pivotX-x+r,pivotY-y+r+dy);brush.rotate(angle);brush.drawImage(base,-pivotX,-pivotY);brush.restore();
+  if(layer.width<side||layer.height<side){layer.width=side;layer.height=side}
+  brush.clearRect(0,0,side,side);brush.save();brush.translate(pivotX-x+r+dx,pivotY-y+r+dy);brush.rotate(angle);brush.drawImage(base,-pivotX,-pivotY);brush.restore();
   const g=brush.createRadialGradient(r,r,r*.4,r,r,r);g.addColorStop(0,'#fff');g.addColorStop(1,'transparent');
   brush.globalCompositeOperation='destination-in';brush.fillStyle=g;brush.fillRect(0,0,side,side);brush.globalCompositeOperation='source-over';
-  dest.drawImage(layer,x-r,y-r)
+  dest.drawImage(layer,0,0,side,side,x-r,y-r,side,side)
+ }
+ let levels=[],placing=false;
+ function speechFrames(buffer){
+  const pcm=buffer.getChannelData(0),rate=buffer.sampleRate,window=Math.round(.034*rate),frames=[];
+  for(let i=0;i<251;i++){
+   const start=Math.round(i*.02*rate);let energy=0,changes=0;
+   for(let j=start;j<Math.min(pcm.length,start+window);j++){energy+=pcm[j]*pcm[j];if(j>0&&pcm[j]*pcm[j-1]<0)changes++}
+   frames.push([Math.sqrt(energy/window),Math.min(1,changes/115)])
+  }
+  const reference=Math.max(.018,frames.map(f=>f[0]).sort((a,b)=>b-a)[12]);
+  let last=0;
+  return frames.map(([v,h])=>{const target=Math.min(1,Math.max(0,(v/reference-.065)*1.12));last+= (target-last)*(target>last?.76:.35);return [last,h]})
+ }
+ function lipsFor(r){
+  if(r.lips)return r.lips;
+  let [x,y]=r.pt(0),w=r.size*.145;
+  if(r.points[9]?.visibility>.35&&r.points[10]?.visibility>.35){
+   const [a,b]=r.pt(9),[c,d]=r.pt(10);return [(a+c)/2,(b+d)/2,Math.max(w*.65,Math.hypot(a-c,b-d))]
+  }
+  if(r.points[2]?.visibility>.25&&r.points[5]?.visibility>.25){
+   const [a,b]=r.pt(2),[c,d]=r.pt(5),ey=Math.hypot(a-c,b-d);
+   w=Math.max(w*.6,Math.min(w*1.5,ey*.74));
+  }
+  return [x,y+w*.43,w]
+ }
+ function actors(){
+  const list=$('actor');list.replaceChildren();
+  rigs.sort((a,b)=>a.cx-b.cx);
+  rigs.forEach((r,i)=>list.add(new Option('ಪಾತ್ರ '+(i+1),String(i))));
+  if(!rigs.length)list.add(new Option('ಕೈಯಾರೆ ಆಯ್ಕೆ','0'));
+  $('mark').disabled=!!media?.play||!media;placing=false;$('mark').textContent='ತುಟಿ ಗುರುತಿಸಿ';
+ }
+ function marker(){
+  const r=rigs[Number($('actor').value)];if(!r)return;
+  const [x,y,w]=lipsFor(r);ctx.strokeStyle='#63ffe2';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,Math.max(6,w*.65*Number($('width').value)/100),Math.max(4,w*.32),0,0,7);ctx.stroke();
+ }
+ // Displace the original lip pixels above and below the opening.
+ function mouth(r,angle,dy,p){
+  if(!levels.length||!$('sync').checked)return;
+  const [open,hiss]=levels[Math.min(250,Math.round(p*250))];if(open<.035)return;
+  const [x,y,width]=lipsFor(r),w=Math.max(4,width*Number($('width').value)/100),gap=w*.32*open*(1-.55*hiss);
+  ctx.save();ctx.translate(r.cx,r.cy+dy);ctx.rotate(angle);ctx.translate(x-r.cx,y-r.cy);
+  const lip=w*.48,half=w*(.48+.08*hiss-.08*open);
+  ctx.beginPath();ctx.ellipse(0,0,w*.59,lip,0,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(base,x-w*.6,y-lip,w*1.2,lip,-w*.6,-lip,w*1.2,lip-gap*.28);
+  ctx.drawImage(base,x-w*.6,y,w*1.2,lip,-w*.6,gap*.72,w*1.2,lip-gap*.72);
+  ctx.fillStyle='#451e1d';ctx.fillRect(-w*.59,-gap*.28,w*1.18,gap);
+  ctx.beginPath();ctx.ellipse(0,gap*.2,half,gap*.62,0,0,Math.PI*2);ctx.fillStyle='#270f10';ctx.fill();ctx.clip();
+  if(open>.32){ctx.fillStyle='rgba(240,210,182,.79)';ctx.fillRect(-half*.74,-gap*.34,half*1.48,gap*.31)}
+  ctx.fillStyle='#914749';ctx.beginPath();ctx.ellipse(0,gap*.78,half*.76,gap*.25,0,0,7);ctx.fill();ctx.restore()
+ }
+ // Rotate a visible limb in depth about its joint, project the endpoint,
+ // then blend the adjacent limb around the displaced joint.
+ function segment(r,k,j,theta,depth,offset=[0,0],thick=.2){
+  const a=r.points[k],b=r.points[j];if(!a||!b||a.visibility<.46||b.visibility<.45)return offset;
+  const [x,y]=r.pt(k),[u,v]=r.pt(j),dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+  if(len<3||len>r.size*2.2||v>base.height||v<0)return offset;
+  const z=(b.z||0)-(a.z||0),dz=Math.max(-len,Math.min(len,z*base.width));
+  const fy=dy*Math.cos(depth)-dz*Math.sin(depth),fz=dy*Math.sin(depth)+dz*Math.cos(depth);
+  const zoom=1/(1+(fz-dz)/Math.max(1200,r.size*9));
+  const nx=(dx*Math.cos(theta)-fy*Math.sin(theta))*zoom,ny=(dx*Math.sin(theta)+fy*Math.cos(theta))*zoom;
+  let end=[offset[0]+nx-dx,offset[1]+ny-dy];
+  const pieces=Math.min(6,Math.max(2,Math.ceil(len/(r.size*thick))));
+  for(let n=0;n<=pieces;n++){
+   const t=n/pieces,xx=x+dx*t,yy=y+dy*t;
+   rotatePatch(ctx,xx,yy,r.size*thick,xx,yy,theta,offset[1]+(end[1]-offset[1])*t,offset[0]+(end[0]-offset[0])*t)
+  }
+  return end
+ }
+ function animate(r,i,p){
+  const {cx,cy,size:s,pt}=r,active=$('body').value==='active',full=$('body').value==='full',still=$('body').value==='off';
+  const f=p*Math.PI*4+i*.8,breath=still?0:-s*.014*(1-Math.cos(f)),wave=still?0:Math.sin(f)*(active?1.6:1);
+  const angle=wave*.047;
+  if(!still){
+   if(full){
+    for(let side=0;side<2;side++){
+     const swing=Math.sin(4*Math.PI*p+i*.4+side*Math.PI);
+     const knee=segment(r,23+side,25+side,swing*.043,.11*swing,[0,0],.29);
+     segment(r,25+side,27+side,-swing*.042,-.09*swing,knee,.225)
+    }
+   }
+   rotatePatch(ctx,cx,cy,s*.98,cx,cy+s*.64,wave*.024,breath);
+   for(let side=0;side<2;side++){
+    const swing=(side?1:-1)*wave,elbow=segment(r,11+side,13+side,swing*.038,.048*swing,[0,breath*.6],.235);
+    segment(r,13+side,15+side,swing*.085,.085*swing,elbow,.19)
+   }
+   const [x,y]=pt(0);rotatePatch(ctx,x,y,s*.58,cx,cy,angle,breath)
+  }
+  if(i===Number($('actor').value))mouth(r,angle,breath,p)
  }
  function draw(p){
- const image=media.play?media:base,w=image.videoWidth||image.width,h=image.videoHeight||image.height,v=$('cam').value,t=p*p*(3-2*p);
+ const image=media.play?media:base,w=image.videoWidth||image.width,h=image.videoHeight||image.height,v=placing?'still':$('cam').value,t=p*p*(3-2*p);
  const scale=Math.min(1280/w,720/h)*(1+.18*(v==='out'?1-t:v==='in'?t:v==='pan'?1:0));
  let W=w*scale,H=h*scale;
  ctx.fillStyle='#080e16';ctx.fillRect(0,0,1280,720);ctx.save();ctx.translate(v==='pan'&&W>1280?(1280-W)*t:(1280-W)/2,(720-H)/2);ctx.scale(scale,scale);ctx.drawImage(image,0,0,w,h);
- if(!media.play&&$('body').value!=='off')rigs.forEach(({cx,cy,size:s,pt,points},i)=>{
-  let f=p*Math.PI*4+i*.8,breath=-s*.016*(1-Math.cos(f)),wave=Math.sin(f)*($('body').value==='active'?1.6:1);
-  rotatePatch(ctx,cx,cy,s*.98,cx,cy+s*.64,wave*.024,breath);
-  const [x,y]=pt(0);rotatePatch(ctx,x,y,s*.58,cx,cy,wave*.055,breath);
-  for(let k of [13,14]){
-   if(points[k].visibility<.55||points[k+2].visibility<.5)continue;
-   const [a,b]=pt(k),[c,d]=pt(k+2);
-   rotatePatch(ctx,(a+c)/2,(b+d)/2,Math.min(.8*s,.5*Math.hypot(c-a,d-b)+.26*s),a,b,(k===13?1:-1)*.105*wave,breath*.4)
-  }
- });
+ if(!media.play){if(placing)marker();else rigs.forEach((r,i)=>animate(r,i,p))}
  ctx.restore();
  if($('dust').checked)for(let i=0;i<92;i++){
  const a=(i*.618+p*(.6+i%4*.13))%1,x=((i*257+p*640)%1550)-135,y=755-a*(105+i%9*24),r=i%4?2+i%3:115;
  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,203,134,'+Math.sin(a*Math.PI)*(r>10?.21:.78)+')');g.addColorStop(1,'rgba(253,196,120,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
  }
  async function load(f){
- if(!f)return;clear();media?.pause?.();media=null;rigs=[];busy=true;controls();canvas.hidden=true;if(url)URL.revokeObjectURL(url);
+ if(!f)return;clear();media?.pause?.();media=null;levels=[];placing=false;rigs=[];busy=true;controls();canvas.hidden=true;if(url)URL.revokeObjectURL(url);
  url=typeof f==='string'?null:URL.createObjectURL(f);$('pose').textContent='';msg('ದೃಶ್ಯ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…');
  try{let m;if(f.type?.startsWith('video/')){m=document.createElement('video');m.muted=true;m.playsInline=true;m.loop=true;await new Promise((ok,no)=>{m.onloadeddata=ok;m.onerror=no;m.src=url});$('pose').textContent='ವಿಡಿಯೋದ ಮೂಲ ಚಲನೆ ಉಳಿಯುತ್ತದೆ.'}
  else{
   m=new Image();m.src=url||f;await m.decode();let scale=Math.min(1,1280/Math.max(m.naturalWidth,m.naturalHeight));
   base.width=Math.max(1,Math.round(m.naturalWidth*scale));base.height=Math.max(1,Math.round(m.naturalHeight*scale));base.getContext('2d').drawImage(m,0,0,base.width,base.height);
   media=m;draw(0);canvas.hidden=false;
-  if($('body').value!=='off'){
+  if($('body').value!=='off'||$('sync').checked){
    msg('ಚಿತ್ರದಲ್ಲಿ ವ್ಯಕ್ತಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…');let poses=await findPoses().catch(()=>null);
    rigs=(poses||[]).map(makeRig).filter(Boolean);
    $('pose').textContent=rigs.length?'ಗುರುತಿಸಿದ ವ್ಯಕ್ತಿಗಳು • '+rigs.length:(poses?'ವ್ಯಕ್ತಿ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣಿಸಲಿಲ್ಲ.':'ಸ್ವಯಂ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ.')+' ಚಿತ್ರದಲ್ಲಿ ವ್ಯಕ್ತಿಯ ಎದೆಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.'
   }}
- media=m;draw(0);canvas.hidden=false;msg('ಪ್ರಿವ್ಯೂ ಸಿದ್ಧ • 5 ಸೆಕೆಂಡ್')}
+ media=m;actors();draw(0);canvas.hidden=false;msg('ಪ್ರಿವ್ಯೂ ಸಿದ್ಧ • 5 ಸೆಕೆಂಡ್')}
  catch{media=null;msg('ಫೈಲ್ ತೆರೆಯಲಿಲ್ಲ. JPG, PNG ಅಥವಾ MP4 ಪ್ರಯತ್ನಿಸಿ.')}finally{busy=false;controls()}}
  $('file').onchange=()=>load($('file').files[0]);
  $('demo').onclick=()=>{$('file').value='';load('/kuru25.jpg')};
+ $('mark').onclick=()=>{if(busy||!media||media.play)return;placing=!placing;draw(0);$('mark').textContent=placing?'ಮುಗಿಸಿ':'ತುಟಿ ಗುರುತಿಸಿ';msg(placing?'ಚಿತ್ರದಲ್ಲಿ ಮಾತನಾಡುವ ಪಾತ್ರದ ತುಟಿಯ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ.':'ಪ್ರಿವ್ಯೂ ಸಿದ್ಧ')};
  canvas.onclick=e=>{
- if(busy||!media||media.play)return;
+ if(busy||!media||media.play||(!placing&&rigs.length&&rigs[0].points[11]))return;
  const rect=canvas.getBoundingClientRect(),s=Math.min(1280/base.width,720/base.height),x=((e.clientX-rect.left)*1280/rect.width-640)/s+base.width/2,y=((e.clientY-rect.top)*720/rect.height-360)/s+base.height/2;
  if(x<0||x>base.width||y<0||y>base.height)return;
+ if(placing){
+  let r=rigs[Number($('actor').value)];
+  if(!r){let size=Math.min(base.width,base.height)*.32;r={cx:x,cy:y+size*.5,size,pt:()=>[x,y-size*.075],points:{}};rigs=[r];actors();placing=true}
+  r.lips=[x,y,r.size*.145];clear();draw(0);msg('ತುಟಿ ಗುರುತಿಸಲಾಗಿದೆ. ಧ್ವನಿ ಆಯ್ಕೆ ಮಾಡಿ ಪ್ರಿವ್ಯೂ ಒತ್ತಿ.');return
+ }
  const size=Math.min(base.width,base.height)*.25;rigs=[{cx:x,cy:y,size,pt:()=>[x,y-size*.55],points:{13:{visibility:0},14:{visibility:0}}}];
- $('body').value='active';$('pose').textContent='ಕೈಯಾರೆ ಆಯ್ಕೆ • ತಲೆ ಮತ್ತು ಭುಜದ ಚಲನೆ';clear();draw(.125)
+ $('body').value='active';$('pose').textContent='ಕೈಯಾರೆ ಆಯ್ಕೆ • ತಲೆ ಮತ್ತು ಭುಜದ ಚಲನೆ';actors();clear();draw(.125)
  };
  async function sound(ac){
  const mode=$('sound').value;
+ if(mode==='test'){
+  const rate=ac.sampleRate,b=ac.createBuffer(1,rate*5,rate),data=b.getChannelData(0);
+  const formants=[[730,1090,2440],[270,2290,3010],[300,870,2240],[530,1840,2480],[570,840,2410]];
+  formants.forEach((freq,k)=>{
+   const pitch=122+k*4;
+   for(let harmonic=1;harmonic<29;harmonic++){
+    const hz=harmonic*pitch;
+    const gain=.04/harmonic+freq.reduce((a,f,j)=>a+.13/(j+1)*Math.exp(-Math.pow((hz-f)/92,2)),0);
+    for(let i=0;i<rate*.60;i++){
+     const t=i/rate;data[k*rate+i+Math.floor(rate*.12)]+=gain*Math.sin(Math.PI*t/.6)*Math.sin(2*Math.PI*hz*t)
+    }
+   }
+  });return b
+ }
  if(mode==='wind'){
  const b=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate),data=b.getChannelData(0);let n=0;
  for(let i=0;i<data.length;i++){n=.968*n+.032*(Math.random()*2-1);data[i]=n*(.38+.15*Math.sin(i/ac.sampleRate*4))*Math.min(1,i/5000,(data.length-i)/8000)}
@@ -87,20 +188,20 @@
  if(!f)throw Error('ಧ್ವನಿ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ.');return ac.decodeAudioData(await f.arrayBuffer())
  }
  $('track').onchange=()=>{$('sound').value='file';clear()};
- for(const k of ['cam','dust','body','sound'])$(k).onchange=()=>{clear();if(media)draw(0)};
+ for(const k of ['cam','dust','body','sound','actor','width','sync'])$(k).onchange=()=>{clear();if(media)draw(0)};
  async function run(save){
- busy=true;controls();$('kuru').pause();let rec,stream,parts=[],done,ac,source,dest;
+ busy=true;placing=false;levels=[];$('mark').textContent='ತುಟಿ ಗುರುತಿಸಿ';controls();$('kuru').pause();$('result').pause();let rec,stream,parts=[],done,ac,source,dest;
  try{
- if($('sound').value!=='none'){ac=new AudioContext();await ac.resume();source=ac.createBufferSource();source.buffer=await sound(ac);source.connect(ac.destination);if(save){dest=ac.createMediaStreamDestination();source.connect(dest)}}
+ if($('sound').value!=='none'){ac=new AudioContext();await ac.resume();source=ac.createBufferSource();source.buffer=await sound(ac);if(['mine','file','test'].includes($('sound').value)&&$('sync').checked&&!media.play)levels=speechFrames(source.buffer);source.connect(ac.destination);if(save){dest=ac.createMediaStreamDestination();source.connect(dest)}}
  if(media.play){media.currentTime=0;await media.play()}
  if(save){clear();let types=ac?['video/mp4;codecs="avc1.42E01F,mp4a.40.2"','video/webm;codecs=vp8,opus','video/webm']:['video/mp4','video/webm'];
  const mime=types.find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw Error();
  stream=canvas.captureStream(30);if(dest)stream.addTrack(dest.stream.getAudioTracks()[0]);rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4200000});rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
  done=new Promise(ok=>{rec.onstop=ok});rec.start()}
- source?.start();msg(save?'ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ಈ ಪುಟ ತೆರೆದಿಡಿ.':'ಪ್ರಿವ್ಯೂ ನಡೆಯುತ್ತಿದೆ…');
- const start=performance.now();await new Promise((ok,no)=>{function tick(){try{let p=Math.min(1,(performance.now()-start)/5000);draw(p);if(p>=1)ok();else requestAnimationFrame(tick)}catch(e){no(e)}}tick()});
+ const audioStart=ac?.currentTime;source?.start();msg(save?'ವಿಡಿಯೋ ತಯಾರಾಗುತ್ತಿದೆ… ಈ ಪುಟ ತೆರೆದಿಡಿ.':'ಪ್ರಿವ್ಯೂ ನಡೆಯುತ್ತಿದೆ…');
+ const start=performance.now();await new Promise((ok,no)=>{function tick(){try{let p=Math.min(1,ac&&ac.state==="running"?(ac.currentTime-audioStart)/5:(performance.now()-start)/5000);draw(p);if(p>=1)ok();else requestAnimationFrame(tick)}catch(e){no(e)}}tick()});
  if(rec){rec.stop();await done;if(!parts.length)throw Error();let ext=rec.mimeType.includes('mp4')?'mp4':'webm',a=$('get');out=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));$('result').src=out;$('result').hidden=false;a.href=out;a.download='ZKMAP-Motion.'+ext;a.textContent='↓ '+ext.toUpperCase()+' ಡೌನ್‌ಲೋಡ್';a.hidden=false;msg('ವಿಡಿಯೋ ಸಿದ್ಧ. ಈಗ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.')}else msg('ಪ್ರಿವ್ಯೂ ಮುಗಿದಿದೆ.')}
  catch(e){msg(/^(ಧ್ವನಿ|ಕನ್ನಡ)/.test(e.message)?e.message:'ಪ್ರಿವ್ಯೂ ಅಥವಾ ರೆಕಾರ್ಡಿಂಗ್ ವಿಫಲ. Chrome ಅಥವಾ ಬೇರೆ ಧ್ವನಿ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.')}
- finally{stream?.getTracks().forEach(t=>t.stop());ac?.close();media?.pause?.();busy=false;controls()}}
+ finally{levels=[];stream?.getTracks().forEach(t=>t.stop());ac?.close();media?.pause?.();busy=false;controls()}}
  $('play').onclick=()=>run(false);$('save').onclick=()=>run(true)
 })();
