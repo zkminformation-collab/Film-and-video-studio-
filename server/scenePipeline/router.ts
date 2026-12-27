@@ -10,6 +10,33 @@ import { decodeLibraryUpload } from '../libraryUploadFormat.ts';
 import { initSceneDb, sceneStages } from './db.ts';
 import { sceneR2 } from './r2.ts';
 
+import {fork, type ChildProcess} from 'node:child_process';
+
+// One companion per Render web instance. Render may suspend free instances.
+let companion: ChildProcess | undefined;
+let retryAfter = 0;
+function ensureCompanion() {
+  if (process.env.RENDER_SERVICE_ID !== 'srv-dc0oknu7bikc73be5agg' ||
+      process.env.SCENE_EXTERNAL_WORKER === 'true' || companion || Date.now() < retryAfter) return;
+  retryAfter = Date.now() + 60000;
+  try {
+    const child = fork(new URL('./worker.ts', import.meta.url), [], {
+      execArgv: ['--import','tsx'], stdio: ['ignore','inherit','inherit','ipc'],
+      env: {...process.env, SCENE_COMPANION:'1'}
+    });
+    companion = child;
+    const release = () => {
+      if (companion === child) {
+        companion = undefined;
+        retryAfter = Date.now() + 60000;
+        console.warn('Scene worker stopped. Next authenticated check can restart it after cooldown.');
+      }
+    };
+    child.once('error',release);
+    child.once('exit',release);
+  } catch { console.warn('Unable to start scene worker.'); }
+}
+
 type Identity = (header?: string) => Promise<{userId: string} | null>;
 export function createScenePipelineRouter(identify: Identity) {
   const router = express.Router();
@@ -153,6 +180,7 @@ export function createScenePipelineRouter(identify: Identity) {
   });
 
   router.get('/projects', async (_req,res,next) => {
+    ensureCompanion();
     const db: Awaited<ReturnType<typeof initSceneDb>> = res.locals.db;
     try {
       const {rows} = await db.query(`SELECT p.id,p.title,j.id AS job_id,j.stage,j.state,j.pause_requested,j.attempts,s.description,s.dialogue,s.fingerprint,s.lip_sync,
