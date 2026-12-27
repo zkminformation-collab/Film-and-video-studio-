@@ -78,7 +78,7 @@ function init(){
    const {motion}=window.filmMotion.get(),time=seconds*motion.speed
    if(target){target.group.rotation.y=motion.turn*Math.PI/180;target.mixer.setTime(time)}
    else{body.root.rotation.y=motion.turn*Math.PI/180;body.pose(motion.action,time)}
-   speak(cue);expression();renderer.render(scene,camera);return canvas
+   speak(cue);expression(seconds);renderer.render(scene,camera);return canvas
   },
   end(){
    if(jaw)jaw.bone.rotation.x=jaw.x
@@ -90,9 +90,10 @@ function init(){
  }
  new ResizeObserver(resize).observe(canvas);resize()
  new IntersectionObserver(entries=>{visible=entries[0].isIntersecting}).observe(canvas)
- function expression(){
+ function expression(seconds=0){
   if(!target?.expressive)return
-  const mood=ui('mood31').value
+  const selected=ui('mood31').value
+  const mood=selected==='cycle'?['rest','smile','wonder','focus','rest'][Math.floor(seconds%5)]||'rest':selected
   for(const {weights,dict} of faces){
    for(const k of ['mouthsmileleft','mouthsmileright','browinnerup','browdownleft','browdownright']){
     if(dict[k]===undefined)continue
@@ -102,7 +103,7 @@ function init(){
    }
   }
  }
- ui('mood31').onchange=expression
+ ui('mood31').onchange=()=>expression(t)
  function display(){
   const {name,motion}=window.filmMotion.get()
   if(target)scene.remove(target.group)
@@ -191,7 +192,7 @@ function init(){
   if(playing)t+=dt*motion.speed
   if(target){
    target.group.rotation.y=motion.turn*Math.PI/180
-   target.mixer.setTime(t);expression()
+   target.mixer.setTime(t);expression(t)
   }else{
    const scale=height>=100&&height<=230?height/180:1
    body.root.scale.setScalar(scale);body.root.rotation.y=motion.turn*Math.PI/180

@@ -42,7 +42,7 @@
   }
   const reference=Math.max(.018,frames.map(f=>f[0]).sort((a,b)=>b-a)[12]);
   let last=0;
-  return frames.map(([v,h])=>{const target=Math.min(1,Math.max(0,(v/reference-.065)*1.12));last+= (target-last)*(target>last?.76:.35);return [last,h]})
+  return frames.map(([v,h])=>{const target=Math.min(1,Math.max(0,(v/reference-.065)*1.12));last+= (target-last)*(target>last?.86:.56);return [last,h]})
  }
  // 20 ms audio windows. Optional user anchors are absolute syllable onsets.
  function speechPlan(text,frames,anchors){

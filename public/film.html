@@ -63,7 +63,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=6"></script>
+<script src="/motion26.js?v=7"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
@@ -131,7 +131,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="engine29" role="status"></div><button type="button" id="face29">ಮುಖ ಹತ್ತಿರ ನೋಡಿ</button><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
 <button id="pauseBody">ವಿರಾಮ</button> <button id="resetBody">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
 <label>ನಿಮ್ಮ ಮಾದರಿ <input id="glb" type="file" accept=".glb"></label>
-<label id="expression31" hidden>ಮುಖಭಾವ <select id="mood31"><option value="rest">ಸಹಜ</option><option value="smile">ನಗು</option><option value="wonder">ಆಶ್ಚರ್ಯ</option><option value="focus">ಗಂಭೀರ</option></select></label>
+<label id="expression31" hidden>ಮುಖಭಾವ <select id="mood31"><option value="rest">ಸಹಜ</option><option value="smile">ನಗು</option><option value="wonder">ಆಶ್ಚರ್ಯ</option><option value="focus">ಗಂಭೀರ</option><option value="cycle">ಮುಖಭಾವ ಪರೀಕ್ಷೆ • 5 ಸೆಕೆಂಡ್</option></select></label>
 <select id="clips" hidden aria-label="GLB ಚಲನೆ"></select>
 <button id="dropGLB" hidden>ಅಭ್ಯಾಸ ಮಾದರಿಗೆ ಹಿಂತಿರುಗಿ</button>
 <small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆ ಮತ್ತು 5 ಸೆಕೆಂಡ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
@@ -963,4 +963,4 @@ el('plan').click()
   setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
  })
 })()</script>
-<script type="module" src="/film-motion.js?v=7"></script><script type="module" src="/scene-images.js"></script></html>
+<script type="module" src="/film-motion.js?v=8"></script><script type="module" src="/scene-images.js"></script></html>
