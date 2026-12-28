@@ -1,0 +1,4 @@
+dlib-bin==20.0.1.post1
+face-recognition-models==0.3.0
+opencv-python-headless==5.1.0.95
+numpy>=2,<3

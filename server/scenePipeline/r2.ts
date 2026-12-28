@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { studioStorage } from '../studioObjectStorage.ts';
 
@@ -26,6 +26,19 @@ export function sceneR2() {
   if (!storage) throw new Error('Configure the private Studio S3 bucket and credentials.');
   const { Bucket, client } = storage;
   return {
+    provider,
+    close:()=>client.destroy(),
+    async firstKey(){
+      const r=await client.send(new ListObjectsV2Command({Bucket,Prefix:'scene-pipeline/',MaxKeys:8}),{abortSignal:AbortSignal.timeout(5000)})
+      return r.Contents?.find(x=>Number(x.Size)>0)?.Key
+    },
+    async readByte(Key:string){
+      const r=await client.send(new GetObjectCommand({Bucket,Key,Range:'bytes=0-0'}),{abortSignal:AbortSignal.timeout(5000)})
+      try{
+        if(!r.Body||r.$metadata.httpStatusCode!==206||r.ContentLength!==1)return false
+        return (await r.Body.transformToByteArray()).length===1
+      }finally{if(r.Body && 'destroy' in r.Body)r.Body.destroy()}
+    },
     put: (Key: string, Body: Buffer, ContentType: string) => client.send(
       new PutObjectCommand({Bucket, Key, Body, ContentType}), {abortSignal: AbortSignal.timeout(45000)}),
     async get(Key: string) {
@@ -33,8 +46,16 @@ export function sceneR2() {
       if (!Body) throw new Error('Scene storage object could not be read.');
       return Buffer.from(await Body.transformToByteArray());
     },
-    sign: (Key: string, filename?: string) => getSignedUrl(client, new GetObjectCommand({
+    backupPut: (Key:string,ContentLength:number)=>getSignedUrl(client,new PutObjectCommand({
+      Bucket,Key,ContentLength,ContentType:'application/octet-stream',IfNoneMatch:'*'
+    }),{expiresIn:900,signableHeaders:new Set(['content-length','if-none-match'])}),
+    backupSize: async(Key:string)=>(await client.send(new HeadObjectCommand({Bucket,Key}),{abortSignal:AbortSignal.timeout(15000)})).ContentLength,
+    removeBackup: (Key:string)=>{
+      if(!/^studio-backups\/v1\/[a-f0-9-]{36}$/.test(Key))throw Error('Invalid backup key');
+      return client.send(new DeleteObjectCommand({Bucket,Key}),{abortSignal:AbortSignal.timeout(15000)});
+    },
+    sign: (Key: string, filename?: string,expiresIn=600) => getSignedUrl(client, new GetObjectCommand({
       Bucket, Key, ResponseContentDisposition: filename && 'attachment; filename="' + filename + '"',
-    }), {expiresIn: 600}),
+    }), {expiresIn}),
   };
 }

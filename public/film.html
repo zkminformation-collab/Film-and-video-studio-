@@ -1,0 +1,972 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZKMAP • ಸಿನಿಮಾ</title>
+<style>
+body{margin:auto;max-width:850px;padding:5%;background:#101522;color:#eff4ff;font:16px/1.65 system-ui}
+strong,h2{color:#7fe3cb}input,textarea,select,button{font:inherit;background:#202d41;color:inherit;padding:10px;border:1px solid #486079;border-radius:9px;max-width:100%;box-sizing:border-box}
+button{background:#85e7ce;color:#102237;cursor:pointer;font-weight:bold;margin:6px 0}
+textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;background:#182234;border-radius:10px}
+#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}#portrait{padding:14px;background:#162136;border-radius:16px}button:disabled{opacity:.55}
+#environment select{width:100%}#environment label{display:block}#envCue{overflow-wrap:anywhere}#plateSave:not([hidden]){display:inline-block;padding:12px} select,canvas,video,img,audio{max-width:100%;box-sizing:border-box}fieldset{min-width:0}body{overflow-wrap:anywhere}
+#batch21{display:block;margin:8px 0;color:#9aeed7}
+@media(max-width:540px){#fields{grid-template-columns:minmax(0,1fr)}button{max-width:100%;white-space:normal}}
+</style>
+<strong>ZKMAP STUDIO / FILM</strong> <a style="display:inline-block;color:#101522;background:#85e7ce;padding:8px 15px;border-radius:10px;font-weight:700" href="/animation.html">Animation Studio ↗</a><h1>ಸಿನಿಮಾ ತಯಾರಿ</h1>
+<div style="background:#162136;padding:14px;border-radius:12px;overflow-wrap:anywhere">
+<button type="button" id="quickLogin">Google ಲಾಗಿನ್</button>
+<div id="loginFeedback" role="status" style="white-space:pre-line"></div>
+<a style="color:#85e7ce" href="#videoPanel">ವಿಡಿಯೋ ಮತ್ತು ಸಂಪರ್ಕ ವಿವರಗಳು ↓</a></div>
+<section id="motion25" aria-label="ಉಚಿತ ಚಲನೆ">
+<style>
+#motion25{margin:16px 0;background:#162136;border:1px solid #364866;border-radius:16px;padding:clamp(12px,3vw,22px);scroll-margin-top:10px}
+#motion25 h2{margin:0 0 8px;font-size:1.25rem;color:#ffda94}
+#motion25 :is(video,canvas){border-radius:10px;width:100%;background:#080e16;aspect-ratio:16/9;object-fit:contain;vertical-align:middle}
+#motion25 a{color:#8bf0db;font-weight:700}
+#motion25 .bar25{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:9px}
+#motion25 small{color:#c2cfe1}
+#motion25 details{padding:8px 0 0;margin:8px 0 0;background:none;border-top:1px solid #364866}
+#motion25 summary{color:#ffda94;font-weight:600}
+#motion25 input[type=file]{margin:10px 0;width:100%}
+#motion25 label{display:block;max-width:100%}
+</style>
+<h2>25 • ಕುರುಕ್ಷೇತ್ರ — ರಥದ ಓಟ</h2>
+<video id="kuru25" controls playsinline preload="none" poster="/kuru25.jpg" src="/kuru25.mp4" aria-label="ಕೃಷ್ಣ ಮತ್ತು ಅರ್ಜುನರ ರಥ"></video>
+<div class="bar25"><a href="/kuru25.mp4" download="Kuru-Motion.mp4">↓ MP4 ಡೌನ್‌ಲೋಡ್</a><small>5 ಸೆಕೆಂಡ್ · 720p · 1.95 MB</small></div>
+<small>ಕುದುರೆಗಳ ಓಟ, ಚಕ್ರದ ತಿರುಗುವಿಕೆ ಮತ್ತು ಗೊರಸಿನ ಶಬ್ದ • ಉಚಿತ ಮಾದರಿ</small>
+<details id="custom25"><summary>ನನ್ನ ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋಗೆ ಚಲನೆ ಸೇರಿಸಿ</summary>
+<small>ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ 5 ಸೆಕೆಂಡಿನ ಪ್ರಿವ್ಯೂ. ಪೂರ್ಣ ದೇಹ ಕಾಣುವ ಫೋಟೋ ಬಳಸಿ. ಗುರುತಿಸಿದ ಕೀಲುಗಳಿಗೆ ಸಣ್ಣ ಚಲನೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಚಿತ್ರ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ. ಗುರುತಿಸುವ ಮಾದರಿಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು.</small>
+<input id="file25" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-label="ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ">
+<button type="button" id="model25">3D ಪಾತ್ರ ಬಳಸಿ</button> <a href="#stage">ನಡಿಗೆ, ಓಟ ಅಥವಾ ಮುಖದ ಕ್ಲೋಸ್‌ಅಪ್ ↓</a>
+<div id="modelInfo25" role="status"></div>
+<button type="button" id="demo25">ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ</button>
+<div class="bar25"><label>ದೇಹದ ಚಲನೆ <select id="body25"><option value="full">ಪೂರ್ಣ ದೇಹ • ತೂಕ ಬದಲಾವಣೆ</option><option value="auto">ಸ್ವಯಂಚಾಲಿತ</option><option value="active">ಹೆಚ್ಚು ಚಲನೆ</option><option value="off">ಬೇಡ</option></select></label>
+<label>ಧ್ವನಿ <select id="sound25"><option value="test">ತುಟಿ ಪರೀಕ್ಷೆ • ಕೃತಕ ಸ್ವರಗಳು</option><option value="wind">ಗಾಳಿಯ ಸದ್ದು</option><option value="mine">ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್</option><option value="file">ಧ್ವನಿ ಫೈಲ್</option><option value="none">ಮೌನ</option></select></label></div>
+<label>ನಿಮ್ಮ ಧ್ವನಿ ಸೇರಿಸಿ <input type="file" id="track25" accept="audio/*,.m4a,.mp3,.wav"></label>
+<small>ಕನ್ನಡ ಧ್ವನಿ ವಿಭಾಗದ ರೆಕಾರ್ಡಿಂಗ್ ಅಥವಾ ಫೈಲ್‌ನ ಮೊದಲ 5 ಸೆಕೆಂಡ್ ಬಳಸಲಾಗುತ್ತದೆ. ವಿಡಿಯೋದ ಮೂಲ ಧ್ವನಿ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ.</small>
+<div id="pose25" role="status"></div>
+<fieldset style="min-width:0;border:1px solid #49637a;border-radius:12px;margin:12px 0">
+<legend>ತುಟಿ ಚಲನೆ • ಫೋಟೋ ಮತ್ತು 3D</legend>
+<label><input type="checkbox" id="sync25" checked> ಧ್ವನಿಯ ಏರಿಳಿತಕ್ಕೆ ತಕ್ಕ ಚಲನೆ</label>
+<label>ರೆಕಾರ್ಡಿಂಗ್‌ನ ಕನ್ನಡ ಸಂಭಾಷಣೆ<input type="text" id="words25" maxlength="140" style="width:100%" placeholder="ಉದಾ. ಅರ್ಜುನ, ಮುಂದೆ ನೋಡು"></label>
+<small>ಸಂಭಾಷಣೆಗೆ ಧ್ವನಿ ಫೈಲ್ ಅಥವಾ ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಆಯ್ಕೆ ಮಾಡಿ. ಸ್ವರ ಪರೀಕ್ಷೆಯಲ್ಲಿ ಆ ಈ ಊ ಏ ಓ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ.</small>
+<details><summary>ಅಕ್ಷರದ ಸಮಯ ಸರಿಪಡಿಸಿ</summary>
+<button type="button" id="say25">ಕನ್ನಡ ಉಚ್ಚಾರಣೆ ಕೇಳಿ</button>
+<small id="sayStatus25" role="status">ಸಾಧನದ ಕನ್ನಡ ಧ್ವನಿ ಲಭ್ಯವಿದ್ದರೆ ಕೇಳಬಹುದು. ಈ ಧ್ವನಿ ವಿಡಿಯೋಗೆ ಸೇರುವುದಿಲ್ಲ.</small>
+<small>ಸ್ವಯಂ ಹೊಂದಾಣಿಕೆಗೆ ಸಂಭಾಷಣೆಯಲ್ಲಿ ವಿರಾಮ ಚಿಹ್ನೆ ಬಳಸಿ. ಕೆಳಗಿನ ಸಮಯಗಳನ್ನು ಖಾಲಿ ಬಿಡಿ.</small>
+<label>ಆರಂಭದ ಸಮಯಗಳು (ಸೆಕೆಂಡ್)<input id="timing25" style="width:100%" placeholder="ಉದಾ. 0.1 0.4 0.8"></label>
+<small>ಖಾಲಿ ಬಿಟ್ಟರೆ ಮಾತಿನ ಅವಧಿಗೆ ಅನುಗುಣವಾಗಿ ಅಂದಾಜು. ಪ್ರಿವ್ಯೂ ನಂತರ ಕೆಳಗೆ ಪ್ರತಿ ಅಕ್ಷರದ ಸಮಯ ಕಾಣಿಸುತ್ತದೆ.</small></details>
+<button type="button" id="audit25">ತುಟಿ ಸಮಯ ಪರಿಶೀಲಿಸಿ</button>
+<small>ಮೊದಲ 5 ಸೆಕೆಂಡಿನ ಸ್ವಯಂ ಲೆಕ್ಕಾಚಾರ. ಹೋಲಿಕೆಗೆ ನೀವು ಕೇಳಿ ಗುರುತಿಸಿದ ಆರಂಭದ ಸಮಯಗಳನ್ನು ಮೇಲೆ ನೀಡಿ. ಪ್ರಿವ್ಯೂ ಮತ್ತು ವಿಡಿಯೋಗೆ ನೀವು ನೀಡಿದ ಸಮಯಗಳೇ ಅನ್ವಯಿಸುತ್ತವೆ.</small>
+<output id="auditResult25" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></output>
+<div id="cues25" style="overflow-wrap:anywhere;color:#f7ddab"></div><output id="now25"></output>
+<div class="bar25"><label>ಮಾತನಾಡುವವರು <select id="actor25"><option value="0">ಪಾತ್ರ 1</option></select></label>
+<button type="button" id="mark25" disabled>ತುಟಿ ಗುರುತಿಸಿ</button></div>
+<label>ತುಟಿ ಅಗಲ <input type="range" id="width25" min="45" max="190" value="100"></label>
+<small>ಪಾತ್ರಗಳು ಎಡದಿಂದ ಬಲಕ್ಕೆ. ಸ್ಥಾನ ಸರಿಪಡಿಸಲು “ತುಟಿ ಗುರುತಿಸಿ” ಒತ್ತಿ ಕೆಳಗಿನ ಚಿತ್ರದಲ್ಲಿ ತುಟಿಯ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಿಮ್ಮ ಮಾತಿಗೆ “ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್” ಅಥವಾ ಧ್ವನಿ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ. ಗಾಳಿಯ ಸದ್ದು ಮತ್ತು ಮೌನಕ್ಕೆ ತುಟಿ ಚಲಿಸುವುದಿಲ್ಲ.</small>
+</fieldset>
+<div class="bar25"><label>ಕ್ಯಾಮೆರಾ <select id="cam25"><option value="out">ಹಿಂದೆ ಸರಿಸಿ</option><option value="in">ಹತ್ತಿರಕ್ಕೆ</option><option value="pan">ಎಡದಿಂದ ಬಲಕ್ಕೆ</option><option value="still">ಸ್ಥಿರ</option></select></label>
+<label><input id="dust25" type="checkbox" checked> ಧೂಳು</label></div>
+<canvas id="screen25" hidden width="1280" height="720"></canvas>
+<div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
+<video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
+</details></section>
+<script src="/motion26.js?v=9"></script>
+<a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
+<p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
+<label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
+<button id="save19">ಈಗ ಉಳಿಸಿ</button>
+<button id="export19">JSON ಡೌನ್‌ಲೋಡ್</button>
+<div id="info19" role="status"></div>
+<select style="max-width:100%" id="history19" aria-label="ಹಿಂದಿನ ಆವೃತ್ತಿ"></select>
+<button id="restore19">ಮರುಸ್ಥಾಪಿಸಿ</button>
+<button id="refresh19">ಪಟ್ಟಿ ನವೀಕರಿಸಿ</button>
+<br><label>ಬ್ಯಾಕಪ್ JSON ತೆರೆಯಿರಿ <input id="import19" type="file" accept=".json"></label>
+</details>
+<label>ಹೆಸರು <input id="titleBox" value="ಕುರುಕ್ಷೇತ್ರ ಯುದ್ಧ" maxlength="80"></label>
+<label>ನಿಮಿಷ <input type="number" id="mins" min="1" max="180" value="10"></label>
+<h2>ಪಾತ್ರಗಳು</h2>
+<textarea rows="3" id="castBox">ಅರ್ಜುನ, ದ್ರೌಪದಿ, ಕೃಷ್ಣ, ಕರ್ಣ, ಭೀಮ, ಧರ್ಮರಾಯ, ನಕುಲ, ಸಹದೇವ, ದುರ್ಯೋಧನ, ದುಶ್ಶಾಸನ, ಭೀಷ್ಮ, ದ್ರೋಣ, ಅಶ್ವತ್ಥಾಮ, ಅಭಿಮನ್ಯು, ಶಕುನಿ, ಕುಂತಿ, ಗಾಂಧಾರಿ, ಸುಭದ್ರೆ, ಘಟೋತ್ಕಚ, ಶಲ್ಯ</textarea>
+<section id="portrait">
+<h2>ನೈಜ ಪಾತ್ರ ಚಿತ್ರ • Realistic Character</h2>
+<label>ಪಾತ್ರ <select id="person"></select></label>
+<h2>ಕನ್ನಡ ಧ್ವನಿ</h2>
+<details id="myPanel"><summary><strong>My Voice • ನನ್ನ ಧ್ವನಿ</strong></summary>
+<p>ರೆಕಾರ್ಡಿಂಗ್ ಆಯ್ದ ಸಂಭಾಷಣೆಗೆ ಮಾತ್ರ. AI ಪ್ರತಿಯು ಆಯ್ದ ಪಾತ್ರದ ಹೊಸ ಮಾತುಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತದೆ. ಸಂಭಾಷಣೆಗೆ ಪ್ರತ್ಯೇಕವಾಗಿ ಆಯ್ದ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ ಮೊದಲ ಆದ್ಯತೆ.</p>
+<label>ಬಳಕೆ <select id="mineMode"><option value="Recording">ನೇರ ಮಾತು • 5 ಸೆಕೆಂಡಿನವರೆಗೆ</option><option value="Clone">AI ಧ್ವನಿ ಪ್ರತಿ • 30–300 ಸೆಕೆಂಡು</option></select></label>
+<label>ಹೆಸರು <input id="mineLabel" maxlength="60" value="ನನ್ನ ಧ್ವನಿ"></label>
+<div><button id="micStart">● ರೆಕಾರ್ಡ್</button> <button id="micStop" disabled>ನಿಲ್ಲಿಸಿ</button> <output id="elapsed"></output></div>
+<label>ಅಥವಾ ಆಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ <input id="micFile" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm"></label>
+<audio id="mineAudio" controls hidden style="max-width:100%"></audio>
+<button id="eraseSample">ಮಾದರಿ ತೆರವು</button>
+<div><label><input type="checkbox" id="noise"> AI ಪ್ರತಿಗೆ ಹಿನ್ನೆಲೆ ಶಬ್ದ ಕಡಿಮೆ ಮಾಡಿ</label></div>
+<p>ನೇರ ಮಾತು Studio ಖಾತೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. AI ಪ್ರತಿಗಾಗಿ ಮಾದರಿಯನ್ನು ElevenLabsಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</p>
+<label><input type="checkbox" id="consent"> ಇದು ನನ್ನ ಸ್ವಂತ ಧ್ವನಿ. ಆಯ್ಕೆ ಮಾಡಿದ ಬಳಕೆಗೆ ನನ್ನ ಒಪ್ಪಿಗೆ ಇದೆ.</label>
+<div><button id="voiceLogin">Google ಲಾಗಿನ್</button> <button id="storeMine">ಉಳಿಸಿ</button></div>
+<div id="mineStatus" role="status"></div>
+<button id="myRefresh">ನನ್ನ ಧ್ವನಿಗಳ ಪಟ್ಟಿ</button>
+<select id="myLibrary" aria-label="ನನ್ನ ಧ್ವನಿಗಳು"></select>
+<label>ನೇರ ಮಾತಿಗೆ ಸಂಭಾಷಣೆ <select id="myLine"></select></label>
+<div><button id="bindMine">ಆಯ್ದ ಪಾತ್ರಕ್ಕೆ ಜೋಡಿಸಿ</button> <button id="clearMine">ಪಾತ್ರದಿಂದ ಬಿಡಿಸಿ</button> <button id="deleteMine">ಖಾತೆಯಿಂದ ಅಳಿಸಿ</button></div>
+<div id="bindingInfo"></div>
+</details>
+<label>ಮೂಲ ಧ್ವನಿ <select id="speakerVoice"><option value="Gagan">ಗಗನ್</option><option value="Sapna">ಸಪ್ನಾ</option></select></label>
+<label style="display:block">ಮಾತಿನ ವೇಗ <input type="range" id="speechRate" min="-20" max="20" value="0"><output id="rateText"></output></label>
+<label style="display:block">ಧ್ವನಿಯ ಎತ್ತರ <input type="range" id="speechPitch" min="-15" max="15" value="0"><output id="pitchText"></output></label>
+<label>ಮಾದರಿ ಮಾತು <input style="width:100%" id="voiceLine" maxlength="160" value="ನಮ್ಮ ಪ್ರಯಾಣ ಈಗ ಆರಂಭವಾಗುತ್ತದೆ."></label>
+<button id="listenVoice">ಧ್ವನಿ ಕೇಳಿ</button>
+<div role="status" id="voiceMessage"></div>
+<audio style="max-width:100%" id="voiceAudio" controls hidden></audio>
+<div id="fields"></div>
+<label>ಚಿತ್ರದ ಸೇವೆ <select id="engine"><option value="openai">OpenAI</option><option value="flux">FLUX</option><option value="stability">Stability AI</option></select></label>
+<p>AI ಚಿತ್ರಕ್ಕಾಗಿ ಪಾತ್ರದ ವಿವರಗಳನ್ನು ಸರ್ವರ್‌ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಸೇವಾ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ನಿಮ್ಮ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಅದು ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ ಮತ್ತು JSON ಪ್ರತಿಯಲ್ಲಿ ಸೇರುತ್ತದೆ.</p>
+<button type="button" id="make">AI ಪಾತ್ರದ ಚಿತ್ರ ರಚಿಸಿ</button>
+<label>ಅಥವಾ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ <input type="file" id="photo" accept="image/jpeg,image/png,image/webp"></label>
+<div><button id="faceLock" type="button"></button> <strong id="faceStatus" role="status"></strong></div>
+<small>ಒಬ್ಬರ ಮುಖ ಸ್ಪಷ್ಟವಾಗಿರುವ ಅನುಮತಿ ಪಡೆದ ಚಿತ್ರ ಆಯ್ಕೆ ಮಾಡಿ. ಲಾಕ್ ಮಾಡಿದ ಫೋಟೋ JSON ಪ್ರತಿಯಲ್ಲಿರುತ್ತದೆ. ಪಾತ್ರಗಳ ಪಟ್ಟಿ ಬದಲಿಸಲು ಎಲ್ಲ ಲಾಕ್ ತೆರೆಯಿರಿ. ಸ್ಥಳೀಯ ಪ್ಲೇಯರ್ ಮುಖ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.</small>
+<div id="notice" role="status"></div>
+<img hidden id="preview" style="max-width:100%;max-height:370px;display:block" alt="">
+<a hidden id="downloadPhoto" style="color:#85e7ce">ಚಿತ್ರ ಉಳಿಸಿ</a>
+<button type="button" id="removePhoto">ಚಿತ್ರ ತೆಗೆದುಹಾಕಿ</button>
+<small>ಪಾತ್ರದ ವಿವರಗಳನ್ನು ಬದಲಿಸಿದ ನಂತರ ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ. ಪುಟ ಮುಚ್ಚುವ ಮೊದಲು JSON ಉಳಿಸಿ.</small>
+</section>
+<section id="movement">
+<h2>3D ದೇಹ ಮತ್ತು ಚಲನೆ</h2>
+<label>ದೃಶ್ಯದ ಕ್ರಿಯೆ <select id="action"><option value="idle">ನಿಂತಿರುವುದು</option><option value="walk">ನಡಿಗೆ</option><option value="run">ಓಟ</option><option value="guard">ಯುದ್ಧದ ರಕ್ಷಣಾ ಭಂಗಿ</option><option value="strike">ಮುಷ್ಟಿ ಪ್ರಹಾರ</option></select></label>
+<label>ವೇಗ <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+<label>ದಿಕ್ಕು <input id="turn" type="range" min="-180" max="180" value="0"></label>
+<canvas style="display:block;width:100%;height:clamp(290px,52vh,510px);border-radius:12px" id="stage"></canvas>
+<a href="#motion25" style="color:#85e7ce" onclick="document.getElementById('custom25').open=true">↑ 3D ಪಾತ್ರದ ವಿಡಿಯೋ ಮತ್ತು ತುಟಿ ಚಲನೆ</a><div id="engine29" role="status"></div><button type="button" id="face29">ಮುಖ ಹತ್ತಿರ ನೋಡಿ</button><div id="motionStatus" role="status">3D ವೀಕ್ಷಣೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
+<button id="pauseBody">ವಿರಾಮ</button> <button id="resetBody">ಕ್ಯಾಮೆರಾ ಮರುಹೊಂದಿಸಿ</button>
+<label>ನಿಮ್ಮ ಮಾದರಿ <input id="glb" type="file" accept=".glb"></label>
+<label id="expression31" hidden>ಮುಖಭಾವ <select id="mood31"><option value="rest">ಸಹಜ</option><option value="smile">ನಗು</option><option value="wonder">ಆಶ್ಚರ್ಯ</option><option value="focus">ಗಂಭೀರ</option><option value="cycle">ಮುಖಭಾವ ಪರೀಕ್ಷೆ • 5 ಸೆಕೆಂಡ್</option></select></label>
+<select id="clips" hidden aria-label="GLB ಚಲನೆ"></select>
+<button id="dropGLB" hidden>ಅಭ್ಯಾಸ ಮಾದರಿಗೆ ಹಿಂತಿರುಗಿ</button>
+<small style="display:block">GLB ಸ್ಥಳೀಯ ವೀಕ್ಷಣೆ ಮತ್ತು 5 ಸೆಕೆಂಡ್ ರೆಕಾರ್ಡಿಂಗ್‌ಗೆ. JSON ನಲ್ಲಿ ಫೈಲ್ ಹೆಸರು ಮತ್ತು ಆಯ್ಕೆ ಉಳಿಯುತ್ತವೆ. ದೃಶ್ಯದ ಕ್ರಿಯೆ AI ಸೂಚನೆಗೆ ಸೇರುತ್ತದೆ. GLB ವೀಕ್ಷಣೆಯಲ್ಲಿ ಅದರ ಸ್ವಂತ ಚಲನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.</small>
+</section>
+<h2>ಕಥೆ ಮತ್ತು ಸಂಭಾಷಣೆ</h2>
+ಪ್ರತಿ ಸಾಲಿಗೆ ಪಾತ್ರಗಳ ಸಂಖ್ಯೆ | ದೃಶ್ಯ | ಕನ್ನಡ ಸಂಭಾಷಣೆ | ಮಾತನಾಡುವ ಪಾತ್ರದ ಸಂಖ್ಯೆ. ಕೊನೆಯ ಸಂಖ್ಯೆ ಬಿಟ್ಟರೆ ಮೊದಲ ಪಾತ್ರ ಮಾತನಾಡುತ್ತದೆ. ಪ್ರತ್ಯೇಕ ದೃಶ್ಯದಲ್ಲಿ ಚಲನೆ ಬದಲಿಸಲು ಉದಾಹರಣೆ <code>1:run,3:guard</code>. ಆಯ್ಕೆಗಳು <code>idle, walk, run, guard, strike</code>.
+<textarea rows="10" id="scriptBox">1,3|ನಾಲ್ಕು ಬಿಳಿ ಕುದುರೆಗಳ ರಥ ಎರಡು ಸೇನೆಗಳ ನಡುವೆ ಸಾಗುತ್ತದೆ|ಕೃಷ್ಣಾ, ರಥವನ್ನು ನಡುವೆ ನಿಲ್ಲಿಸು.
+1,11,12|ಅರ್ಜುನ ಎದುರಿನ ಗುರುಗಳನ್ನು ನೋಡಿ ಬಿಲ್ಲು ಕೆಳಗಿಡುತ್ತಾನೆ|ನನ್ನವರ ಮೇಲೆ ಹೇಗೆ ಬಾಣ ಬಿಡಲಿ?
+1,3|ಕೃಷ್ಣ ಕಡಿವಾಣ ಹಿಡಿದು ಅರ್ಜುನನತ್ತ ತಿರುಗುತ್ತಾನೆ|ಪಾರ್ಥ, ನಿನ್ನ ಕರ್ತವ್ಯವನ್ನು ಅರಿತು ನಡೆ.|3
+2,5|ಭೀಮನಿಗೆ ದ್ರೌಪದಿಯ ಮಾತು ನೆನಪಾಗುತ್ತದೆ|ಸಭೆಯಲ್ಲಿ ನಡೆದ ಅನ್ಯಾಯ ನೆನಪಿದೆಯೇ?
+9,10,15|ಕೌರವ ಶಿಬಿರದ ಮುಂದೆ ಧ್ವಜಗಳು ಹಾರುತ್ತವೆ|ಸೇನೆಯನ್ನು ಸಜ್ಜುಗೊಳಿಸಿ.
+6,7,8|ಪಾಂಡವರು ಸೇನೆಯ ಎರಡೂ ಬದಿಗಳನ್ನು ಕಾಯುತ್ತಾರೆ|ನಾವು ಒಟ್ಟಾಗಿ ನಿಲ್ಲೋಣ.
+14,18|ಅಭಿಮನ್ಯು ತಾಯಿಗೆ ವಂದಿಸಿ ಹೊರಡುತ್ತಾನೆ|ಅಮ್ಮಾ, ನನ್ನನ್ನು ಹರಸು.
+14,12,13|ಚಕ್ರವ್ಯೂಹದ ಬಾಗಿಲು ಮುಚ್ಚುತ್ತದೆ|ಹಿಂದಿನ ದಾರಿ ಮುಚ್ಚಿದೆ!
+19,4|ರಾತ್ರಿಯ ಕತ್ತಲಲ್ಲಿ ಘಟೋತ್ಕಚನ ನೆರಳು ಮೂಡುತ್ತದೆ|ಕರ್ಣಾ, ನನ್ನನ್ನು ಎದುರಿಸು.
+4,20,1|ಶಲ್ಯ ರಥವನ್ನು ನಿಲ್ಲಿಸುತ್ತಾನೆ, ಚಕ್ರ ಮಣ್ಣಿನಲ್ಲಿ ಸಿಲುಕುತ್ತದೆ|ರಥದ ಚಕ್ರ ಹೂತಿದೆ.
+5,9|ಸರೋವರದ ಬಳಿ ಇಬ್ಬರು ಗದೆಯನ್ನು ಎತ್ತುತ್ತಾರೆ|ಇಂದು ಇದಕ್ಕೆ ಅಂತ್ಯ ಹಾಡೋಣ.
+16,17,2|ಖಾಲಿ ಶಿಬಿರಗಳ ನಡುವೆ ತಾಯಂದಿರು ನಿಂತಿದ್ದಾರೆ|ಈ ವಿಜಯದ ಬೆಲೆ ಎಷ್ಟು?</textarea>
+<button id="plan">ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ</button> <button id="save">JSON ಉಳಿಸಿ</button>
+<p id="statusBox" role="status"></p>
+<select id="role" aria-label="ಪಾತ್ರ"></select>
+<label><input id="pov" type="checkbox"> 15 • AI ದೃಷ್ಟಿಕೋನ (POV)</label>
+<div role="status" id="povNote"></div>
+<section id="environment" style="padding:14px;background:#162136;border-radius:16px;margin:12px 0">
+<h2>ಹಿನ್ನೆಲೆ ಮತ್ತು ಪರಿಸರ</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px">
+<label>ಸ್ಥಳ<select id="place"></select></label>
+<label>ಸಮಯ<select id="daytime"></select></label>
+<label>ಹವಾಮಾನ<select id="weather"></select></label>
+<label>ಬೆಳಕು<select id="light"></select></label>
+</div>
+<label>ಹೆಚ್ಚುವರಿ ವಿವರ <input id="landmark" style="width:100%" maxlength="100" placeholder="ಉದಾ. ಎಡಕ್ಕೆ ಕೆಂಪು ಧ್ವಜ, ಬಲಕ್ಕೆ ಆಲದ ಮರ"></label>
+<p id="envCue"></p>
+<label>ಮೊದಲ ದೃಶ್ಯ <input id="fromShot" type="number" min="1" value="1" style="width:96px"></label>
+<label>ಕೊನೆಯ ದೃಶ್ಯ <input id="toShot" type="number" min="1" value="10" style="width:96px"></label>
+<small style="display:block">ಮೂಲ ದೃಶ್ಯ ಸಂಖ್ಯೆಗಳು ಎಲ್ಲ ಪಾತ್ರಗಳಿಗೂ ಅನ್ವಯಿಸುತ್ತವೆ. ಬದಲಿಸಿದ ದೃಶ್ಯಗಳ ಚಿತ್ರಗಳನ್ನು ಮತ್ತೆ ರಚಿಸಬೇಕು.</small>
+<button id="autoEnv">ಕಥೆಯಿಂದ ಖಾಲಿ ದೃಶ್ಯಗಳಿಗೆ ಪರಿಸರ ಆಯ್ಕೆ</button>
+<button id="setEnv">ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸಿ</button>
+<button id="allEnv">ಎಲ್ಲ ದೃಶ್ಯಗಳಿಗೆ ಅನ್ವಯಿಸಿ</button>
+<button id="undoEnv">ಆಯ್ದ ಹಿನ್ನೆಲೆ ತೆರವು</button>
+<div id="envStatus" role="status"></div>
+<hr>
+<button id="makePlate">ಪಾತ್ರಗಳಿಲ್ಲದ AI ಹಿನ್ನೆಲೆ ರಚಿಸಿ</button>
+<small>ಕೆಳಗಿನ AI ಚಿತ್ರ ಸೇವೆಯನ್ನೇ ಬಳಸುತ್ತದೆ. ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</small>
+<div id="plateStatus" role="status"></div>
+<img hidden id="plate" alt="ಹಿನ್ನೆಲೆಯ ಪೂರ್ವವೀಕ್ಷಣೆ" style="width:100%;border-radius:10px">
+<a hidden id="plateSave" style="color:#7fe3cb">ಹಿನ್ನೆಲೆ ಚಿತ್ರ ಉಳಿಸಿ</a>
+</section>
+<section id="frames" style="margin:18px 0;background:#162136;padding:14px;border-radius:16px">
+<h2>ದೃಶ್ಯಗಳ AI ಚಿತ್ರಗಳು</h2>
+<label>ಸೇವೆ <select id="frameEngine"><option value="openai">OpenAI</option><option value="flux">FLUX</option><option value="stability">Stability AI</option></select></label>
+<button id="serviceCheck">ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ</button>
+<div id="frameReady" role="status"></div>
+<label>ಮೊದಲ ದೃಶ್ಯ <select id="frameId"></select></label>
+<label>ಎಷ್ಟು ದೃಶ್ಯಗಳು <input type="number" min="1" max="120" value="1" id="frameCount" style="width:90px"></label>
+<button id="all21" type="button">ಆಯ್ದ ಪಾತ್ರದ ಎಲ್ಲ ದೃಶ್ಯಗಳು</button>
+<output id="batch21" aria-live="polite"></output>
+<p id="frameText"></p>
+<small>ಪಾತ್ರಗಳ ವಿವರಣೆ ಮತ್ತು ಚಲನೆಯ ಪಠ್ಯ ಮಾತ್ರ AI ಸೇವೆಗೆ ಹೋಗುತ್ತದೆ. ಮೂಲ ಫೋಟೋ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಮುಖದ ಹೋಲಿಕೆ ವಿಡಿಯೋ ರಫ್ತಿನ ವೇಳೆ ನಡೆಯುತ್ತದೆ. ರಚಿಸಿದ ಚಿತ್ರಗಳು ಸರ್ವರ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</small>
+<div><button id="paint">ಚಿತ್ರ ತಯಾರಿಸಿ</button> <button id="halt" disabled>ಮುಂದಿನ ಚಿತ್ರ ನಿಲ್ಲಿಸಿ</button></div>
+<progress id="progress" value="0" max="1" style="width:100%"></progress>
+<div role="status" id="imageNote">ಚಿತ್ರ ಸೇವೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…</div>
+<div style="position:relative">
+<img id="still" hidden style="width:100%;border-radius:8px;vertical-align:top;cursor:crosshair" alt="ಆಯ್ದ ದೃಶ್ಯದ ಚಿತ್ರ">
+<span hidden id="lipMark" style="position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:24px;height:24px;border-radius:50%;border:3px solid #ffda60;box-shadow:0 0 0 2px #142032"></span>
+</div>
+<div><label><input type="checkbox" id="lipToggle"> ಈ ದೃಶ್ಯಕ್ಕೆ Lip Sync</label></div>
+<div id="lipInfo" role="status"></div>
+<small>ಹಲವು ಪಾತ್ರಗಳಿದ್ದರೆ ಮಾತನಾಡುವವರ ಮುಖದ ಮಧ್ಯದಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ. ಈ ಗುರುತು ವಿಡಿಯೋದ ಮೊದಲ ಫ್ರೇಮ್‌ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ. ಸೇವೆ ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ ವಿಡಿಯೋ ಮತ್ತು ಧ್ವನಿಯನ್ನು Syncಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು.</small>
+<button id="jpg" disabled>JPG ಉಳಿಸಿ</button> <button id="archive" disabled>ಆಯ್ದ ಚಿತ್ರಗಳ ZIP ಉಳಿಸಿ</button>
+</section>
+<section id="fxPanel" style="background:#162136;padding:14px;border-radius:14px;margin:12px 0">
+<h2>ದೃಶ್ಯ ಮತ್ತು ಶಬ್ದ ಪರಿಣಾಮಗಳು</h2>
+<small>ಮೇಲೆ ಆಯ್ದ ಮೊದಲ ದೃಶ್ಯ ಮತ್ತು ದೃಶ್ಯಗಳ ಸಂಖ್ಯೆಯನ್ನು ಬಳಸುತ್ತದೆ. ಸ್ವಯಂ ಆಯ್ಕೆ ಕಥೆಯ ಪದಗಳು ಮತ್ತು ಪರಿಸರವನ್ನು ಆಧರಿಸಿದೆ.</small>
+<div id="fxChoices"></div>
+<label>ಶಬ್ದದ ಮಟ್ಟ <input type="range" min="0" max="100" value="50" id="fxLevel"><output id="fxPercent">50%</output></label>
+<div><button id="fxAuto">ಸ್ವಯಂ ಅನ್ವಯಿಸಿ</button> <button id="fxSet">ನನ್ನ ಆಯ್ಕೆ ಅನ್ವಯಿಸಿ</button> <button id="fxRemove">ತೆರವು</button></div>
+<canvas width="384" height="216" id="fxView" style="width:100%;background:linear-gradient(#1d3153,#b27c5b 70%,#272235 71%);border-radius:9px"></canvas>
+<button id="fxPlay">5 ಸೆಕೆಂಡು ಪೂರ್ವವೀಕ್ಷಣೆ</button> <button id="fxStop">ನಿಲ್ಲಿಸಿ</button>
+<div id="fxNote" role="status"></div>
+<small>ಮಿಂಚು ಮತ್ತು ಸ್ಫೋಟದಲ್ಲಿ ಬೆಳಕಿನ ಬದಲಾವಣೆ ಇದೆ. ಇಲ್ಲಿ ಪರಿಣಾಮಗಳ ಶಬ್ದ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ. ಅಂತಿಮ ರೆಂಡರ್‌ನಲ್ಲಿ ಮಾತಿನ ಸಮಯದಲ್ಲಿ ಶಬ್ದ ತಗ್ಗುತ್ತದೆ.</small>
+</section>
+<section id="videoPanel" style="background:#162136;border-radius:14px;padding:14px">
+<h2>ಚಿತ್ರದಿಂದ AI ವಿಡಿಯೋ</h2>
+<small>ಮೇಲೆ ಆಯ್ದ ದೃಶ್ಯಗಳಿಗೆ ತಲಾ 5 ಸೆಕೆಂಡು • 16:9 • 480p. ಸಂಭಾಷಣೆ ಇಲ್ಲದ ದೃಶ್ಯದಲ್ಲೂ SFX ಬಳಸಬಹುದು. ಮುಖ ಲಾಕ್ ಮಾಡಿದ ದೃಶ್ಯಗಳಿಗೆ ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.</small>
+<div><button id="connectVideo">Google ಲಾಗಿನ್ / ಸಂಪರ್ಕ ಪರಿಶೀಲನೆ</button>
+<button id="logoutVideo" hidden>ಲಾಗ್ ಔಟ್</button></div>
+<div style="padding:12px;border:1px solid #475970;border-radius:10px;margin:10px 0">
+<div id="inlineFeedback" style="overflow-wrap:anywhere"></div><strong>GPU • Replicate</strong>
+<div id="gpuHealth" role="status" style="white-space:pre-line">ಸ್ಥಿತಿ ತಿಳಿಯಲು ಲಾಗಿನ್ ಮಾಡಿ.</div>
+<small>ಇಲ್ಲಿ ಸಂಪರ್ಕ ಮಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಮಾದರಿ ವಿಡಿಯೋ ರೆಂಡರ್ ಆರಂಭವಾಗುವುದಿಲ್ಲ.</small>
+</div>
+<h3>16 • ಅಂತಿಮ MP4</h3>
+<label><input type="checkbox" id="autoJoin" checked> ರೆಂಡರ್ ಮುಗಿದಾಗ ಕ್ರಮವಾಗಿ ಜೋಡಿಸಿ</label>
+<p>ಪುಟ ತೆರೆದಿಡಿ. ಒಂದೇ ಸ್ವರೂಪದ 5 ಸೆಕೆಂಡಿನ ಗರಿಷ್ಠ 120 ದೃಶ್ಯಗಳು • ಒಟ್ಟು 1 GiB ವರೆಗೆ</p>
+<details><summary>18 • ಸ್ವಯಂಚಾಲಿತ ದೋಷ ಪರಿಶೀಲನೆ ಮತ್ತು ದುರಸ್ತಿ</summary>ಜೋಡಿಸುವಾಗ ಪ್ರತಿ ಕ್ಲಿಪ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಅಗತ್ಯವಿದ್ದರೆ ಮೊದಲ ಕ್ಲಿಪ್‌ನ ಗಾತ್ರಕ್ಕೆ ಹೊಂದಿಸಿ, ಧ್ವನಿಯನ್ನು 48 kHz ಗೆ ಬದಲಿಸಲಾಗುತ್ತದೆ. ಸಣ್ಣ ಅವಧಿ ವ್ಯತ್ಯಾಸಕ್ಕೆ ಕೊನೆಯ ಫ್ರೇಮ್ ಅಥವಾ ಮೌನ ಸೇರಿಸಬಹುದು ಅಥವಾ ಕೊನೆಯ ಭಾಗ ಕಡಿತವಾಗಬಹುದು (ಗರಿಷ್ಠ 0.35 ಸೆಕೆಂಡು). ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</details>
+<div role="status" id="mergeInfo"></div><a hidden style="color:#49cacc" id="filmDownload" download="ZKMAP.mp4">ಸಂಪೂರ್ಣ MP4 ಡೌನ್‌ಲೋಡ್ ↓</a>
+<button id="submitVideo" disabled>ಆಯ್ದ ವಿಡಿಯೋ ತಯಾರಿಸಿ</button>
+<button id="stopVideo" disabled>ಹೊಸ ವಿನಂತಿ ನಿಲ್ಲಿಸಿ</button>
+<div role="status" id="renderStatus">ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ</div>
+<section id="review17" style="padding:16px;background:#172439;border-radius:16px;overflow-wrap:anywhere">
+<strong>ZKMAP STUDIO　/　17</strong>
+<h2>ಅಂತಿಮ ವಿಡಿಯೋ ಪರಿಶೀಲನೆ</h2>
+<label>ಫೋನ್‌ನಿಂದ MP4 ಆಯ್ಕೆ ಮಾಡಿ<br><input id="local17" type="file" accept=".mp4,video/mp4"></label>
+<p id="meta17" role="status">ಸಿದ್ಧವಾದ ವಿಡಿಯೋ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.</p>
+<video id="video17" controls playsinline preload="metadata" hidden></video>
+<div id="actions17" hidden>
+<button type="button" data-part="0">ಆರಂಭ</button>
+<button type="button" data-part=".5">ಮಧ್ಯ</button>
+<button type="button" data-part="1">ಕೊನೆಯ 5 ಸೆ.</button>
+</div>
+<div id="checks17" style="white-space:pre-line"></div>
+<p>ಮಾತು ಸ್ಪಷ್ಟವಾಗಿದೆಯೇ ಮತ್ತು ತುಟಿಯ ಚಲನೆಗೆ ಹೊಂದಿದೆಯೇ ಎಂದು ಪ್ಲೇ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ.</p>
+<a id="save17" hidden style="color:#85e7ce;font-weight:bold;padding:10px 0" download="ZKMAP.mp4">MP4 ಉಳಿಸಿ ↓</a>
+<button type="button" id="share17" hidden>ಹಂಚಿಕೊಳ್ಳಿ</button>
+<div id="notice17" role="status"></div>
+</section>
+<progress id="renderProgress" max="1" value="0" style="width:100%"></progress>
+<video id="cloudPlayer" hidden controls playsinline preload="none"></video>
+<div id="renderList" style="max-height:360px;overflow:auto"></div>
+</section>
+<h2>ಸ್ಥಳೀಯ MP4 ವೀಕ್ಷಣೆ</h2>
+ಕ್ರಮವಾಗಿ 0001.mp4, 0002.mp4 ಹೀಗೆ ಕ್ಲಿಪ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.
+<input id="files" type="file" multiple accept="video/mp4"><video controls playsinline id="player"></video>
+<button id="play">ಆಯ್ದ ದೃಶ್ಯಗಳನ್ನು ವೀಕ್ಷಿಸಿ</button>
+<a style="color:#49cacc" href="vr.html" target="_blank" rel="noopener">180° / 360° VR</a> <a style="color:#49cacc" href="vr.html#pov" target="_blank" rel="noopener" onclick="this.hash=encodeURIComponent(document.getElementById('castBox').value)">ಪಾತ್ರದ ಕಣ್ಣಿನಿಂದ</a>
+<div id="list"></div>
+<script>
+const el=id=>document.getElementById(id)
+let film, queue=[], url
+const settings={
+ place:[['ಯುದ್ಧಭೂಮಿ','Kurukshetra battlefield, dry plain'],['ಅರಮನೆ','royal Indian palace, carved pillars'],['ಕಾಡು','dense Indian forest, tall teak trees'],['ನಗರ','Indian city street'],['ನದಿ','riverbank, moving water'],['ಶಿಬಿರ','war camp, rows of canvas tents'],['ಹಳ್ಳಿ','village with clay tiled houses'],['ಬೆಟ್ಟ','rocky mountain slopes'],['ಸರೋವರ','quiet lakeshore'],['ದೇವಾಲಯ','ancient stone temple courtyard'],['ಕಡಲತೀರ','sandy coast, breaking waves'],['ಇತರೆ','']],
+ daytime:[['ಸೂರ್ಯೋದಯ','sunrise'],['ಹಗಲು','daytime'],['ಮಧ್ಯಾಹ್ನ','noon'],['ಸೂರ್ಯಾಸ್ತ','sunset'],['ಸಂಜೆ','dusk'],['ರಾತ್ರಿ','night']],
+ weather:[['ಸ್ವಚ್ಛ ಆಕಾಶ','clear sky'],['ಮೋಡ','cloudy sky'],['ಮಳೆ','rain and wet surfaces'],['ಮಂಜು','drifting mist'],['ಧೂಳಿನ ಗಾಳಿ','windblown dust'],['ಬಿರುಗಾಳಿ','storm and lightning'],['ಹಿಮ','falling snow']],
+ light:[['ಸಹಜ','natural light'],['ಚಿನ್ನದ ಹೊಳಪು','warm golden light'],['ಮೃದು','soft diffuse light'],['ಚಂದ್ರನ ಬೆಳಕು','moonlight'],['ದೀಪದ ಬೆಳಕು','oil lamp glow'],['ಬೆಂಕಿ','flickering firelight'],['ಹಿಂಬೆಳಕು','cinematic backlight']]
+}
+const envByShot=new Map(),effectByShot=new Map()
+if(typeof window!=='undefined')window.assignEffect=(row,fx)=>{
+ if(fx){effectByShot.set(row.id,fx);row.effects=fx}
+ else{effectByShot.delete(row.id);delete row.effects}
+ window.dispatchEvent(new Event('project-edit'))
+ delete row.videoProjectId
+}
+function readEnvironment(){
+ const env={}
+ for(const [key,opts] of Object.entries(settings))env[key]=opts[Number(el(key).value)][1]
+ env.detail=el('landmark').value.trim()
+ env.cue=[env.place,env.daytime,env.weather,env.light,env.detail].filter(Boolean).join(', ')
+ return env
+}
+function draftEnvironment(){
+ el('envCue').textContent=readEnvironment().cue
+ el('plate').hidden=el('plateSave').hidden=true
+ el('plateStatus').textContent=''
+}
+for(const [key,opts] of Object.entries(settings)){
+ el(key).replaceChildren(...opts.map(([label],i)=>new Option(label,String(i))))
+ el(key).onchange=draftEnvironment
+}
+el('landmark').oninput=draftEnvironment
+draftEnvironment()
+function setEnvironment(all,clear,auto=false){
+ try{
+  if(!film)throw Error('ಮೊದಲು ದೃಶ್ಯಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.')
+  const start=all?1:Number(el('fromShot').value),end=all?film.scenes.length:Number(el('toShot').value)
+  if(!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>film.scenes.length)throw Error('ದೃಶ್ಯ ಸಂಖ್ಯೆ 1 ರಿಂದ '+film.scenes.length+' ಒಳಗಿರಲಿ.')
+  const env=readEnvironment()
+  if(!clear&&!env.place&&!env.detail)throw Error('ಇತರೆ ಸ್ಥಳದ ವಿವರ ನಮೂದಿಸಿ.')
+  const prior=new Map(envByShot)
+  let affected=0
+  for(let i=start;i<=end;i++){
+   if(auto&&envByShot.has(i))continue
+   if(clear)envByShot.delete(i)
+   else envByShot.set(i,auto?inferSetting(film.scenes[i-1].action,env):env)
+   affected++
+  }
+  try{build()}catch(err){envByShot.clear();for(const [k,v] of prior)envByShot.set(k,v);throw err}
+  const filter=el('role').value
+  el('plan').click()
+  el('role').value=filter;show()
+  el('envStatus').textContent=auto?affected+' ದೃಶ್ಯಗಳಿಗೆ ಪರಿಸರ ಸೇರಿಸಲಾಗಿದೆ. ಆಯ್ಕೆ ಮಾಡಿದ ವಿವರಗಳು ಮೂಲವಾಗಿವೆ.':start+' – '+end+' • '+(clear?'ಹಿನ್ನೆಲೆ ತೆರವುಗೊಂಡಿದೆ':env.cue)
+ }catch(e){el('envStatus').textContent=e.message}
+}
+function inferSetting(text,base){
+ const env={...base}
+ const rules={
+  place:[[/ಸರೋವರ|lake/i,8],[/ಶಿಬಿರ|camp/i,5],[/ಅರಮನೆ|palace/i,1],[/ಕಾಡು|ಕಾಡಿನ|ಅರಣ್ಯ|forest/i,2],[/ನದಿ|river/i,4],[/ಹಳ್ಳಿ|ಗ್ರಾಮ|village/i,6],[/ನಗರ|city/i,3],[/ದೇವಾಲಯ|ದೇವಸ್ಥಾನ|temple/i,9],[/ಬೆಟ್ಟ|ಪರ್ವತ|mountain/i,7],[/ಸಮುದ್ರ|beach/i,10],[/ಯುದ್ಧಭೂಮಿ|ರಣರಂಗ|battlefield/i,0]],
+  daytime:[[/ರಾತ್ರಿ|ರಾತ್ರಿಯ|night/i,5],[/ಸಂಜೆ|ಸಂಜೆಯ|dusk/i,4],[/ಸೂರ್ಯಾಸ್ತ|sunset/i,3],[/ಮುಂಜಾನೆ|ಬೆಳಗ್ಗೆ|ಸೂರ್ಯೋದಯ|sunrise/i,0],[/ಮಧ್ಯಾಹ್ನ|noon/i,2],[/ಹಗಲು|daytime/i,1]],
+  weather:[[/ಬಿರುಗಾಳಿ|storm/i,5],[/ಮಳೆ|rain/i,2],[/ಮಂಜು|ಮಂಜಿನ|mist/i,3],[/ಮೋಡ|cloudy/i,1],[/ಧೂಳು|ಧೂಳಿನ|dust/i,4],[/ಹಿಮ|snow/i,6]],
+  light:[[/ಚಂದ್ರ|moonlight/i,3],[/ಬೆಂಕಿ|ಬೆಂಕಿಯ|firelight/i,5],[/ದೀಪ|lamp/i,4]]
+ }
+ for(const [key,entries] of Object.entries(rules)){
+  const match=entries.find(([re])=>re.test(text))
+  if(match)env[key]=settings[key][match[1]][1]
+ }
+ env.cue=[env.place,env.daytime,env.weather,env.light,env.detail].filter(Boolean).join(', ')
+ return env
+}
+el('autoEnv').onclick=()=>setEnvironment(true,false,true)
+el('setEnv').onclick=()=>setEnvironment(false,false)
+el('allEnv').onclick=()=>setEnvironment(true,false)
+el('undoEnv').onclick=()=>setEnvironment(false,true)
+if(typeof window!=='undefined')window.readEnvironment=readEnvironment
+function build(){
+ const title=el('titleBox').value.trim(),minutes=Number(el('mins').value)
+ const cast=el('castBox').value.split(',').map(s=>s.trim())
+ const count=minutes*12
+ if(!title||!Number.isInteger(minutes)||minutes<1||minutes>180||cast.length>20||cast.some(x=>!x||x.length>40)||new Set(cast).size!==cast.length)throw Error('ಹೆಸರು, 1–180 ನಿಮಿಷ ಮತ್ತು 1–20 ಪ್ರತ್ಯೇಕ ಪಾತ್ರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.')
+ const beats=el('scriptBox').value.trim().split(/\n+/).map((row,i)=>{
+ const [ids,action,voice,speaker,extra]=row.split('|').map(s=>s.trim()),entries=ids.split(',').map(v=>v.trim().split(':')),roles=entries.map(v=>Number(v[0]))
+ if(entries.some(v=>v.length>2||(v.length===2&&!['idle','walk','run','guard','strike'].includes(v[1])))||new Set(roles).size!==roles.length)throw Error('ಸಾಲು '+(i+1)+' ಪಾತ್ರ ಮತ್ತು ಚಲನೆ ಪರಿಶೀಲಿಸಿ.')
+ if(extra!==undefined||!action||action.length>350||!/[\u0c80-\u0cff]/.test(voice||'')||voice.length>160||roles.some(n=>!Number.isInteger(n)||!cast[n-1]))throw Error('ಸಾಲು '+(i+1)+' ಪರಿಶೀಲಿಸಿ.')
+ const speakerId=speaker===undefined?roles[0]:Number(speaker)
+ if(!roles.includes(speakerId))throw Error('ಸಾಲು '+(i+1)+' ಮಾತನಾಡುವ ಪಾತ್ರ ದೃಶ್ಯದಲ್ಲಿ ಇರಬೇಕು.')
+ return {roles,action,voice,speakerId,actions:entries.map(v=>v[1])}
+ })
+ if(beats.length>count)throw Error('ಸಾಲುಗಳ ಸಂಖ್ಯೆ ಹೆಚ್ಚು. ಅವಧಿ ಹೆಚ್ಚಿಸಿ.')
+ const locks=cast.filter(name=>profile(name).faceLocked)
+ const shots=['wide establishing view','tracking shot','hands and props','over shoulder','face close-up','reaction','low angle','side profile','environment detail','slow pullback']
+ return {title,minutes,cast,lockedRoles:locks.map(name=>cast.indexOf(name)+1),characters:cast.map((name,i)=>({id:i+1,name,...profile(name),voice:{...actorVoice(name)}})),scenes:Array.from({length:count},(_,i)=>{
+ const k=Math.floor(i*beats.length/count),b=beats[k],j=i-Math.ceil(k*count/beats.length)
+ const motions=sceneMotion(b.roles,cast)
+ motions.forEach((m,n)=>{if(b.actions[n])m.action=b.actions[n]})
+ const environment=envByShot.get(i+1)
+ const location=environment?'Setting: '+environment.cue+'. ':''
+ return {effects:effectByShot.get(String(i+1).padStart(4,'0')),action:b.action,environment,motions,id:String(i+1).padStart(4,'0'),roles:b.roles,seconds:5,description:location+['Photorealistic Indian cinema, natural movement',castCue(motions,cast,b.action+location),b.action,b.roles.some(n=>locks.includes(cast[n-1]))?'Preserve faces from source, keep all cast faces visible. '+['wide','medium','tracking','front view'][j%4]:shots[j%shots.length],'continuous beat '+(j+1)].join('. '),speakerId:j===0?b.speakerId:null,voice:j===0?{...lineVoice(cast[b.speakerId-1],String(i+1).padStart(4,'0'),b.voice)}:null,dialogue:j===0?b.voice:''}
+ })}
+}
+function syncFrames(){
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('frame-plan'))
+}
+if(typeof window!=='undefined')window.framePlan=()=>({film,rows:film?selected():[]})
+function povShot(scene,cast,id){
+ const others=scene.roles.filter(n=>n!==id)
+ const target=others.includes(scene.speakerId)?scene.speakerId:others[0]
+ const movement=scene.motions?.find(m=>m.id===id)?.action
+ const camera={walk:'Gentle walking sway',run:'Controlled running bounce',strike:'Follow the hand motion',guard:'Hands low in a defensive stance'}[movement]||'Subtle breathing motion'
+ const description=[
+  'Photorealistic first-person shot through the eyes of '+cast[id-1]+'. Never show the viewer’s face or full body. No external camera, cuts or text.',
+  camera+'. '+(target?'Look toward '+cast[target-1]+'.':'Look forward into the scene.'),
+  scene.speakerId===id?'Viewer speaks off camera.':'',
+  'Visible cast: '+(others.map(n=>cast[n-1]).join(', ')||'none')+'.',
+  scene.environment?.cue?.slice(0,140),scene.action
+ ].filter(Boolean).join(' ')
+ if(description.length>1000)throw Error(scene.id+' • ದೃಶ್ಯದ ವಿವರಣೆ ಚಿಕ್ಕದಾಗಿಸಿ.')
+ const {still,videoProjectId,lipSync,...base}=scene
+ return {...base,povId:id,description}
+}
+let sourceFilm
+const views=new Map()
+function updateView(){
+ if(!film)return
+ if(!film.povId&&sourceFilm!==film){sourceFilm=film;views.clear()}
+ const id=+el('role').value
+ const note=el('povNote')
+ if(!el('pov').checked||!id){
+  film=sourceFilm
+  note.textContent=el('pov').checked?'ಒಂದು ಪಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ.':''
+  return
+ }
+ try{
+  if(!views.has(id)){
+   const scenes=sourceFilm.scenes.map(s=>s.roles.includes(id)?povShot(s,sourceFilm.cast,id):s)
+   views.set(id,{...sourceFilm,povId:id,scenes})
+  }
+  film=views.get(id)
+  note.textContent=film.cast[id-1]+' • '+selected().length+' ದೃಶ್ಯಗಳು • '+(selected().length?'AI ಚಿತ್ರ ರಚಿಸಿ, ನಂತರ ವಿಡಿಯೋ ರಚಿಸಿ.':'ಈ ಪಾತ್ರಕ್ಕೆ ದೃಶ್ಯಗಳಿಲ್ಲ.')
+ }catch(err){film=sourceFilm;el('pov').checked=false;note.textContent=err.message}
+}
+el('pov').onchange=()=>{if(film)show()}
+function selected(){return film.scenes.filter(s=>!+el('role').value||s.roles.includes(+el('role').value))}
+function stop(){queue=[];el('player').removeAttribute('src');el('player').load();if(url)URL.revokeObjectURL(url)}
+function show(){
+ stop();updateView();const rows=selected();syncFrames()
+ el('statusBox').textContent=film.scenes.length+' ದೃಶ್ಯಗಳು • ಆಯ್ಕೆ '+rows.length+' • '+rows.length*5+' ಸೆಕೆಂಡು • ಮುಖ ಲಾಕ್ '+film.characters.filter(p=>p.faceLocked).length+' • ಮುಖ ಪರಿಶೀಲನೆ ಬಾಕಿ • ಕರಡು ಮಾತ್ರ'
+ el('list').replaceChildren(...rows.map(s=>{let d=document.createElement('details'),h=document.createElement('summary');h.textContent=s.id+' • '+s.roles.map(n=>film.cast[n-1]).join(', ')+(s.environment?' • '+Object.keys(settings).map(key=>settings[key].find(v=>v[1]===s.environment[key])?.[0]).join(' / '):'');d.append(h,s.description+' '+(s.speakerId?film.cast[s.speakerId-1]+' • '+s.voice.name+' — '+s.dialogue:''));return d}))
+}
+el('plan').onclick=()=>{
+ try{const old=film;film=build();if(old)film.scenes.forEach((r,i)=>{const previous=old.scenes[i];if(previous?.lipSync&&r.speakerId===previous.speakerId&&r.description===previous.description)r.lipSync=previous.lipSync});el('role').replaceChildren(new Option('ಎಲ್ಲಾ ಪಾತ್ರಗಳು',0),...film.cast.map((n,i)=>new Option(n,i+1)));show()}
+ catch(e){el('statusBox').textContent=e.message}
+}
+for(const x of document.querySelectorAll('textarea,#titleBox,#mins'))x.oninput=()=>{if(x===el('scriptBox')||x===el('mins')){envByShot.clear();effectByShot.clear();el('envStatus').textContent='ಕಥೆ ಅಥವಾ ಅವಧಿ ಬದಲಾಗಿದೆ. ಹಿನ್ನೆಲೆ ಮತ್ತು ಪರಿಣಾಮಗಳನ್ನು ಮತ್ತೆ ಆಯ್ಕೆ ಮಾಡಿ.'}film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren();el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'}
+el('role').onchange=show
+el('save').onclick=()=>{if(!film)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film,null,2)],{type:'application/json'}));a.download='film.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+function next(){if(!queue.length)return;if(url)URL.revokeObjectURL(url);el('player').src=url=URL.createObjectURL(queue.shift());el('player').play().catch(()=>el('statusBox').textContent='ವಿಡಿಯೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.')}
+el('player').onended=next
+el('play').onclick=()=>{if(!film)return;stop();const files=new Map(Array.from(el('files').files,f=>[f.name,f]));queue=selected().map(s=>files.get(s.id+'.mp4')).filter(Boolean);el('statusBox').textContent=queue.length+' / '+selected().length+' ಕ್ಲಿಪ್‌ಗಳು ಲಭ್ಯ';next()}
+const profiles=new Map()
+const specs={role:'ಪಾತ್ರದ ವಿಧ',gender:'ಲಿಂಗ',age:'ವಯಸ್ಸು',height:'ಎತ್ತರ (cm)',weight:'ತೂಕ (kg)',body:'ದೇಹದ ರಚನೆ',skin:'ಚರ್ಮದ ಛಾಯೆ',hair:'ಕೂದಲು',eyes:'ಕಣ್ಣುಗಳು',clothes:'ವೇಷಭೂಷಣ',origin:'ದೇಶ',profession:'ವೃತ್ತಿ',personality:'ಸ್ವಭಾವ',expression:'ಮುಖಭಾವ',language:'ಭಾಷೆ',pose:'ಭಂಗಿ',cameraAngle:'ಕ್ಯಾಮೆರಾ ಕೋನ'}
+const inputs={}
+function profile(name){
+ if(!profiles.has(name)){
+ const lady=['ದ್ರೌಪದಿ','ಕುಂತಿ','ಗಾಂಧಾರಿ','ಸುಭದ್ರೆ'].includes(name)
+ const king=name==='ಕೃಷ್ಣ'
+ profiles.set(name,{role:name==='ಅರ್ಜುನ'?'ನಾಯಕ':name==='ದ್ರೌಪದಿ'?'ನಾಯಕಿ':'ಇತರೆ',gender:lady?'ಮಹಿಳೆ':'',age:'',height:'',weight:'',body:'',skin:'Natural skin texture',hair:'Dark hair',eyes:'Brown',clothes:king?'Yellow silk, peacock feather crown':lady?'Ancient Indian silk sari':'Ancient Indian bronze armour',origin:'ಭಾರತ',profession:'',personality:'',expression:'Calm',language:'ಕನ್ನಡ',pose:'standing',cameraAngle:'full length, front view'})
+ }
+ return profiles.get(name)
+}
+const person=el('person'),notice=el('notice')
+function changed(){
+ film=null;syncFrames();stop();el('list').replaceChildren();el('role').replaceChildren()
+ el('statusBox').textContent='ದೃಶ್ಯಗಳನ್ನು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.'
+}
+function refresh(){
+ const name=person.value, p=profile(name)
+ for(const key in inputs)inputs[key].value=p[key]
+ const img=el('preview'),link=el('downloadPhoto')
+ notice.textContent=p.source||''
+ img.removeAttribute('src');link.removeAttribute('href');link.hidden=true
+ if(p.image){
+ img.src=p.image;link.href=p.image;link.download=name+(p.image.startsWith('data:')?'.jpg':'')
+ link.hidden=false
+ }
+ el('photo').value='';lockState();syncBody();syncVoice()
+}
+function syncNames(){
+ const last=person.value
+ const names=[...new Set(el('castBox').value.split(',').map(n=>n.trim()).filter(Boolean))].slice(0,20)
+ person.replaceChildren(...names.map((n,i)=>new Option((i+1)+' • '+n,n)))
+ if(names.includes(last))person.value=last
+ el('portrait').hidden=!names.length
+ el('movement').hidden=!names.length
+ if(names.length)refresh()
+}
+for(const [key,label] of Object.entries(specs)){
+ const field=document.createElement('label'),input=document.createElement('input')
+ input.maxLength=60;input.style.width='100%'
+ if(['age','height','weight'].includes(key)){input.type='number';input.min=1;input.max=key==='age'?120:350}
+ field.append(label,input);el('fields').append(field);inputs[key]=input
+ input.oninput=()=>{profile(person.value)[key]=input.value;changed()}
+}
+function describe(p){
+ return Object.keys(specs).filter(k=>p[k]).map(k=>k+'='+p[k]).join(', ')
+}
+function requestBody(name,p,provider){
+ return {name,description:'Photorealistic live action casting portrait of one fictional person. Natural anatomy and realistic lighting. No cartoon, text or illustration. '+describe(p),hair:p.hair,skin:p.skin,eyes:p.eyes,clothes:p.clothes,expression:p.expression,pose:p.pose,cameraAngle:p.cameraAngle,provider,style:'Photorealistic',aspectRatio:'1:1',resolution:'1024px',saveIdentity:false}
+}
+function verifiedImage(data,provider){
+ const prefixes={openai:'OpenAI (',flux:'Black Forest Labs (',stability:'Stability AI ('}
+ const image=data?.image
+ if(!data?.success||!image?.provider?.startsWith(prefixes[provider])||!/^\/api\/library-uploads\/[\w.-]+\.(png|jpe?g|webp)$/i.test(image.url))throw Error('ಆಯ್ದ AI ಸೇವೆಯಿಂದ ಚಿತ್ರ ಸಿಗಲಿಲ್ಲ. ಸರ್ವರ್ ಸಂಪರ್ಕ ಮತ್ತು API ಕೀ ಪರಿಶೀಲಿಸಿ.')
+ return image
+}
+function busy(value){
+ for(const node of [...el('portrait').querySelectorAll('input,select,button'),el('castBox')])node.disabled=value
+}
+function setPhoto(name,image,source){
+ if(profile(name).faceLocked)return
+ Object.assign(profile(name),{image,source});refresh();changed()
+}
+el('removePhoto').onclick=()=>setPhoto(person.value,'','')
+el('preview').onerror=()=>{notice.textContent='ಚಿತ್ರ ತೆರೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'}
+el('photo').onchange=async()=>{
+ const file=el('photo').files[0];if(!file)return
+ const name=person.value
+ busy(true)
+ try{
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024)throw Error()
+ const bitmap=await createImageBitmap(file)
+ const c=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(bitmap.width,bitmap.height))
+ c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale))
+ c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
+ setPhoto(name,c.toDataURL('image/jpeg',.88),'ಸ್ಥಳೀಯ ಫೋಟೋ')
+ }catch{notice.textContent='5 MB ಒಳಗಿನ ಸರಿಯಾದ JPG, PNG ಅಥವಾ WebP ಆಯ್ಕೆ ಮಾಡಿ.'}
+ finally{busy(false);lockState()}
+}
+el('make').onclick=async()=>{
+ const name=person.value,provider=el('engine').value
+ if(Object.values(inputs).some(i=>!i.reportValidity()))return
+ if(!confirm(name+' • '+provider+' ಮೂಲಕ ಒಂದು ಚಿತ್ರ ರಚಿಸಲು ಶುಲ್ಕ ಅನ್ವಯಿಸಬಹುದು. ಮುಂದುವರಿಸುವುದೇ?'))return
+ busy(true);notice.textContent='ಚಿತ್ರ ತಯಾರಾಗುತ್ತಿದೆ…'
+ try{
+ const response=await fetch('/api/images/character',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody(name,profile(name),provider)),signal:AbortSignal.timeout(150000)})
+ if(!response.ok)throw Error('ಚಿತ್ರ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ • HTTP '+response.status)
+ const result=verifiedImage(await response.json(),provider)
+ const check=new Image();check.src=result.url;await check.decode()
+ setPhoto(name,result.url,result.provider)
+ }catch(e){notice.textContent=e.message||'ಚಿತ್ರ ರಚನೆ ವಿಫಲವಾಗಿದೆ.'}
+ finally{busy(false);lockState()}
+}
+function lockState(){
+ el('castBox').readOnly=[...profiles.values()].some(p=>p.faceLocked)
+ const p=profile(person.value)
+ el('faceLock').textContent=p.faceLocked?'ಮುಖದ ಲಾಕ್ ತೆರೆಯಿರಿ':'ಈ ಮುಖವನ್ನು ಲಾಕ್ ಮಾಡಿ'
+ el('faceLock').disabled=!p.image
+ el('faceStatus').textContent=p.faceLocked?'🔒 ಮೂಲ ಚಿತ್ರ ಲಾಕ್ ಆಗಿದೆ • ಮುಖ ಹೋಲಿಕೆ ರಫ್ತಿನ ವೇಳೆ ಮಾತ್ರ':'ಮುಖ ಲಾಕ್ ಆಗಿಲ್ಲ'
+ for(const node of [el('photo'),el('make'),el('removePhoto')])node.disabled=!!p.faceLocked
+}
+el('faceLock').onclick=async()=>{
+ const name=person.value,p=profile(name)
+ if(p.faceLocked){
+  if(!confirm('ಈ ಪಾತ್ರದ ಮುಖದ ಲಾಕ್ ತೆರೆಯಬೇಕೇ?'))return
+  p.faceLocked=false;lockState();changed();return
+ }
+ if(!p.image)return
+ busy(true)
+ try{
+  if(!p.image.startsWith('data:image/jpeg;base64,')){
+   const img=el('preview')
+   await img.decode()
+   const c=document.createElement('canvas'),ratio=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight))
+   c.width=Math.round(img.naturalWidth*ratio);c.height=Math.round(img.naturalHeight*ratio)
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+   const data=c.toDataURL('image/jpeg',.92)
+   if(!data.startsWith('data:image/jpeg;base64,'))throw Error()
+   p.image=data
+  }
+  p.faceLocked=true;refresh();changed()
+ }catch{notice.textContent='ಚಿತ್ರ ಲಾಕ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ.'}
+ finally{busy(false);lockState()}
+}
+function currentMotion(){
+ const p=profile(person.value)
+ return p.motion??={action:'idle',speed:1,turn:0,file:'',clip:''}
+}
+const personalRoles=new Map(),personalLines=new Map()
+const speechKey=(name,id,text)=>JSON.stringify([name,id,text])
+function actorVoice(name){return personalRoles.get(name)||voiceFor(name)}
+function lineVoice(name,id,text){return personalLines.get(speechKey(name,id,text))||actorVoice(name)}
+if(typeof window!=='undefined')window.myCast={
+ name:()=>person.value,
+ bound:()=>personalRoles.get(person.value),
+ assign(voice,id){
+  if(voice.name==='Clone')personalRoles.set(person.value,voice)
+  else{
+   const r=film?.scenes.find(r=>r.id===id)
+   if(!r?.dialogue||film.cast[r.speakerId-1]!==person.value)throw Error('ಮೊದಲು ಈ ಪಾತ್ರದ ಸಂಭಾಷಣೆ ಆಯ್ಕೆ ಮಾಡಿ.')
+   personalLines.set(speechKey(person.value,id,r.dialogue),voice)
+  }
+  syncVoice();el('plan').click()
+ },
+ release(id){
+  for(const map of [personalRoles,personalLines])for(const [key,v] of map){
+   if(id?v.id===id:map===personalRoles?key===person.value:JSON.parse(key)[0]===person.value)map.delete(key)
+  }
+  syncVoice();el('plan').click()
+ },
+ reset(){
+  if(!personalRoles.size&&!personalLines.size)return
+  personalRoles.clear();personalLines.clear();syncVoice();changed()
+ }
+}
+function voiceFor(name){
+ const p=profile(name)
+ const pos=Math.max(0,el('castBox').value.split(',').findIndex(v=>v.trim()===name))
+ return p.voice??={name:p.gender==='ಮಹಿಳೆ'?'Sapna':'Gagan',rate:(pos%5-2)*4,pitch:(Math.floor(pos/5)-1)*4}
+}
+function syncVoice(){
+ const voice=voiceFor(person.value)
+ el('speakerVoice').value=voice.name
+ el('speechRate').value=voice.rate
+ el('speechPitch').value=voice.pitch
+ el('rateText').textContent=voice.rate+'%'
+ el('pitchText').textContent=voice.pitch+'%'
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('voice-change'))
+}
+for(const id of ['speakerVoice','speechRate','speechPitch'])el(id).oninput=()=>{
+ profile(person.value).voice={name:el('speakerVoice').value,rate:Number(el('speechRate').value),pitch:Number(el('speechPitch').value)}
+ syncVoice();changed()
+}
+if(typeof window!=='undefined')window.voiceSample=()=>({text:el('voiceLine').value.trim(),voice:{...actorVoice(person.value)}})
+function syncBody(){
+ const m=currentMotion()
+ for(const id of ['action','speed','turn'])el(id).value=String(m[id])
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('film-person'))
+}
+for(const id of ['action','speed','turn'])el(id).oninput=()=>{
+ const value=el(id).value
+ currentMotion()[id]=id==='action'?value:Number(value)
+ changed()
+}
+if(typeof window!=='undefined')window.filmMotion={
+ get:()=>({name:person.value,motion:currentMotion(),height:Number(profile(person.value).height)}),
+ attach(file,clip){Object.assign(currentMotion(),{file,clip});changed()}
+}
+function sceneMotion(roles,cast){
+ return [...new Set(roles)].map(id=>({id,...(profile(cast[id-1]).motion||{action:'idle',speed:1,turn:0,file:'',clip:''})}))
+}
+function castCue(motions,cast,action){
+ const cue=motions.map(m=>cast[m.id-1]+' '+m.action+(m.speed===1?'':' '+m.speed+'x')+(m.turn?' yaw '+m.turn:'')).join(', ')
+ const room=760-action.length-cue.length
+ if(room<0)throw Error('ದೃಶ್ಯ ಸೂಚನೆ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ. ಪಾತ್ರದ ಹೆಸರು ಅಥವಾ ವಿವರಣೆ ಕಡಿಮೆ ಮಾಡಿ.')
+ const looks=motions.map(({id})=>{const p=profile(cast[id-1]);return [p.age,p.hair,p.clothes].filter(Boolean).join(' ')}).join('; ')
+ return cue+'. '+looks.slice(0,room)
+}
+person.onchange=refresh
+el('castBox').addEventListener('input',syncNames)
+syncNames()
+el('plan').click()
+</script><script>
+(()=>{
+ const get=id=>document.getElementById(id+'17')
+ const v=get('video'),save=get('save'),share=get('share'),input=get('local')
+ let url,file,version=0
+ async function tracks(blob){
+  const found=[]
+  async function scan(start,end,depth){
+   if(depth>6)throw Error()
+   let count=0
+   while(start+8<=end){
+    if(++count>512)throw Error()
+    const bytes=new Uint8Array(await blob.slice(start,Math.min(end,start+40)).arrayBuffer())
+    const view=new DataView(bytes.buffer)
+    const tag=i=>String.fromCharCode(...bytes.slice(i,i+4))
+    let size=view.getUint32(0),h=8
+    if(size===1){size=Number(view.getBigUint64(8));h=16}
+    else if(!size)size=end-start
+    if(size<h||start+size>end)throw Error()
+    if(['moov','trak','mdia','minf','stbl'].includes(tag(4)))await scan(start+h,start+size,depth+1)
+    if(tag(4)==='stsd'&&size>=h+16&&view.getUint32(h+4)>0)found.push(tag(h+12))
+    start+=size
+   }
+  }
+  await scan(0,blob.size,0)
+  return found
+ }
+ function reset(){
+  version++;v.onloadeddata=v.onerror=null;v.pause();v.removeAttribute('src');v.load()
+  if(url)URL.revokeObjectURL(url)
+  url=file=null
+  v.hidden=get('actions').hidden=save.hidden=share.hidden=true
+  get('checks').textContent=get('notice').textContent=''
+  get('meta').textContent='ಸಿದ್ಧವಾದ ವಿಡಿಯೋ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
+ }
+ function review(blob,expected){
+  reset()
+  if(!blob)return
+  const id=version
+  const name=blob.name||'ZKMAP.mp4'
+  get('meta').textContent=name+' • '+(blob.size/1048576).toFixed(2)+' MB'
+  file=new File([blob],name,{type:'video/mp4'})
+  url=URL.createObjectURL(file)
+  save.href=url;save.download=name
+  save.hidden=false
+  try{share.hidden=!navigator.share||!navigator.canShare?.({files:[file]})}catch{}
+  const info=tracks(blob).catch(()=>null)
+  v.hidden=false
+  v.onloadeddata=async()=>{
+   const codes=await info
+   if(id!==version)return
+   const d=v.duration
+   get('actions').hidden=!Number.isFinite(d)
+   get('checks').textContent=[
+    v.videoWidth+' × '+v.videoHeight+' • '+d.toFixed(2)+' ಸೆಕೆಂಡು',
+    expected?(Math.abs(d-expected)<=.15?'✓ ಅವಧಿ ಸರಿಯಾಗಿದೆ':'⚠ ನಿರೀಕ್ಷಿತ ಅವಧಿ '+expected+' ಸೆಕೆಂಡು'):'',
+    codes?.some(t=>['avc1','avc3'].includes(t))?'✓ H.264 ವಿಡಿಯೋ':'H.264 ದೃಢಪಟ್ಟಿಲ್ಲ',
+    codes?.includes('mp4a')?'✓ MP4 ಆಡಿಯೋ ಟ್ರ್ಯಾಕ್ ಇದೆ':'⚠ MP4 ಆಡಿಯೋ ಟ್ರ್ಯಾಕ್ ದೃಢಪಟ್ಟಿಲ್ಲ',
+    '✓ ಮೊದಲ ಫ್ರೇಮ್ ತೆರೆಯಿತು'
+   ].filter(Boolean).join('\n')
+  }
+  v.onerror=()=>{if(id===version){get('actions').hidden=true;get('checks').textContent='⚠ ಪ್ಲೇ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಫೈಲ್ ಅಥವಾ ಬ್ರೌಸರ್ ಬೆಂಬಲ ಪರಿಶೀಲಿಸಿ.'}}
+  v.preload='auto';v.src=url
+ }
+ for(const b of get('actions').querySelectorAll('button'))b.onclick=()=>{
+  const part=Number(b.dataset.part)
+  v.currentTime=part===1?Math.max(0,v.duration-5):v.duration*part
+ }
+ input.onchange=()=>{const f=input.files[0];if(f)review(f);input.value=''}
+ share.onclick=async()=>{
+  try{await navigator.share({files:[file]})}
+  catch(e){if(e.name!=='AbortError')get('notice').textContent='ಹಂಚಿಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ. MP4 ಉಳಿಸಿ ಆಯ್ಕೆ ಬಳಸಿ.'}
+ }
+ window.addEventListener('final-film',e=>review(e.detail?.blob,e.detail?.seconds))
+})()
+</script><script>;(()=>{
+ const key='zkmap.project.v19',fields=['titleBox','mins','castBox','scriptBox']
+ const info=el('info19'),history=el('history19'),cloud=el('cloud19')
+ let account=null,timer,last='',revision=0
+ const say=t=>info.textContent=t
+ function snapshot(){
+  const names=el('castBox').value.split(',').map(x=>x.trim())
+  const people=[...profiles].filter(([name])=>names.includes(name)).map(([name,p])=>{
+   const {image,faceLocked,source,motion,...rest}=p
+   if(motion)rest.motion={action:motion.action,speed:motion.speed,turn:motion.turn,file:'',clip:''}
+   return [name,rest]
+  })
+  return {version:19,fields:fields.map(id=>el(id).value),people,env:[...envByShot],fx:[...effectByShot]}
+ }
+ function validate(data){
+  if(data?.version!==19||!Array.isArray(data.fields)||data.fields.length!==4||!data.fields.every(s=>typeof s==='string')||JSON.stringify(data).length>1000000)throw Error('ಬ್ಯಾಕಪ್ ಸ್ವರೂಪ ಪರಿಶೀಲಿಸಿ.')
+  for(const k of ['people','env','fx']){
+   if(!Array.isArray(data[k])||data[k].length>(k==='people'?20:2160))throw Error('ದಾಖಲೆ ತಪ್ಪಾಗಿದೆ.')
+   for(const entry of data[k]){
+    if(!Array.isArray(entry)||entry.length!==2||!entry[1]||typeof entry[1]!=='object'||Array.isArray(entry[1]))throw Error('ದಾಖಲೆ ತಪ್ಪಾಗಿದೆ.')
+    const [id,value]=entry
+    if(k==='people'&&(typeof id!=='string'||['image','source','faceLocked'].some(x=>x in value)||value.motion?.file||value.motion?.clip))throw Error('ಪಾತ್ರದ ವಿವರ ತಪ್ಪಾಗಿದೆ.')
+    if(k!=='people'&&(!Number.isInteger(Number(id))||+id<1||+id>2160))throw Error('ದೃಶ್ಯ ಸಂಖ್ಯೆ ತಪ್ಪಾಗಿದೆ.')
+   }
+  }
+  return data
+ }
+ function versions(){return JSON.parse(localStorage.getItem(key)||'[]')}
+ function local(data){
+  const json=JSON.stringify(validate(data))
+  const items=versions()
+  if(JSON.stringify(items[0]?.data)!==json){
+   items.unshift({date:Date.now(),data})
+   localStorage.setItem(key,JSON.stringify(items.slice(0,10)))
+  }
+  last=json
+ }
+ async function api(path='',data){
+  const who=account
+  if(!who)throw Error('ಲಾಗಿನ್ ಅಗತ್ಯ')
+  const token=await who.getIdToken()
+  if(who!==account)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  const res=await fetch('/api/scene-pipeline/backups'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)})
+  if(!res.ok)throw Error('ಕ್ಲೌಡ್ ಸಂಪರ್ಕ ವಿಫಲ • '+res.status)
+  const result=await res.json()
+  if(who!==account)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  return result
+ }
+ async function list(){
+  const seq=++revision
+  history.replaceChildren()
+  const add=(label,value)=>history.append(new Option(label,value))
+  for(const item of versions())add('ಸಾಧನ • '+new Date(item.date).toLocaleString('kn-IN')+' • '+item.data.fields[0],String(item.date))
+  if(account){
+   const rows=await api()
+   if(seq!==revision)return
+   for(const r of rows)add('ಕ್ಲೌಡ್ • '+new Date(r.created).toLocaleString('kn-IN')+' • '+r.title,'c'+r.id)
+  }
+ }
+ const warn=e=>say(e.name==='QuotaExceededError'?'ಸಾಧನದಲ್ಲಿ ಜಾಗ ಸಾಲದು • JSON ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ':e.message)
+ async function save(force=false){
+  const data=snapshot()
+  if(!force&&JSON.stringify(data)===last)return
+  local(data)
+  say('ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ')
+  if(cloud.checked){
+   try{await api('',data);say('ಸಾಧನ ಮತ್ತು ಕ್ಲೌಡ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ')}
+   catch(e){say('ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ • '+e.message)}
+  }
+  await list()
+ }
+ function schedule(){clearTimeout(timer);timer=setTimeout(()=>save().catch(warn),1800)}
+ window.addEventListener('pagehide',()=>{
+  try{const data=snapshot();if(JSON.stringify(data)!==last)local(data)}catch{}
+ })
+ for(const type of ['input','change'])document.addEventListener(type,e=>{
+  if(!e.target.closest('#backup19'))schedule()
+ })
+ window.addEventListener('frame-plan',schedule)
+ window.addEventListener('project-edit',schedule)
+ window.addEventListener('studio-account',e=>{
+  account=e.detail;cloud.checked=false;cloud.disabled=!account;list().catch(warn)
+ })
+ cloud.onchange=()=>{if(cloud.checked)save(true).catch(warn)}
+ el('save19').onclick=()=>save(true).catch(warn)
+ el('refresh19').onclick=()=>list().catch(warn)
+ el('export19').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}))
+  a.download='ZKMAP-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ function apply(data){
+  fields.forEach((id,i)=>el(id).value=data.fields[i])
+  for(const [map,rows] of [[profiles,data.people],[envByShot,data.env],[effectByShot,data.fx]]){
+   map.clear();for(const [k,v] of rows)map.set(k,v)
+  }
+  personalRoles.clear();personalLines.clear();views.clear();sourceFilm=null
+  el('pov').checked=false;el('castBox').readOnly=false
+  changed();syncNames();el('plan').click()
+ }
+ function restore(data){
+  validate(data)
+  if(!confirm('ಈ ಕರಡನ್ನು ತೆರೆಯಬೇಕೇ? ಈಗಿನ ಪಠ್ಯವನ್ನು ಮೊದಲು ಉಳಿಸಲಾಗುತ್ತದೆ. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ಖಾಸಗಿ ಧ್ವನಿ, ವಿಡಿಯೋ ಮತ್ತು ರೆಂಡರ್ ಲಿಂಕ್‌ಗಳನ್ನು ಮತ್ತೆ ಸೇರಿಸಬೇಕು.'))return
+  const before=snapshot()
+  local(before);clearTimeout(timer)
+  try{apply(data)}catch(e){apply(before);throw e}
+  say(film?'ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ • ಮಾಧ್ಯಮಗಳನ್ನು ಮತ್ತೆ ಸೇರಿಸಿ':'ಕರಡು ತೆರೆಯಲಾಗಿದೆ • ದೃಶ್ಯಗಳ ವಿವರ ಪರಿಶೀಲಿಸಿ')
+  list().catch(warn)
+ }
+ el('restore19').onclick=async()=>{
+  try{
+   const id=history.value
+   if(!id)throw Error('ಆವೃತ್ತಿ ಆಯ್ಕೆ ಮಾಡಿ')
+   restore(id.startsWith('c')?await api('/'+id.slice(1)):versions().find(r=>String(r.date)===id)?.data)
+  }catch(e){warn(e)}
+ }
+ el('import19').onchange=async e=>{
+  const f=e.target.files[0];e.target.value=''
+  if(!f)return
+  try{if(f.size>3000000)throw Error('ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದು');restore(JSON.parse(await f.text()))}catch(err){warn(err)}
+ }
+ last=JSON.stringify(snapshot());list().catch(warn)
+})()
+</script><details id="media20"><summary>20 • ಫೋಟೋ, ಧ್ವನಿ ಮತ್ತು ವಿಡಿಯೋ ಬ್ಯಾಕಪ್</summary>
+<p>ಹೊಸ ಪ್ರತಿಗಳು 80 ದಿನಗಳವರೆಗೆ. ಮೂಲ ಫೈಲ್ ನಿಮ್ಮ ಬಳಿಯೇ ಇಟ್ಟುಕೊಳ್ಳಿ. ಸಾಧನದ ಪ್ರತಿಗಳು ಈ ಬ್ರೌಸರ್‌ಗೆ ಮಾತ್ರ ಸೀಮಿತ. ಬ್ರೌಸರ್ ಡೇಟಾ ತೆರವು ಮಾಡಿದರೆ ಅವು ಕಳೆದುಹೋಗುತ್ತವೆ.</p>
+<select id="mode20" aria-label="ಸಂಗ್ರಹಣೆ"><option value="local">ಈ ಸಾಧನ</option><option value="cloud" disabled>ಖಾಸಗಿ ಕ್ಲೌಡ್ • ಲಾಗಿನ್ ಅಗತ್ಯ</option></select>
+<input id="files20" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/webm,audio/ogg,audio/aac">
+<button id="add20">ಆಯ್ದ ಫೈಲ್‌ಗಳನ್ನು ಉಳಿಸಿ</button>
+<button hidden id="film20">ಅಂತಿಮ MP4 ಉಳಿಸಿ</button>
+<button id="refresh20">ಪಟ್ಟಿ ನವೀಕರಿಸಿ</button>
+<div id="info20" role="status"></div><strong id="total20"></strong>
+<div id="rows20" style="overflow-wrap:anywhere;max-height:420px;overflow:auto"></div>
+</details>
+<script>
+;(()=>{
+ const e=k=>document.getElementById(k+'20'),mode=e('mode'),day=86400000
+ let db,account,filmBlob,seq=0
+ const say=t=>e('info').textContent=t
+ const fail=err=>say(err.name==='QuotaExceededError'?'ಸಾಧನದಲ್ಲಿ ಜಾಗ ಸಾಲದು':err.message)
+ const size=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(2)+' MB'
+ function local(action){
+  db??=new Promise((ok,no)=>{
+   const r=indexedDB.open('ZKMAP-media20',1)
+   r.onupgradeneeded=()=>r.result.createObjectStore('copies',{keyPath:'id'})
+   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+  })
+  return db.then(d=>new Promise((ok,no)=>{
+   const tx=d.transaction('copies','readwrite'),store=tx.objectStore('copies')
+   const result=action(store)
+   tx.oncomplete=()=>ok(result());tx.onabort=()=>no(tx.error)
+  }))
+ }
+ async function api(path,body,who){
+  if(!who||account!==who)throw Error('ಲಾಗಿನ್ ಅಗತ್ಯ')
+  const token=await who.getIdToken()
+  if(account!==who)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  const r=await fetch('/api/scene-pipeline/media20'+path,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',redirect:'error'})
+  if(!r.ok)throw Error('ಕ್ಲೌಡ್ ಸೇವೆ • '+r.status)
+  const data=await r.json()
+  if(account!==who)throw Error('ಖಾತೆ ಬದಲಾಗಿದೆ')
+  return data
+ }
+ async function download(row,cloud,who){
+  if(Date.now()>=+new Date(row.expires))throw Error('ಅವಧಿ ಮುಗಿದಿದೆ')
+  const a=document.createElement('a')
+  if(cloud){
+   const {url}=await api('/'+row.id,null,who)
+   if(new URL(url).protocol!=='https:')throw Error('URL')
+   a.href=url;a.rel='noreferrer'
+  }else{
+   const item=await local(s=>{const r=s.get(row.id);return ()=>r.result})
+   if(!item)throw Error('ಪ್ರತಿ ಲಭ್ಯವಿಲ್ಲ')
+   a.href=URL.createObjectURL(item.file);setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  }
+  a.download=row.name;a.click()
+ }
+ async function list(){
+  const n=++seq,cloud=mode.value==='cloud',who=account
+  e('rows').replaceChildren();e('total').textContent=''
+  const rows=cloud?await api('',null,who):await local(s=>{
+   const items=[],r=s.openCursor()
+   r.onsuccess=()=>{
+    const c=r.result;if(!c)return
+    const {file,...row}=c.value
+    if(row.expires<=Date.now())c.delete();else items.push(row)
+    c.continue()
+   }
+   return ()=>items.sort((a,b)=>b.expires-a.expires)
+  })
+  if(n!==seq)return
+  e('total').textContent=rows.length+' ಫೈಲ್‌ಗಳು • '+size(rows.reduce((sum,r)=>sum+Number(r.bytes),0))
+  for(const row of rows){
+   const p=document.createElement('p'),b=document.createElement('button'),until=new Date(row.expires)
+   p.textContent=[row.title,row.name,size(+row.bytes),Math.max(0,Math.ceil((until-Date.now())/day))+' ದಿನ ಬಾಕಿ',until.toLocaleString('kn-IN')].join(' • ')+' '
+   b.textContent='ಡೌನ್‌ಲೋಡ್ ↓';b.onclick=()=>download(row,cloud,who).catch(fail)
+   p.append(b);e('rows').append(p)
+  }
+ }
+ async function save(files){
+  if(!files.length)return say('ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ')
+  const cloud=mode.value==='cloud',who=account,title=document.getElementById('titleBox').value.trim()
+  mode.disabled=e('add').disabled=e('film').disabled=true
+  let count=0
+  try{
+   for(const file of files){
+    const data={title,name:file.name,mime:file.type,bytes:file.size}
+    if(!file.size||file.size>1073741824||!/^(image\/(png|jpeg|webp)|video\/(mp4|webm)|audio\/(aac|wav|x-wav|mpeg|mp4|ogg|webm))$/.test(file.type))throw Error(file.name+' • ಫೈಲ್ ಪ್ರಕಾರ ಅಥವಾ ಗಾತ್ರ ಪರಿಶೀಲಿಸಿ (ಗರಿಷ್ಠ 1 GiB)')
+    say((count+1)+' / '+files.length+' • '+file.name)
+    if(cloud){
+     const {url,id}=await api('',data,who)
+     if(new URL(url).protocol!=='https:')throw Error('URL')
+     const put=await fetch(url,{method:'PUT',body:file,headers:{'Content-Type':'application/octet-stream','If-None-Match':'*'},credentials:'omit',redirect:'error'})
+     if(!put.ok)throw Error('ಅಪ್‌ಲೋಡ್ ವಿಫಲ • '+put.status)
+     await api('/'+id+'/finish',{},who)
+    }else await local(s=>{s.add({...data,id:crypto.randomUUID(),file,expires:Date.now()+80*day});return ()=>true})
+    count++
+   }
+   say(count+' ಪ್ರತಿಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ');e('files').value=''
+  }catch(err){say(count+' ಉಳಿಸಲಾಗಿದೆ • '+err.message)}
+  finally{mode.disabled=e('add').disabled=e('film').disabled=false;await list()}
+ }
+ e('add').onclick=()=>save([...e('files').files]).catch(fail)
+ e('film').onclick=()=>save([new File([filmBlob],'ZKMAP.mp4',{type:'video/mp4'})]).catch(fail)
+ window.addEventListener('final-film',ev=>{filmBlob=ev.detail?.blob;e('film').hidden=!filmBlob})
+ window.addEventListener('studio-account',ev=>{
+  account=ev.detail;mode.options[1].disabled=!account;mode.options[1].textContent=account?'ಖಾಸಗಿ ಕ್ಲೌಡ್':'ಖಾಸಗಿ ಕ್ಲೌಡ್ • ಲಾಗಿನ್ ಅಗತ್ಯ'
+  mode.value='local';e('files').value='';say('');list().catch(fail)
+ })
+ mode.onchange=e('refresh').onclick=()=>{say('');list().catch(fail)}
+ list().catch(fail)
+ setInterval(()=>list().catch(fail),3600000)
+})()
+</script>
+<script>(()=>{
+ const by=id=>document.getElementById(id),btn=by('connectVideo'),topBtn=by('quickLogin'),out=by('loginFeedback'),health=by('gpuHealth'),status=by('renderStatus'),logout=by('logoutVideo')
+ const sync=()=>{
+  topBtn.disabled=btn.disabled
+  topBtn.textContent=btn.textContent=logout.hidden?'Google ಲಾಗಿನ್':'ಸಂಪರ್ಕ ಮರುಪರಿಶೀಲಿಸಿ'
+ }
+ new MutationObserver(sync).observe(logout,{attributes:true,attributeFilter:['hidden']})
+ new MutationObserver(sync).observe(btn,{attributes:true,attributeFilter:['disabled']})
+ sync()
+ new MutationObserver(()=>{by('inlineFeedback').textContent=out.textContent.startsWith('Google ಲಾಗಿನ್ ಯಶಸ್ವಿ')?'':out.textContent}).observe(out,{childList:true})
+ let count=0
+ const report=()=>{
+  if(logout.hidden)return
+  const denied=health.textContent.includes('ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ')
+  out.textContent='Google ಲಾಗಿನ್ ಯಶಸ್ವಿ. '+(denied?'Replicate ಅನುಮತಿ ನಿರಾಕರಿಸಿದೆ. Renderನಲ್ಲಿ API ಟೋಕನ್ ಪರಿಶೀಲಿಸಿ.':health.textContent)
+ }
+ new MutationObserver(report).observe(health,{childList:true,subtree:true,characterData:true})
+ new MutationObserver(()=>{if(logout.hidden)out.textContent='Google ಲಾಗಿನ್ ಅಗತ್ಯ.'}).observe(logout,{attributes:true,attributeFilter:['hidden']})
+ topBtn.onclick=()=>btn.click()
+ btn.addEventListener('click',()=>{
+  const n=++count
+  const waiting=logout.hidden?'Google ಲಾಗಿನ್ ತೆರೆಯುತ್ತಿದೆ…':'ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸುತ್ತಿದೆ…'
+  out.textContent=waiting
+  if(!btn.onclick){out.textContent='ಲಾಗಿನ್ ಸೌಲಭ್ಯ ಇನ್ನೂ ಲೋಡ್ ಆಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ಬಳಿಕ ಮತ್ತೆ ಒತ್ತಿ.';return}
+  const observer=new MutationObserver(()=>{
+   if(n!==count)return
+   const msg=status.textContent
+   if(/popup|auth\/|Firebase/i.test(msg))out.textContent='Google ಲಾಗಿನ್ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. Chrome ನಲ್ಲಿ ಈ ಪುಟ ತೆರೆದು ಪಾಪ್‌ಅಪ್ ಅನುಮತಿಸಿ. '+msg
+   else if(!logout.hidden)report()
+  })
+  observer.observe(status,{childList:true,subtree:true})
+  setTimeout(()=>{observer.disconnect();if(n===count&&out.textContent===waiting)out.textContent='ಪ್ರತಿಕ್ರಿಯೆ ಬಾಕಿ. Chrome ನಲ್ಲಿ Google ಲಾಗಿನ್ ವಿಂಡೋ ಮತ್ತು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.'},30000)
+ })
+})()</script>
+<script type="module" src="/film-motion.js?v=9"></script><script type="module" src="/scene-images.js"></script></html>

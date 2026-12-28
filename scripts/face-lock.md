@@ -1,0 +1,9 @@
+# Face continuity during batch export
+
+Open /film.html, select a character, then choose an authorized single-face image or generate one. Click ಮುಖವನ್ನು ಲಾಕ್ ಮಾಡಿ and rebuild the scene plan. Download film.json. This file contains full portrait copies. Keep it private and outside version control. Local playback does not verify faces.
+
+Use Python 3.12 in an isolated environment with python3 on PATH. Install the local matcher with pip install -r scripts/face-lock-requirements.txt. Check the model and package license terms before production use. Run node scripts/film-batch.mjs film.json in the project directory with numbered clips. The batch command invokes the adjacent Python verifier for locked roles. Without locks the existing export path needs no Python dependencies.
+
+Each locked role listed in a scene must have a distinct visible face. When rendering, the supplied numbered scene JPEG must already contain the intended faces. Normal rendering still sends that scene JPEG to the Studio service. Comparison runs locally in memory on the reference portraits, input stills and output videos. No embeddings are persisted. A reference must have exactly one detected face at least 60 pixels across after resizing to at most 1280 pixels. The dlib distance limit of 0.50 is an initial heuristic. Check the first and last frame plus roughly two frames per second. No guarantee is made between samples, for occlusions or for lookalikes. The check tests presence and uniqueness, not which body a face belongs to.
+
+If a check fails, review the named scene and replace its numbered clip with a corrected version before retrying. A rejected downloaded clip remains a .part file. No automatic paid retry or face replacement occurs. Close-ups, crowds, profiles and distant faces may require re-framing. Scene editing and the worker still require separate setup. The web page alone cannot certify an export.
