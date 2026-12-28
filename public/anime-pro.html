@@ -1,3 +1,40 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Studio Pro · ZKMAP</title>
+<style>
+*{box-sizing:border-box}body{background:#10151e;color:#f2f6ff;font:16px/1.55 system-ui;margin:3% auto;width:min(95%,1190px)}a{color:#74ecd2}h1{margin:10px 0;font-size:clamp(26px,4vw,42px)}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}section,aside{background:#1a2330;border:1px solid #344258;border-radius:18px;padding:16px}button,input,textarea,select{max-width:100%;padding:10px;border:0;border-radius:9px;background:#303f57;color:white;font:inherit;margin:4px 0}button{cursor:pointer}button:disabled{opacity:.5}button.hot,.selected{background:#78ebcd;color:#102c31;font-weight:bold}canvas{border-radius:12px;touch-action:none;width:100%}textarea,input[type=range]{width:100%}input[type=color]{height:42px;padding:4px}small{color:#b1c2d7}#msg{color:#ffd18a;overflow-wrap:anywhere}#timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#timeline button{padding:8px 1px}label{display:block}summary{cursor:pointer}details{margin:14px 0} @media(max-width:800px){main{display:block}aside{margin-top:12px}}
+</style>
+<a href="/animation.html">‹ Animation Studio</a>　 /　 ZKMAP
+<h1>Anime Studio Pro</h1>
+<main><section>
+<canvas width="960" height="540" id="stage"></canvas>
+<button id="play">▶ Preview</button> <button id="stop">■ ನಿಲ್ಲಿಸಿ</button> <output id="clock"></output>
+<input aria-label="ಸಮಯ" id="time" type="range" min="0" max="60" step=".05" value="0">
+<small>KEYFRAMES　/　ಪ್ರತಿ 5 ಸೆಕೆಂಡಿಗೆ ಒಂದು ಭಂಗಿ</small>
+<div id="timeline"></div>
+<details open><summary>Layers · ಚಿತ್ರ ಬಿಡಿಸಿ</summary>
+<input id="ink" type="color" value="#ffffff" aria-label="ಬಣ್ಣ">
+<select id="tool" aria-label="ಸಾಧನ"><option>Pen</option><option>Eraser</option></select>
+<button id="clear">ಗೆರೆ ಅಳಿಸಿ</button>
+<label><input type="checkbox" checked id="visible"> ಪಾತ್ರ</label>
+<label>ಹಿನ್ನೆಲೆ ಚಿತ್ರ <input type="file" accept="image/*" id="file"></label><button id="remove">ಹಿನ್ನೆಲೆ ತೆಗೆಯಿರಿ</button>
+</details>
+</section><aside>
+<b>01　AI ಕಥೆ + ಕನ್ನಡ ಧ್ವನಿ</b>
+<textarea id="prompt" rows="3" maxlength="800" placeholder="ಉದಾ. ನಕ್ಷತ್ರ ಹುಡುಕುವ ಹುಡುಗ"></textarea>
+<button class="hot" id="plan">Google · AI ಕರಡು ತಯಾರಿಸಿ</button>
+<p role="status" id="msg">60 ಸೆಕೆಂಡ್ · 5 ಕ್ರೆಡಿಟ್ ಒಟ್ಟು</p>
+<small>ಕರಡು 30 ನಿಮಿಷ ಲಭ್ಯ. ಪ್ರತಿ 10 ನಿಮಿಷಕ್ಕೆ ಒಂದು ಪ್ರಯತ್ನ. ಧ್ವನಿಯ ತೀವ್ರತೆಗೆ ಬಾಯಿ ಚಲಿಸುತ್ತದೆ.</small>
+<p id="story"></p>
+<b>02　ಭಂಗಿ ಮತ್ತು ಕ್ಯಾಮೆರಾ</b>
+<div id="sliders"></div>
+<label>ಆಕಾಶ <input type="color" id="sky"></label>
+<label>ಧ್ವನಿ ಮಟ್ಟ <input type="range" id="volume" min=".1" max="2" step=".1" value="1"></label>
+<p><b>03　MP4 · 960 × 540</b></p>
+<button class="hot" disabled id="render">ವಿಡಿಯೋ ತಯಾರಿಸಿ · 5 ಕ್ರೆಡಿಟ್</button>
+<p><a hidden id="download" download="ZKMAP-Anime.mp4">MP4 ಡೌನ್‌ಲೋಡ್ ↓</a></p>
+<small>ಯಶಸ್ವಿ MP4ಗೆ ಮಾತ್ರ ಒಮ್ಮೆ ಕಡಿತ. ತಯಾರಾದ ಮೇಲೆ 30 ನಿಮಿಷದೊಳಗೆ ಉಳಿಸಿ. ಪುಟ ಮುಚ್ಚಬೇಡಿ.</small>
+</aside></main>
+<script type="module">
 import {frame,amplitude} from './anime-frame.mjs'
 const $=id=>document.getElementById(id),stage=$('stage'),c=stage.getContext('2d')
 const art=stage.cloneNode(),pen=art.getContext('2d'),bg=stage.cloneNode()
@@ -97,3 +134,4 @@ $('render').onclick=()=>work(async()=>{
  const a=$('download');URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(await api('download'));a.hidden=false
 })
 sync()
+</script></html>
