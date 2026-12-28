@@ -2,7 +2,7 @@
  const $=k=>document.getElementById(k+'25'),canvas=$('screen'),ctx=canvas.getContext('2d'),msg=s=>$('msg').textContent=s;
  let media,url,out,busy=false,rigs=[],frame,serial=0,base=document.createElement('canvas');
  const clear=()=>{if(out)URL.revokeObjectURL(out);out=null;$('result').pause();$('result').hidden=true;$('result').removeAttribute('src');$('get').hidden=true};
- function controls(){for(const k of ['say','file','cam','dust','body','sound','track','demo','model','words','timing','actor','width','sync'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
+ function controls(){for(const k of ['audit','say','file','cam','dust','body','sound','track','demo','model','words','timing','actor','width','sync'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
  async function findPoses(){
   if(!frame){
    frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html?v=3';
@@ -75,10 +75,12 @@
    // Reserve phrase boundaries for pauses of at least 120 ms.
    for(let i=1;i<voice.length;i++){
     if(voice[i]-voice[i-1]<7)continue
-    let best=-1,cost=.18
+    let best=-1,cost=.32
     for(const [k,strong] of breaks){
      if(k<=start||k>=shapes.length||k-start>i-first||shapes.length-k>voice.length-i)continue
      const score=Math.abs((sum[k]-sum[start])/(total-sum[start])-(i-first)/(voice.length-first))+(strong?0:.06)
+     // Avoid compressing multiple words into a very short voiced interval.
+     if(!strong&&i-first<(k-start)*7)continue
      if(score<cost){best=k;cost=score}
     }
     if(best>0)span(best,i)
@@ -119,7 +121,22 @@
    if(!cue[0]||!i||i===raw.length-1)return
    for(let k=0;k<2;k++)cue[k]=.6*raw[i][k]+.2*(raw[i-1][k]+raw[i+1][k])
   })
-  return {result,summary:shapes.map((o,i)=>o.s+' '+(times[i]===undefined?'–':(times[i]/50).toFixed(2))).join(' · ')}
+  return {result,times,syllables,summary:shapes.map((o,i)=>o.s+' '+(times[i]===undefined?'–':(times[i]/50).toFixed(2))).join(' · ')}
+ }
+ function auditTiming(text,frames,anchors){
+  const auto=speechPlan(text,frames,'')
+  if(!auto.syllables.length)return 'ಕನ್ನಡ ಸಂಭಾಷಣೆ ನಮೂದಿಸಿ.'
+  if(!auto.times.length)return 'ಮಾತು ಪತ್ತೆಯಾಗಿಲ್ಲ. ಧ್ವನಿ ಪರಿಶೀಲಿಸಿ.'
+  if(!anchors.trim())return 'ಸ್ವಯಂ ಸಮಯ (ಸೆಕೆಂಡ್) • '+auto.summary+'\nಹೋಲಿಕೆಗೆ '+auto.syllables.length+' ಆರಂಭದ ಸಮಯಗಳನ್ನು ನೀಡಿ.'
+  speechPlan(text,frames,anchors)
+  const reference=anchors.trim().split(/[,\s]+/).map(v=>Number(v)*1000)
+  const delta=auto.times.map((v,i)=>Math.round(v*20-reference[i]))
+  const abs=delta.map(Math.abs),mean=Math.round(abs.reduce((a,b)=>a+b,0)/abs.length)
+  const matches=abs.filter(v=>v<=40).length
+  return 'ಸ್ವಯಂ ಸಮಯ ಮತ್ತು ಉಲ್ಲೇಖದ ವ್ಯತ್ಯಾಸ • ±40 ms ಒಳಗೆ '+matches+'/'+abs.length+
+   '\nಸರಾಸರಿ ಅಂತರ '+mean+' ms • ಗರಿಷ್ಠ '+Math.max(...abs)+' ms'+
+   '\nಮುಂಚಿತ (−) / ತಡ (+) ಮಿಲಿಸೆಕೆಂಡ್\n'+delta.map((v,i)=>auto.syllables[i]+' '+(v>0?'+':'')+v).join(' · ')+
+   '\nಇದು ಅಕ್ಷರಗಳ ಆರಂಭದ ಹೋಲಿಕೆ ಮಾತ್ರ. ಮುಖದ ಚಲನೆ ಅಥವಾ ವಿಡಿಯೋ ವಿಳಂಬದ ಅಳತೆಯಲ್ಲ.'
  }
  function setPlan(buffer){
   const test=$('sound').value==='test';
@@ -283,6 +300,21 @@
  }
  $('track').onchange=()=>{$('sound').value='file';clear()};
  for(const k of ['cam','dust','body','sound','actor','width','sync','words','timing'])$(k).onchange=()=>{clear();if(media)draw(0)};
+ let auditVersion=0
+ for(const id of ['words','sound','track','timing'])$(id).addEventListener('input',()=>{auditVersion++;$('auditResult').textContent=''})
+ $('audit').onclick=async()=>{
+  const version=++auditVersion,mode=$('sound').value,box=$('auditResult')
+  if(!['test','mine','file'].includes(mode)){box.textContent='ಮಾತಿನ ಧ್ವನಿ ಅಥವಾ ಸ್ವರ ಪರೀಕ್ಷೆ ಆಯ್ಕೆ ಮಾಡಿ.';return}
+  let ac
+  box.textContent='ಸಮಯ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…'
+  try{
+   ac=new AudioContext()
+   const frames=speechFrames(await sound(ac))
+   if(version!==auditVersion)return
+   box.textContent=mode==='test'?'ಕೃತಕ ಸ್ವರಗಳ ಪರೀಕ್ಷೆ\n'+auditTiming('ಆ ಈ ಊ ಏ ಓ',frames,'0.12 1.12 2.12 3.12 4.12'):auditTiming($('words').value,frames,$('timing').value)
+  }catch(e){if(version===auditVersion)box.textContent=/^(ಸಮಯ|ಧ್ವನಿ|ಕನ್ನಡ)/.test(e.message)?e.message:'ಧ್ವನಿ ಫೈಲ್ ಓದಲಾಗಿಲ್ಲ.'}
+  finally{ac?.close()}
+ }
  let rehearsing=false
  function finishRehearsal(note){
   rehearsing=false;$('say').textContent='ಕನ್ನಡ ಉಚ್ಚಾರಣೆ ಕೇಳಿ';$('sayStatus').textContent=note

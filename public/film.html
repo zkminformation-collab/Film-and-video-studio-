@@ -54,6 +54,9 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <small>ಸ್ವಯಂ ಹೊಂದಾಣಿಕೆಗೆ ಸಂಭಾಷಣೆಯಲ್ಲಿ ವಿರಾಮ ಚಿಹ್ನೆ ಬಳಸಿ. ಕೆಳಗಿನ ಸಮಯಗಳನ್ನು ಖಾಲಿ ಬಿಡಿ.</small>
 <label>ಆರಂಭದ ಸಮಯಗಳು (ಸೆಕೆಂಡ್)<input id="timing25" style="width:100%" placeholder="ಉದಾ. 0.1 0.4 0.8"></label>
 <small>ಖಾಲಿ ಬಿಟ್ಟರೆ ಮಾತಿನ ಅವಧಿಗೆ ಅನುಗುಣವಾಗಿ ಅಂದಾಜು. ಪ್ರಿವ್ಯೂ ನಂತರ ಕೆಳಗೆ ಪ್ರತಿ ಅಕ್ಷರದ ಸಮಯ ಕಾಣಿಸುತ್ತದೆ.</small></details>
+<button type="button" id="audit25">ತುಟಿ ಸಮಯ ಪರಿಶೀಲಿಸಿ</button>
+<small>ಮೊದಲ 5 ಸೆಕೆಂಡಿನ ಸ್ವಯಂ ಲೆಕ್ಕಾಚಾರ. ಹೋಲಿಕೆಗೆ ನೀವು ಕೇಳಿ ಗುರುತಿಸಿದ ಆರಂಭದ ಸಮಯಗಳನ್ನು ಮೇಲೆ ನೀಡಿ. ಪ್ರಿವ್ಯೂ ಮತ್ತು ವಿಡಿಯೋಗೆ ನೀವು ನೀಡಿದ ಸಮಯಗಳೇ ಅನ್ವಯಿಸುತ್ತವೆ.</small>
+<output id="auditResult25" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite"></output>
 <div id="cues25" style="overflow-wrap:anywhere;color:#f7ddab"></div><output id="now25"></output>
 <div class="bar25"><label>ಮಾತನಾಡುವವರು <select id="actor25"><option value="0">ಪಾತ್ರ 1</option></select></label>
 <button type="button" id="mark25" disabled>ತುಟಿ ಗುರುತಿಸಿ</button></div>
@@ -66,7 +69,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=8"></script>
+<script src="/motion26.js?v=9"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>
