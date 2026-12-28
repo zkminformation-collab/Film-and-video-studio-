@@ -15,6 +15,7 @@
     "check:phase1": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
     "@aws-sdk/client-s3": "^3.1183.0",
     "@aws-sdk/lib-storage": "^3.1183.0",
     "@aws-sdk/s3-request-presigner": "^3.1183.0",
