@@ -169,13 +169,49 @@ $('preview').onclick=()=>play(false);$('render').onclick=()=>play(true)
 async function call(cmd,body){
  const key=$('key').value.trim()
  if(!key)throw Error('Worker ಕೋಡ್ ನೀಡಿ.')
- const r=await fetch('http://127.0.0.1:48751/'+cmd,{method:'POST',headers:{'X-Studio':key},body,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(190000)})
+ const r=await fetch('http://127.0.0.1:48751/'+cmd,{method:'POST',headers:{'X-Studio':key},body,credentials:'omit',redirect:'error',signal:AbortSignal.timeout(cmd==='FFmpeg'?190000:12000)})
+ if(cmd==='diagnose'&&r.status===404)return null
  if(!r.ok)throw Error(r.status===403?'ಕೋಡ್ ಪರಿಶೀಲಿಸಿ.':'Worker ದೋಷ '+r.status)
  return r
 }
-function fail(e){tools=[];status();$('state').textContent=e instanceof TypeError?'ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ Worker ಮತ್ತು ಸ್ಥಳೀಯ ಸಂಪರ್ಕ ಅನುಮತಿ ಪರಿಶೀಲಿಸಿ.':e.message}
-$('key').oninput=()=>{tools=[];status();$('state').textContent='ಸಂಪರ್ಕ ಇಲ್ಲ'}
-$('connect').onclick=async()=>{try{tools=await(await call('status')).json();status();$('state').textContent='ಸಂಪರ್ಕವಾಗಿದೆ • '+(tools.join(', ')||'ಸಾಫ್ಟ್‌ವೇರ್ ಪತ್ತೆಯಾಗಿಲ್ಲ')}catch(e){fail(e)}}
+let checkId=0
+function reset(){
+ checkId++;tools=[];status();$('state').textContent='ಸಂಪರ್ಕ ಇಲ್ಲ'
+ $('report').replaceChildren();$('unpair').hidden=true
+}
+function fail(e){
+ reset()
+ $('state').textContent=e.name==='TimeoutError'?'Worker ಉತ್ತರಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.':e instanceof TypeError?'Worker ಕಿಟಕಿ ತೆರೆದಿದೆಯೇ ಮತ್ತು ಬ್ರೌಸರ್‌ಗೆ ಸ್ಥಳೀಯ ಸಂಪರ್ಕ ಅನುಮತಿ ಇದೆಯೇ ಪರಿಶೀಲಿಸಿ.':e.message
+}
+$('key').oninput=reset
+$('unpair').onclick=()=>{$('key').value='';reset();$('state').textContent='ಕೋಡ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ. Worker ನಿಲ್ಲಿಸಲು ಅದರ ಕಿಟಕಿ ಮುಚ್ಚಿ.'}
+async function check(){
+ reset()
+ const id=checkId
+ $('state').textContent='ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…'
+ try{
+  const res=await call('diagnose')
+  if(id!==checkId)return
+  const result=res?await res.json():{apps:await(await call('status')).json()}
+  if(id!==checkId)return
+  const found=result.apps
+  if(!Array.isArray(found))throw Error('Worker ಆವೃತ್ತಿ ಪರಿಶೀಲಿಸಿ.')
+  tools=modes.map(m=>m[1]).filter(app=>found.includes(app)&&(app!=='FFmpeg'||result.encoder!==false))
+  status();$('unpair').hidden=false
+  $('state').textContent='ಸಂಪರ್ಕವಾಗಿದೆ • '+(res?(result.windows?'Windows':'ಇತರೆ ವ್ಯವಸ್ಥೆ'):'ಹಳೆಯ Worker • ಸಂಪೂರ್ಣ ಪರೀಕ್ಷೆಗೆ ಹೊಸ Worker ಬಳಸಿ')
+  for(const [,app] of modes){
+   const line=document.createElement('div')
+   line.textContent=app+' — '+(!found.includes(app)?'ಪತ್ತೆಯಾಗಿಲ್ಲ':app==='FFmpeg'&&result.encoder===false?'H.264 / AAC ಪರಿಶೀಲನೆ ವಿಫಲ':app==='FFmpeg'&&result.encoder?'H.264 / AAC ಲಭ್ಯ':'ಪತ್ತೆಯಾಗಿದೆ')
+   $('report').append(line)
+  }
+  if(found.length<5){
+   const tip=document.createElement('small')
+   tip.textContent='ಪತ್ತೆಯಾಗದ ಆ್ಯಪ್ ಸ್ಥಾಪನೆಯಾಗಿದೆಯೇ ನೋಡಿ. ಅದರ .exe ಫೋಲ್ಡರ್ PATH ನಲ್ಲಿ ಇದ್ದರೆ Worker ಮರುಪ್ರಾರಂಭಿಸಿ.'
+   $('report').append(tip)
+  }
+ }catch(e){if(id===checkId)fail(e)}
+}
+$('checkWorker').onclick=check
 $('open').onclick=async()=>{const app=name();try{await call(app);$('state').textContent=app+' ತೆರೆಯಲು ವಿನಂತಿಸಲಾಗಿದೆ.'}catch(e){fail(e)}}
 $('mp4').onclick=async()=>{
  const src=video

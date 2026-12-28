@@ -55,6 +55,17 @@ class Local(BaseHTTPRequestHandler):
             return self.reply(403)
         if self.path=='/status':
             return self.reply(200,json.dumps([k for k in APPS if locate(k)]).encode())
+        if self.path=='/diagnose':
+            apps=[name for name in APPS if locate(name)]
+            encoder=None
+            if 'FFmpeg' in apps:
+                try:
+                    result=subprocess.run([locate('FFmpeg'),'-nostdin','-hide_banner','-encoders'],
+                                          capture_output=True,timeout=6)
+                    encoder=result.returncode==0 and b' libx264 ' in result.stdout and b' aac ' in result.stdout
+                except (OSError,subprocess.SubprocessError):
+                    encoder=False
+            return self.reply(200,json.dumps(dict(apps=apps,windows=os.name=='nt',encoder=encoder)).encode())
         name=self.path[1:]
         if name not in APPS or not locate(name):return self.reply(404)
         if not LOCK.acquire(False):return self.reply(409)

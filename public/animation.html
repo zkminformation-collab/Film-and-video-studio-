@@ -35,7 +35,10 @@ button,input,select,.btn{font:inherit;padding:8px 12px;border-radius:9px;border:
 <aside><section><h2>Windows Worker</h2><small>ಐಚ್ಛಿಕ · ಇದೇ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಮಾತ್ರ</small>
 <p><a href="/zkmap-worker.py.txt" download="zkmap-worker.py">Worker ಡೌನ್‌ಲೋಡ್ ↓</a></p>
 <details><summary>ಸಂಪರ್ಕಿಸುವ ವಿಧಾನ</summary>Windows ನಲ್ಲಿ Python 3.10 ಅಥವಾ ನಂತರದ ಆವೃತ್ತಿ ಹಾಗೂ ಬೇಕಾದ ಸಾಫ್ಟ್‌ವೇರ್ ಸ್ಥಾಪಿಸಿ. Worker ಕೋಡ್ ಪರಿಶೀಲಿಸಿ. Downloads ಫೋಲ್ಡರ್‌ನಲ್ಲಿ <code>py zkmap-worker.py</code> ಚಲಾಯಿಸಿ. ತೆರೆದ ಪುಟದಲ್ಲಿ ಕಿಟಕಿಯ ಕೋಡ್ ನಮೂದಿಸಿ. ಬ್ರೌಸರ್ ಕೇಳಿದರೆ ಸ್ಥಳೀಯ ಸಂಪರ್ಕಕ್ಕೆ ಅನುಮತಿಸಿ. ಮುಗಿದ ಮೇಲೆ Worker ಕಿಟಕಿ ಮುಚ್ಚಿ. ಪತ್ತೆಯಾಗದ ಪ್ರೋಗ್ರಾಂನ ಫೋಲ್ಡರ್ PATH ನಲ್ಲಿ ಇರಬೇಕು.</details>
-<input id="key" type="password" autocomplete="off" aria-label="Worker ಕೋಡ್" placeholder="Worker ಕೋಡ್"><button id="connect">ಸಂಪರ್ಕಿಸಿ</button>
+<input id="key" type="password" autocomplete="off" aria-label="Worker ಕೋಡ್" placeholder="Worker ಕೋಡ್">
+<button id="checkWorker">ಸಂಪರ್ಕ ಪರೀಕ್ಷಿಸಿ</button> <button id="unpair" hidden>ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸಿ</button>
+<small>Windows ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೇ ಈ ಪುಟ ತೆರೆಯಿರಿ. ಮೊಬೈಲ್‌ನಿಂದ ಕಂಪ್ಯೂಟರ್‌ನ Worker ಸಂಪರ್ಕಿಸಲು ಆಗುವುದಿಲ್ಲ.</small>
+<div id="report" aria-live="polite"></div>
 <div id="state" role="status">ಸಂಪರ್ಕ ಇಲ್ಲ</div><button id="open" disabled></button><small>ಡೆಸ್ಕ್‌ಟಾಪ್ ಆ್ಯಪ್ ತೆರೆದ ನಂತರ ನಿಮ್ಮ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ. ಸ್ಥಳೀಯ ಪ್ರಾಜೆಕ್ಟ್ ಸ್ವಯಂ ವರ್ಗಾವಣೆಯಾಗುವುದಿಲ್ಲ.</small>
 </section></aside></main>
-<script src="/anim-tools.js"></script></html>
+<script src="/anim-tools.js?v=2"></script></html>
