@@ -49,6 +49,9 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <label>ರೆಕಾರ್ಡಿಂಗ್‌ನ ಕನ್ನಡ ಸಂಭಾಷಣೆ<input type="text" id="words25" maxlength="140" style="width:100%" placeholder="ಉದಾ. ಅರ್ಜುನ, ಮುಂದೆ ನೋಡು"></label>
 <small>ಸಂಭಾಷಣೆಗೆ ಧ್ವನಿ ಫೈಲ್ ಅಥವಾ ನನ್ನ ರೆಕಾರ್ಡಿಂಗ್ ಆಯ್ಕೆ ಮಾಡಿ. ಸ್ವರ ಪರೀಕ್ಷೆಯಲ್ಲಿ ಆ ಈ ಊ ಏ ಓ ಮಾತ್ರ ಕೇಳಿಸುತ್ತದೆ.</small>
 <details><summary>ಅಕ್ಷರದ ಸಮಯ ಸರಿಪಡಿಸಿ</summary>
+<button type="button" id="say25">ಕನ್ನಡ ಉಚ್ಚಾರಣೆ ಕೇಳಿ</button>
+<small id="sayStatus25" role="status">ಸಾಧನದ ಕನ್ನಡ ಧ್ವನಿ ಲಭ್ಯವಿದ್ದರೆ ಕೇಳಬಹುದು. ಈ ಧ್ವನಿ ವಿಡಿಯೋಗೆ ಸೇರುವುದಿಲ್ಲ.</small>
+<small>ಸ್ವಯಂ ಹೊಂದಾಣಿಕೆಗೆ ಸಂಭಾಷಣೆಯಲ್ಲಿ ವಿರಾಮ ಚಿಹ್ನೆ ಬಳಸಿ. ಕೆಳಗಿನ ಸಮಯಗಳನ್ನು ಖಾಲಿ ಬಿಡಿ.</small>
 <label>ಆರಂಭದ ಸಮಯಗಳು (ಸೆಕೆಂಡ್)<input id="timing25" style="width:100%" placeholder="ಉದಾ. 0.1 0.4 0.8"></label>
 <small>ಖಾಲಿ ಬಿಟ್ಟರೆ ಮಾತಿನ ಅವಧಿಗೆ ಅನುಗುಣವಾಗಿ ಅಂದಾಜು. ಪ್ರಿವ್ಯೂ ನಂತರ ಕೆಳಗೆ ಪ್ರತಿ ಅಕ್ಷರದ ಸಮಯ ಕಾಣಿಸುತ್ತದೆ.</small></details>
 <div id="cues25" style="overflow-wrap:anywhere;color:#f7ddab"></div><output id="now25"></output>
@@ -63,7 +66,7 @@ textarea,video{width:100%}summary{cursor:pointer}p,details{padding:12px;backgrou
 <div class="bar25"><button id="play25" type="button" disabled>ಪ್ರಿವ್ಯೂ</button><button id="save25" type="button" disabled>ವಿಡಿಯೋ ತಯಾರಿಸಿ</button><a id="get25" hidden>ಡೌನ್‌ಲೋಡ್</a></div>
 <video controls playsinline hidden id="result25" aria-label="ಸಿದ್ಧವಾದ ವಿಡಿಯೋ"></video><div role="status" id="msg25">ಚಿತ್ರ ಅಥವಾ ವಿಡಿಯೋ ಆಯ್ಕೆ ಮಾಡಿ. ಅಥವಾ ರಥದ ಚಿತ್ರದಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ.</div>
 </details></section>
-<script src="/motion26.js?v=7"></script>
+<script src="/motion26.js?v=8"></script>
 <a style="color:#7fe3cb" href="#media20" onclick="document.getElementById('media20').open=true">20 • ಮೀಡಿಯಾ ಬ್ಯಾಕಪ್</a><details id="backup19"><summary>19 • ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</summary>
 <p>ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಇತ್ತೀಚಿನ 10 ಕರಡುಗಳು ಉಳಿಯುತ್ತವೆ. ಈ ಸಾಧನ ಬಳಸುವವರಿಗೂ ಅವು ಕಾಣಬಹುದು. ಫೋಟೋ, ಮುಖ ಲಾಕ್, ವೈಯಕ್ತಿಕ ಧ್ವನಿ, ಮಾದರಿ ಫೈಲ್‌ಗಳು ಮತ್ತು ವಿಡಿಯೋಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಮರುಸ್ಥಾಪಿಸಿದ ಬಳಿಕ ಮತ್ತೆ ಜೋಡಿಸಿ.</p>
 <label><input type="checkbox" id="cloud19" disabled> ನನ್ನ ಖಾತೆಗೆ ಸ್ವಯಂಚಾಲಿತ ಕ್ಲೌಡ್ ಬ್ಯಾಕಪ್</label>

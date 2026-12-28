@@ -2,7 +2,7 @@
  const $=k=>document.getElementById(k+'25'),canvas=$('screen'),ctx=canvas.getContext('2d'),msg=s=>$('msg').textContent=s;
  let media,url,out,busy=false,rigs=[],frame,serial=0,base=document.createElement('canvas');
  const clear=()=>{if(out)URL.revokeObjectURL(out);out=null;$('result').pause();$('result').hidden=true;$('result').removeAttribute('src');$('get').hidden=true};
- function controls(){for(const k of ['file','cam','dust','body','sound','track','demo','model','words','timing','actor','width','sync'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
+ function controls(){for(const k of ['say','file','cam','dust','body','sound','track','demo','model','words','timing','actor','width','sync'])$(k).disabled=busy;$('play').disabled=busy||!media;$('save').disabled=busy||!media||!window.MediaRecorder||!canvas.captureStream}
  async function findPoses(){
   if(!frame){
    frame=document.createElement('iframe');frame.hidden=true;frame.sandbox='allow-scripts';frame.src='/pose26.html?v=3';
@@ -46,22 +46,48 @@
  }
  // 20 ms audio windows. Optional user anchors are absolute syllable onsets.
  function speechPlan(text,frames,anchors){
-  const syllables=[...new Intl.Segmenter('kn',{granularity:'grapheme'}).segment(text.normalize('NFC'))].map(o=>o.segment).filter(s=>/[ಅ-ಹೞ]/u.test(s));
+  const syllables=[],breaks=new Map();
+  for(const {segment:s} of new Intl.Segmenter('kn',{granularity:'grapheme'}).segment(text.normalize('NFC'))){
+   if(/[ಅ-ಹೞ]/u.test(s))syllables.push(s);
+   else if(/[,.!?।;…\s]/u.test(s)&&syllables.length)breaks.set(syllables.length,(breaks.get(syllables.length)||false)||/\S/u.test(s))
+  }
   const shapes=syllables.map(s=>{
    const vowel=/[ಉಊುೂ]/.test(s)?'U':/[ಒಓಔೊೋೌ]/.test(s)?'O':/[ಇಈಿೀ]/.test(s)?'I':/[ಎಏಐೆೇೈ]/.test(s)?'E':s.endsWith('್')?'C':'A';
    const start=/^[ಪಫಬಭಮ]/.test(s)?'PP':/^ವ/.test(s)?'FF':/^[ಸಶಷಚಜ]/.test(s)?'SS':/^[ತಥದಧನಲರಟಡಣಳ]/.test(s)?'DD':'';
-   return {s,vowel,start,weight:/[ಆಈಊಏಓಐಔಾೀೂೇೋೈೌ]/.test(s)?1.55:1}
+   return {s,vowel,start,weight:s.endsWith("್")?.55:/[ಆಈಊಏಓಐಔಾೀೂೇೋೈೌ]/.test(s)?1.55:1}
   });
   const voice=frames.map((f,i)=>f[0]>.075?i:-1).filter(i=>i>=0);
-  let times=[],total=shapes.reduce((a,b)=>a+b.weight,0),offset=0;
+  let times=[],total=shapes.reduce((a,b)=>a+b.weight,0);
+  const locked=new Set();
   if(anchors.trim()){
    times=anchors.trim().split(/[,\s]+/).map(n=>Math.round(Number(n)*50));
    if(!shapes.length||times.length!==shapes.length||times.some((v,i)=>!Number.isFinite(v)||v<0||v>=250||(i&&v<=times[i-1])))throw Error('ಸಮಯ • '+shapes.length+' ಅಕ್ಷರಗಳಿಗೆ ಏರಿಕೆಯ ಕ್ರಮದಲ್ಲಿ 0 ರಿಂದ 5 ಸೆಕೆಂಡಿನೊಳಗೆ ಆರಂಭದ ಸಮಯ ನೀಡಿ.')
-  }else if(voice.length)for(const item of shapes){
-   times.push(voice[Math.min(voice.length-1,Math.floor(voice.length*offset/total))]);offset+=item.weight
+  }else if(voice.length&&shapes.length){
+   const sum=[0];for(const item of shapes)sum.push(sum.at(-1)+item.weight)
+   let start=0,first=0;
+   function span(end,last){
+    for(let k=start;k<end;k++){
+     const pos=first+Math.floor((last-first)*(sum[k]-sum[start])/(sum[end]-sum[start]))
+     times[k]=voice[Math.min(last-1,pos)]
+    }
+    start=end;first=last;locked.add(end)
+   }
+   // Reserve phrase boundaries for pauses of at least 120 ms.
+   for(let i=1;i<voice.length;i++){
+    if(voice[i]-voice[i-1]<7)continue
+    let best=-1,cost=.18
+    for(const [k,strong] of breaks){
+     if(k<=start||k>=shapes.length||k-start>i-first||shapes.length-k>voice.length-i)continue
+     const score=Math.abs((sum[k]-sum[start])/(total-sum[start])-(i-first)/(voice.length-first))+(strong?0:.06)
+     if(score<cost){best=k;cost=score}
+    }
+    if(best>0)span(best,i)
+   }
+   span(shapes.length,voice.length)
   }
   // Move inferred boundaries to nearby acoustic valleys. Keep explicit times untouched.
   if(!anchors.trim())for(let k=1;k<times.length;k++){
+   if(locked.has(k))continue;
    const t=times[k],radius=Math.min(5,Math.floor((t-times[k-1])/3),Math.floor(((times[k+1]??frames.length)-t)/3));
    let best=frames[t][0];
    for(let j=t-radius;j<=t+radius;j++){
@@ -87,6 +113,12 @@
    const [amount,spread]=({PP:[0,0],C:[0,0],FF:[.2,.55],SS:[.24,.95],DD:[.48,.43],A:[1,.18],I:[.39,1],U:[.52,-.7],O:[.8,-.52],E:[.62,.9]})[key];
    return energy<.05?[0,0,'C',label]:[energy*amount,item?spread:hiss,key,label]
   });
+  // Blend neighboring vowels without opening during pauses or lip seals.
+  const raw=result.map(v=>v.slice())
+  result.forEach((cue,i)=>{
+   if(!cue[0]||!i||i===raw.length-1)return
+   for(let k=0;k<2;k++)cue[k]=.6*raw[i][k]+.2*(raw[i-1][k]+raw[i+1][k])
+  })
   return {result,summary:shapes.map((o,i)=>o.s+' '+(times[i]===undefined?'–':(times[i]/50).toFixed(2))).join(' · ')}
  }
  function setPlan(buffer){
@@ -251,7 +283,26 @@
  }
  $('track').onchange=()=>{$('sound').value='file';clear()};
  for(const k of ['cam','dust','body','sound','actor','width','sync','words','timing'])$(k).onchange=()=>{clear();if(media)draw(0)};
+ let rehearsing=false
+ function finishRehearsal(note){
+  rehearsing=false;$('say').textContent='ಕನ್ನಡ ಉಚ್ಚಾರಣೆ ಕೇಳಿ';$('sayStatus').textContent=note
+ }
+ $('say').onclick=()=>{
+  if(rehearsing){window.speechSynthesis.cancel();finishRehearsal('ನಿಲ್ಲಿಸಲಾಗಿದೆ.');return}
+  const line=$('words').value.trim()
+  if(!line)return finishRehearsal('ಮೊದಲು ಕನ್ನಡ ಸಂಭಾಷಣೆ ನಮೂದಿಸಿ.')
+  const synth=window.speechSynthesis
+  const voice=synth?.getVoices().find(v=>v.localService&&/^kn(?:[-_]|$)/i.test(v.lang))
+  if(!voice)return finishRehearsal('ಸಾಧನದಲ್ಲಿ ಸ್ಥಳೀಯ ಕನ್ನಡ ಧ್ವನಿ ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಬಹುದು.')
+  const u=new SpeechSynthesisUtterance(line)
+  u.voice=voice;u.lang=voice.lang;u.rate=.92
+  u.onend=()=>finishRehearsal('ಅಭ್ಯಾಸ ಮುಗಿದಿದೆ. ವಿಡಿಯೋಗೆ ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಿ ಅಥವಾ ಫೈಲ್ ಆಯ್ಕೆ ಮಾಡಿ.')
+  u.onerror=()=>finishRehearsal('ಧ್ವನಿ ಕೇಳಿಸಲು ಆಗಲಿಲ್ಲ. ಸಾಧನದ ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ.')
+  rehearsing=true;$('say').textContent='ನಿಲ್ಲಿಸಿ';synth.speak(u)
+ }
  async function run(save){
+ if(rehearsing)window.speechSynthesis.cancel()
+
  busy=true;placing=false;levels=[];$('mark').textContent='ತುಟಿ ಗುರುತಿಸಿ';controls();$('kuru').pause();$('result').pause();let rec,stream,parts=[],done,ac,source,dest;
  try{
  if($('sound').value!=='none'){ac=new AudioContext();await ac.resume();source=ac.createBufferSource();source.buffer=await sound(ac);if(['mine','file','test'].includes($('sound').value)&&$('sync').checked&&!media.play)setPlan(source.buffer);source.connect(ac.destination);if(save){dest=ac.createMediaStreamDestination();source.connect(dest)}}
