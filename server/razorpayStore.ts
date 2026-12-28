@@ -60,6 +60,7 @@ export interface CreditTransactionRecord {
     | 'payment_credits'
     | 'admin_add'
     | 'admin_deduct'
+    | 'anime_export'
     | 'promo_grant'
     | 'free_activation';
   creditsDelta: number;
@@ -753,7 +754,6 @@ export function adjustCustomerCreditsByAdmin(
   };
 
   db.creditTransactions.unshift(tx);
-  if (db.creditTransactions.length > 500) db.creditTransactions = db.creditTransactions.slice(0, 500);
 
   db.auditLogs.unshift({
     id: `aud_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
@@ -888,7 +888,6 @@ export async function createPaymentOrder(input: {
         expiresAt,
         createdAt: now.toISOString(),
       });
-      if (db.creditTransactions.length > 500) db.creditTransactions = db.creditTransactions.slice(0, 500);
 
       saveBillingDb(db);
       return {
@@ -1164,7 +1163,6 @@ export function verifyRazorpayPayment(input: {
     expiresAt,
     createdAt: now.toISOString(),
   });
-  if (db.creditTransactions.length > 500) db.creditTransactions = db.creditTransactions.slice(0, 500);
 
   saveBillingDb(db);
 
@@ -1382,4 +1380,40 @@ export function getInvoiceHtmlById(invoiceId: string, identity: BillingIdentity)
   </div>
 </body>
 </html>`;
+}
+
+// Consume the earliest expiring available grants first, in ledger order.
+export function animeCredits(user:{userId:string,email:string},job?:string){
+ const db=loadBillingDb()
+ const entries=db.creditTransactions.filter(t=>t.userId===user.userId)
+ const grants:{amount:number,end:number}[]=[]
+ let debt=0
+ for(const t of entries.reverse()){
+  const at=Date.parse(t.createdAt)
+  const delta=t.creditsDelta
+  if(!Number.isFinite(at)||!Number.isSafeInteger(delta))throw Error('Invalid ledger')
+  if(delta>0){
+   const paid=Math.min(delta,debt)
+   debt-=paid
+   grants.push({amount:delta-paid,end:t.expiresAt?Date.parse(t.expiresAt):Infinity})
+  }else{
+   debt-=delta
+   for(const g of grants.sort((a,b)=>a.end-b.end)){
+    if(g.end<=at)continue
+    const used=Math.min(g.amount,debt)
+    g.amount-=used;debt-=used
+    if(!debt)break
+   }
+  }
+ }
+ const available=grants.reduce((n,g)=>n+(g.end>Date.now()?g.amount:0),0)
+ if(!job||entries.some(t=>t.type==='anime_export'&&t.referenceId===job))return available
+ if(available<5)throw Error('Insufficient credits')
+ const now=new Date().toISOString()
+ db.creditTransactions.unshift({id:'anime_'+job,userId:user.userId,userEmail:user.email,type:'anime_export',creditsDelta:-5,description:'Anime Studio Pro • 60s • all inclusive',referenceId:job,performedBy:'anime-studio',createdAt:now})
+ db.updatedAt=now
+ const temp=BILLING_DB_PATH+'.tmp'
+ fs.writeFileSync(temp,JSON.stringify(db),{mode:0o600})
+ fs.renameSync(temp,BILLING_DB_PATH)
+ return available-5
 }

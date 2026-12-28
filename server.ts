@@ -1,3 +1,5 @@
+import {installAnime} from './server/anime.mjs';
+import {animeCredits} from './server/razorpayStore.ts';
 import { createScenePipelineRouter } from './server/scenePipeline/router.ts';
 import { createErnieHtmlHandler } from './server/ernieHtml.ts';
 import { cancelCartoonRender } from './server/cartoonWorkflowStore.ts';
@@ -336,6 +338,7 @@ if (apiKey) {
   });
 }
 
+installAnime(app,ai,readBillingIdentity,animeCredits);
 // Cloud Run Health Check Endpoint
 app.post('/api/ai/ernie/build-html', createErnieHtmlHandler(readBillingIdentity));
 

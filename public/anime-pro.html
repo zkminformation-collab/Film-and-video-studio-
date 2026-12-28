@@ -1,0 +1,137 @@
+<!doctype html><html lang="kn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anime Studio Pro · ZKMAP</title>
+<style>
+*{box-sizing:border-box}body{background:#10151e;color:#f2f6ff;font:16px/1.55 system-ui;margin:3% auto;width:min(95%,1190px)}a{color:#74ecd2}h1{margin:10px 0;font-size:clamp(26px,4vw,42px)}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}section,aside{background:#1a2330;border:1px solid #344258;border-radius:18px;padding:16px}button,input,textarea,select{max-width:100%;padding:10px;border:0;border-radius:9px;background:#303f57;color:white;font:inherit;margin:4px 0}button{cursor:pointer}button:disabled{opacity:.5}button.hot,.selected{background:#78ebcd;color:#102c31;font-weight:bold}canvas{border-radius:12px;touch-action:none;width:100%}textarea,input[type=range]{width:100%}input[type=color]{height:42px;padding:4px}small{color:#b1c2d7}#msg{color:#ffd18a;overflow-wrap:anywhere}#timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}#timeline button{padding:8px 1px}label{display:block}summary{cursor:pointer}details{margin:14px 0} @media(max-width:800px){main{display:block}aside{margin-top:12px}}
+</style>
+<a href="/animation.html">‹ Animation Studio</a>　 /　 ZKMAP
+<h1>Anime Studio Pro</h1>
+<main><section>
+<canvas width="960" height="540" id="stage"></canvas>
+<button id="play">▶ Preview</button> <button id="stop">■ ನಿಲ್ಲಿಸಿ</button> <output id="clock"></output>
+<input aria-label="ಸಮಯ" id="time" type="range" min="0" max="60" step=".05" value="0">
+<small>KEYFRAMES　/　ಪ್ರತಿ 5 ಸೆಕೆಂಡಿಗೆ ಒಂದು ಭಂಗಿ</small>
+<div id="timeline"></div>
+<details open><summary>Layers · ಚಿತ್ರ ಬಿಡಿಸಿ</summary>
+<input id="ink" type="color" value="#ffffff" aria-label="ಬಣ್ಣ">
+<select id="tool" aria-label="ಸಾಧನ"><option>Pen</option><option>Eraser</option></select>
+<button id="clear">ಗೆರೆ ಅಳಿಸಿ</button>
+<label><input type="checkbox" checked id="visible"> ಪಾತ್ರ</label>
+<label>ಹಿನ್ನೆಲೆ ಚಿತ್ರ <input type="file" accept="image/*" id="file"></label><button id="remove">ಹಿನ್ನೆಲೆ ತೆಗೆಯಿರಿ</button>
+</details>
+</section><aside>
+<b>01　AI ಕಥೆ + ಕನ್ನಡ ಧ್ವನಿ</b>
+<textarea id="prompt" rows="3" maxlength="800" placeholder="ಉದಾ. ನಕ್ಷತ್ರ ಹುಡುಕುವ ಹುಡುಗ"></textarea>
+<button class="hot" id="plan">Google · AI ಕರಡು ತಯಾರಿಸಿ</button>
+<p role="status" id="msg">60 ಸೆಕೆಂಡ್ · 5 ಕ್ರೆಡಿಟ್ ಒಟ್ಟು</p>
+<small>ಕರಡು 30 ನಿಮಿಷ ಲಭ್ಯ. ಪ್ರತಿ 10 ನಿಮಿಷಕ್ಕೆ ಒಂದು ಪ್ರಯತ್ನ. ಧ್ವನಿಯ ತೀವ್ರತೆಗೆ ಬಾಯಿ ಚಲಿಸುತ್ತದೆ.</small>
+<p id="story"></p>
+<b>02　ಭಂಗಿ ಮತ್ತು ಕ್ಯಾಮೆರಾ</b>
+<div id="sliders"></div>
+<label>ಆಕಾಶ <input type="color" id="sky"></label>
+<label>ಧ್ವನಿ ಮಟ್ಟ <input type="range" id="volume" min=".1" max="2" step=".1" value="1"></label>
+<p><b>03　MP4 · 960 × 540</b></p>
+<button class="hot" disabled id="render">ವಿಡಿಯೋ ತಯಾರಿಸಿ · 5 ಕ್ರೆಡಿಟ್</button>
+<p><a hidden id="download" download="ZKMAP-Anime.mp4">MP4 ಡೌನ್‌ಲೋಡ್ ↓</a></p>
+<small>ಯಶಸ್ವಿ MP4ಗೆ ಮಾತ್ರ ಒಮ್ಮೆ ಕಡಿತ. ತಯಾರಾದ ಮೇಲೆ 30 ನಿಮಿಷದೊಳಗೆ ಉಳಿಸಿ. ಪುಟ ಮುಚ್ಚಬೇಡಿ.</small>
+</aside></main>
+<script type="module">
+import {frame,amplitude} from './anime-frame.mjs'
+const $=id=>document.getElementById(id),stage=$('stage'),c=stage.getContext('2d')
+const art=stage.cloneNode(),pen=art.getContext('2d'),bg=stage.cloneNode()
+let keys=Array.from({length:12},(_,i)=>({x:350+160*Math.sin(i),y:315,left:i%2?100:30,right:25,zoom:1,pan:0,sky:'#457ca6'}))
+let samples=new Int16Array(),id,ctx,source,gain,start,raf,drawing=false
+const controls={}
+for(const [name,title,min,max,step] of [['x','X',90,870],['y','Y',130,400],['left','ಎಡ ಕೈ',0,145],['right','ಬಲ ಕೈ',0,145],['zoom','Zoom',1,1.8,.01],['pan','Pan',-120,120]]){
+ const label=document.createElement('label'),input=document.createElement('input')
+ Object.assign(input,{type:'range',min,max,step:step||1})
+ label.append(title,input);$('sliders').append(label);controls[name]=input
+}
+controls.sky=$('sky')
+const index=()=>Math.min(11,Math.floor(+$('time').value/5))
+function paint(){
+ const t=+$('time').value
+ frame(c,keys,t,amplitude(samples,t),art,bg,$('visible').checked)
+ $('clock').value=t.toFixed(1)+' / 60 s'
+}
+function sync(){
+ for(const [k,v] of Object.entries(controls))v.value=keys[index()][k]
+ Array.from($('timeline').children).forEach((b,i)=>b.classList.toggle('selected',i===index()))
+ paint()
+}
+function stop(){cancelAnimationFrame(raf);source?.stop();source=null}
+for(const [k,v] of Object.entries(controls))v.oninput=()=>{
+ stop();$('time').value=index()*5;keys[index()][k]=k==='sky'?v.value:+v.value;paint()
+}
+keys.forEach((_,i)=>{
+ const b=document.createElement('button');b.textContent=i*5+'s'
+ b.onclick=()=>{stop();$('time').value=i*5;sync()};$('timeline').append(b)
+})
+$('time').oninput=()=>{stop();sync()}
+$('visible').onchange=paint
+$('stop').onclick=stop
+$('volume').oninput=()=>{if(gain)gain.gain.value=+$('volume').value}
+$('play').onclick=async()=>{
+ stop();ctx??=new AudioContext();await ctx.resume()
+ const t=+$('time').value%60;start=ctx.currentTime-t
+ if(samples.length){
+  const buf=ctx.createBuffer(1,samples.length,24000)
+  buf.copyToChannel(Float32Array.from(samples,x=>x/32768),0)
+  source=ctx.createBufferSource();source.buffer=buf;gain=ctx.createGain()
+  gain.gain.value=+$('volume').value;source.connect(gain).connect(ctx.destination);source.start(0,t)
+ }
+ function tick(){const t=ctx.currentTime-start;$('time').value=t;sync();if(t<60)raf=requestAnimationFrame(tick)}
+ tick()
+}
+$('file').onchange=async e=>{
+ if(!e.target.files.length)return
+ const img=await createImageBitmap(e.target.files[0]);bg.getContext('2d').drawImage(img,0,0,960,540);img.close();paint()
+}
+$('remove').onclick=()=>{bg.width=960;$('file').value='';paint()}
+$('clear').onclick=()=>{art.width=960;paint()}
+function point(e){
+ const r=stage.getBoundingClientRect()
+ return new DOMPoint((e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height).matrixTransform(transform.inverse())
+}
+let transform
+stage.onpointerdown=e=>{
+ stop();$('time').value=index()*5;paint()
+ const k=keys[index()]
+ transform=new DOMMatrix().translate(480,270).scale(k.zoom).translate(-480+k.pan,-270)
+ drawing=true;stage.setPointerCapture(e.pointerId)
+ const p=point(e);pen.beginPath();pen.moveTo(p.x,p.y);pen.strokeStyle=$('ink').value
+ pen.lineWidth=$('tool').value==='Pen'?5:22;pen.lineCap='round'
+ pen.globalCompositeOperation=$('tool').value==='Pen'?'source-over':'destination-out'
+}
+stage.onpointermove=e=>{if(drawing){const p=point(e);pen.lineTo(p.x,p.y);pen.stroke();paint()}}
+stage.onlostpointercapture=()=>drawing=false
+async function api(action,data={}){
+ const {token}=await import('./anime-login.js')
+ const r=await fetch('/api/anime-pro/'+action,{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({id,...data})})
+ if(!r.ok)throw Error((await r.json()).error)
+ return action==='download'?r.blob():r.json()
+}
+const msg=t=>$('msg').textContent=t
+let locked=false
+async function work(fn){
+ $('plan').disabled=$('render').disabled=true
+ try{stop();await fn()}catch(e){msg(e.message)}finally{$('plan').disabled=false;$('render').disabled=!id}
+}
+$('plan').onclick=()=>work(async()=>{
+ msg('AI ಕಥೆ ಮತ್ತು ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…')
+ const r=await api('plan',{prompt:$('prompt').value})
+ samples=new Int16Array(Uint8Array.from(atob(r.audio),x=>x.charCodeAt(0)).buffer)
+ keys=r.keys;id=r.id;$('story').textContent=r.story;$('time').value=0;sync()
+ locked=false;$('download').hidden=true;$('render').textContent='ವಿಡಿಯೋ ತಯಾರಿಸಿ · 5 ಕ್ರೆಡಿಟ್';msg('ಕರಡು ಸಿದ್ಧ · Preview ಒತ್ತಿ')
+})
+$('render').onclick=()=>work(async()=>{
+ let r=await api(locked?'status':'render',{keys,art:art.toDataURL(),bg:bg.toDataURL(),visible:$('visible').checked,volume:+$('volume').value})
+ while(r.state==='rendering'){
+  msg('MP4 … '+r.percent+'%');await new Promise(resolve=>setTimeout(resolve,2500));r=await api('status')
+ }
+ if(r.state!=='done')throw Error('ರೆಂಡರ್ ವಿಫಲ · ಕ್ರೆಡಿಟ್ ಕಡಿತವಾಗಿಲ್ಲ')
+ locked=true;$('render').textContent='ಮತ್ತೆ ಡೌನ್‌ಲೋಡ್ · 0 ಕ್ರೆಡಿಟ್'
+ msg('MP4 ಸಿದ್ಧ · 5 ಕ್ರೆಡಿಟ್ ಕಡಿತವಾಗಿದೆ. ಬದಲಾವಣೆಗಳಿಗೆ ಹೊಸ ಕರಡು ಬೇಕು.')
+ const a=$('download');URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(await api('download'));a.hidden=false
+})
+sync()
+</script></html>
